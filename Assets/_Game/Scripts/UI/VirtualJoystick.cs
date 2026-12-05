@@ -28,6 +28,7 @@ namespace ShadowStrike.UI
         private Vector2 _restAnchoredPosition;
         private Vector2 _pointerInput;
         private bool _isDragging;
+        private int _activePointerId = int.MinValue;
 
         public Vector2 Direction
         {
@@ -80,14 +81,36 @@ namespace ShadowStrike.UI
             ResetJoystick();
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus)
+            {
+                ResetJoystick();
+            }
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus)
+            {
+                ResetJoystick();
+            }
+        }
+
         public void OnPointerDown(PointerEventData eventData)
         {
+            if (_isDragging)
+            {
+                return;
+            }
+
             if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
             {
                 return;
             }
 
             _isDragging = true;
+            _activePointerId = eventData.pointerId;
 
             if (background != null)
             {
@@ -105,7 +128,7 @@ namespace ShadowStrike.UI
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (!_isDragging || background == null)
+            if (!_isDragging || eventData.pointerId != _activePointerId || background == null)
             {
                 return;
             }
@@ -142,12 +165,18 @@ namespace ShadowStrike.UI
 
         public void OnPointerUp(PointerEventData eventData)
         {
+            if (!_isDragging || eventData.pointerId != _activePointerId)
+            {
+                return;
+            }
+
             ResetJoystick();
         }
 
         public void ResetJoystick()
         {
             _isDragging = false;
+            _activePointerId = int.MinValue;
             _pointerInput = Vector2.zero;
 
             if (handle != null)

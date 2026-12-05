@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -460,7 +461,45 @@ namespace ShadowStrike.Editor
         {
             GameObject es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.GetComponent<EventSystem>().sendNavigationEvents = false;
-            es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+            InputSystemUIInputModule uiModule = es.GetComponent<InputSystemUIInputModule>();
+
+            const string actionsPath = "Assets/InputSystem_Actions.inputactions";
+            InputActionAsset actionsAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(actionsPath);
+            if (actionsAsset != null)
+            {
+                uiModule.actionsAsset = actionsAsset;
+                Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(actionsPath);
+                uiModule.point = FindActionRef(subAssets, "UI/Point");
+                uiModule.leftClick = FindActionRef(subAssets, "UI/Click");
+                uiModule.rightClick = FindActionRef(subAssets, "UI/RightClick");
+                uiModule.middleClick = FindActionRef(subAssets, "UI/MiddleClick");
+                uiModule.scrollWheel = FindActionRef(subAssets, "UI/ScrollWheel");
+                uiModule.move = FindActionRef(subAssets, "UI/Navigate");
+                uiModule.submit = FindActionRef(subAssets, "UI/Submit");
+                uiModule.cancel = FindActionRef(subAssets, "UI/Cancel");
+            }
+            else
+            {
+                uiModule.AssignDefaultActions();
+            }
+        }
+
+        private static InputActionReference FindActionRef(Object[] subAssets, string actionName)
+        {
+            for (int i = 0; i < subAssets.Length; i++)
+            {
+                if (subAssets[i] is InputActionReference actionRef && actionRef.action != null)
+                {
+                    string fullName = actionRef.action.actionMap != null
+                        ? $"{actionRef.action.actionMap.name}/{actionRef.action.name}"
+                        : actionRef.action.name;
+                    if (fullName == actionName)
+                    {
+                        return actionRef;
+                    }
+                }
+            }
+            return null;
         }
 
         private static GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
