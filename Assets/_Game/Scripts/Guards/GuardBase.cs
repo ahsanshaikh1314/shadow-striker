@@ -1,0 +1,381 @@
+using System.Collections.Generic;
+using ShadowStrike.Core;
+using ShadowStrike.Player;
+using UnityEngine;
+
+namespace ShadowStrike.Guards
+{
+    public enum GuardState
+    {
+        Patrol,
+        Suspicious,
+        Attack,
+        Dead
+    }
+
+    /// <summary>
+    /// Shared guard base handling state machine, waypoint patrol, auto-kill eligibility,
+    /// target ring display, kill wind-up, and boss level-clear trigger.
+    /// </summary>
+    [RequireComponent(typeof(VisionSensor))]
+    public abstract class GuardBase : MonoBehaviour, IResettable
+    {
+        private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+        private static readonly int AnimDeadHash = Animator.StringToHash("Dead");
+
+        [Header("Configuration")]
+        [SerializeField] protected GuardSettings settings;
+        [SerializeField] private bool isBoss;
+
+        [Header("Patrol")]
+        [SerializeField] private Transform waypointContainer;
+        [SerializeField] private List<Transform> waypoints = new List<Transform>();
+
+        [Header("Visuals & Indicators")]
+        [SerializeField] protected VisionConeVisual visionConeVisual;
+        [SerializeField] private GameObject targetRingIndicator;
+        [SerializeField] private GameObject visualRoot;
+        [SerializeField] private Animator animator;
+
+        protected VisionSensor Sensor { get; private set; }
+        protected PlayerController Player { get; private set; }
+        protected Animator CharacterAnimator => animator;
+        public GuardState CurrentState { get; protected set; } = GuardState.Patrol;
+        public bool IsBoss => isBoss;
+
+        private Collider _mainCollider;
+        private Vector3 _spawnPosition;
+        private Quaternion _spawnRotation;
+        private int _currentWaypointIndex;
+        private float _pauseTimer;
+        private bool _isDying;
+        private float _killWindUpTimer;
+
+        protected float PatrolMoveSpeed => settings != null ? settings.patrolMoveSpeed : 2.5f;
+        protected float TurnSpeedDegPerSec => settings != null ? settings.turnSpeedDegPerSec : 360f;
+        protected float WaypointPauseDuration => settings != null ? settings.waypointPauseDuration : 1.0f;
+        protected float WaypointReachThreshold => settings != null ? settings.waypointReachThreshold : 0.15f;
+        protected float KillRange => settings != null ? settings.killRange : 1.5f;
+        protected float BackArcDotThreshold => settings != null ? settings.backArcDotThreshold : -0.3f;
+        protected float KillWindUpDuration => settings != null ? settings.killWindUpDuration : 0.18f;
+
+        protected virtual void Awake()
+        {
+            Sensor = GetComponent<VisionSensor>();
+            if (settings != null)
+            {
+                Sensor.SetSettings(settings);
+            }
+
+            _mainCollider = GetComponent<Collider>();
+            _spawnPosition = transform.position;
+            _spawnRotation = transform.rotation;
+
+            if (visionConeVisual == null)
+            {
+                visionConeVisual = GetComponentInChildren<VisionConeVisual>();
+            }
+
+            if (animator == null)
+            {
+                animator = GetComponentInChildren<Animator>();
+            }
+
+            CollectWaypointsFromContainerIfEmpty();
+        }
+
+        protected virtual void Start()
+        {
+            ResolvePlayer();
+            GameManager.Instance?.RegisterResettable(this);
+            ResetState();
+        }
+
+        protected virtual void Update()
+        {
+            if (CurrentState == GuardState.Dead)
+            {
+                SetTargetRingActive(false);
+                return;
+            }
+
+            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
+            {
+                SetTargetRingActive(false);
+                UpdateAnimatorSpeed(0f);
+                return;
+            }
+
+            if (Player == null)
+            {
+                ResolvePlayer();
+            }
+
+            if (_isDying)
+            {
+                _killWindUpTimer -= Time.deltaTime;
+                if (_killWindUpTimer <= 0f)
+                {
+                    CompleteKill();
+                }
+                return;
+            }
+
+            EvaluateAutoKill();
+            if (_isDying || CurrentState == GuardState.Dead)
+            {
+                return;
+            }
+
+            UpdateGuardBehavior(Time.deltaTime);
+        }
+
+        protected abstract void UpdateGuardBehavior(float deltaTime);
+        protected abstract bool CanBeAutoKilled();
+        protected virtual void OnResetGuard() { }
+
+        public virtual void ResetState()
+        {
+            CurrentState = GuardState.Patrol;
+            _isDying = false;
+            _killWindUpTimer = 0f;
+            _currentWaypointIndex = 0;
+            _pauseTimer = 0f;
+
+            transform.SetPositionAndRotation(_spawnPosition, _spawnRotation);
+
+            if (_mainCollider != null)
+            {
+                _mainCollider.enabled = true;
+            }
+            if (visualRoot != null)
+            {
+                visualRoot.SetActive(true);
+            }
+            if (visionConeVisual != null)
+            {
+                visionConeVisual.gameObject.SetActive(true);
+                visionConeVisual.SetVisible(true);
+            }
+
+            SetTargetRingActive(false);
+            Sensor.ResetSensor();
+            if (animator != null)
+            {
+                animator.Rebind();
+                animator.Update(0f);
+            }
+            UpdateAnimatorSpeed(0f);
+            OnResetGuard();
+        }
+
+        protected void UpdatePatrol(float deltaTime)
+        {
+            if (waypoints == null || waypoints.Count == 0)
+            {
+                RotateToward(_spawnRotation, deltaTime);
+                UpdateAnimatorSpeed(0f);
+                return;
+            }
+
+            if (waypoints.Count == 1)
+            {
+                MoveTowardPoint(waypoints[0].position, deltaTime, out bool arrived);
+                if (arrived)
+                {
+                    RotateToward(_spawnRotation, deltaTime);
+                }
+                return;
+            }
+
+            if (_pauseTimer > 0f)
+            {
+                _pauseTimer -= deltaTime;
+                UpdateAnimatorSpeed(0f);
+                return;
+            }
+
+            Transform targetWp = waypoints[_currentWaypointIndex];
+            if (targetWp == null)
+            {
+                AdvanceWaypoint();
+                return;
+            }
+
+            MoveTowardPoint(targetWp.position, deltaTime, out bool reached);
+            if (reached)
+            {
+                _pauseTimer = WaypointPauseDuration;
+                AdvanceWaypoint();
+            }
+        }
+
+        protected void RotateTowardPosition(Vector3 worldPosition, float deltaTime)
+        {
+            Vector3 dir = worldPosition - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.0001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                RotateToward(targetRot, deltaTime);
+            }
+        }
+
+        protected void UpdateAnimatorSpeed(float speed)
+        {
+            if (animator != null)
+            {
+                animator.SetFloat(AnimSpeedHash, speed);
+            }
+        }
+
+        public bool IsPlayerInBackArcAndRange()
+        {
+            if (Player == null || Player.IsDead || Player.IsHidden)
+            {
+                return false;
+            }
+
+            Vector3 toPlayer = Player.transform.position - transform.position;
+            toPlayer.y = 0f;
+
+            float range = KillRange;
+            if (toPlayer.sqrMagnitude > range * range)
+            {
+                return false;
+            }
+
+            Vector3 flatForward = transform.forward;
+            flatForward.y = 0f;
+            if (flatForward.sqrMagnitude < 0.0001f || toPlayer.sqrMagnitude < 0.0001f)
+            {
+                return false;
+            }
+
+            float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
+            return dot <= BackArcDotThreshold;
+        }
+
+        private void EvaluateAutoKill()
+        {
+            bool eligible = IsPlayerInBackArcAndRange() && CanBeAutoKilled();
+            SetTargetRingActive(eligible);
+
+            if (eligible)
+            {
+                BeginKillWindUp();
+            }
+        }
+
+        private void BeginKillWindUp()
+        {
+            _isDying = true;
+            _killWindUpTimer = KillWindUpDuration;
+            UpdateAnimatorSpeed(0f);
+
+            if (Player != null)
+            {
+                Player.PlayKillStrike(transform.position);
+            }
+
+            if (_killWindUpTimer <= 0f)
+            {
+                CompleteKill();
+            }
+        }
+
+        private void CompleteKill()
+        {
+            _isDying = false;
+            CurrentState = GuardState.Dead;
+            SetTargetRingActive(false);
+
+            if (_mainCollider != null)
+            {
+                _mainCollider.enabled = false;
+            }
+
+            if (visionConeVisual != null)
+            {
+                visionConeVisual.SetVisible(false);
+                visionConeVisual.gameObject.SetActive(false);
+            }
+
+            if (animator != null)
+            {
+                animator.SetTrigger(AnimDeadHash);
+            }
+            else if (visualRoot != null)
+            {
+                visualRoot.SetActive(false);
+            }
+
+            GameEvents.RaiseGuardKilled(isBoss);
+        }
+
+        private void SetTargetRingActive(bool active)
+        {
+            if (targetRingIndicator != null && targetRingIndicator.activeSelf != active)
+            {
+                targetRingIndicator.SetActive(active);
+            }
+        }
+
+        private void MoveTowardPoint(Vector3 destination, float deltaTime, out bool reached)
+        {
+            Vector3 targetPos = new Vector3(destination.x, transform.position.y, destination.z);
+            Vector3 toTarget = targetPos - transform.position;
+            float threshold = WaypointReachThreshold;
+
+            if (toTarget.sqrMagnitude <= threshold * threshold)
+            {
+                reached = true;
+                UpdateAnimatorSpeed(0f);
+                return;
+            }
+
+            reached = false;
+            Vector3 dir = toTarget.normalized;
+            Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
+            RotateToward(targetRot, deltaTime);
+
+            transform.position = Vector3.MoveTowards(transform.position, targetPos, PatrolMoveSpeed * deltaTime);
+            UpdateAnimatorSpeed(1f);
+        }
+
+        private void RotateToward(Quaternion targetRotation, float deltaTime)
+        {
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, TurnSpeedDegPerSec * deltaTime);
+        }
+
+        private void AdvanceWaypoint()
+        {
+            if (waypoints.Count > 0)
+            {
+                _currentWaypointIndex = (_currentWaypointIndex + 1) % waypoints.Count;
+            }
+        }
+
+        private void CollectWaypointsFromContainerIfEmpty()
+        {
+            if (waypoints.Count > 0 || waypointContainer == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < waypointContainer.childCount; i++)
+            {
+                waypoints.Add(waypointContainer.GetChild(i));
+            }
+        }
+
+        private void ResolvePlayer()
+        {
+            GameObject playerObj = GameObject.FindGameObjectWithTag(GameTagsAndLayers.TagPlayer);
+            if (playerObj != null)
+            {
+                Player = playerObj.GetComponent<PlayerController>();
+            }
+        }
+    }
+}

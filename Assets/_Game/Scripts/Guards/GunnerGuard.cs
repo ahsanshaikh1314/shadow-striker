@@ -1,0 +1,120 @@
+using UnityEngine;
+
+namespace ShadowStrike.Guards
+{
+    /// <summary>
+    /// Gunner guard: patrols waypoints, winds up for 0.25s on detecting the player,
+    /// fires projectiles every 1.0s while detecting, and remains auto-killable from behind.
+    /// </summary>
+    public class GunnerGuard : GuardBase
+    {
+        private static readonly int AnimAimingHash = Animator.StringToHash("IsAttacking");
+
+        [Header("Gunner Combat")]
+        [SerializeField] private WeaponSettings weaponSettings;
+        [SerializeField] private Projectile projectilePrefab;
+        [SerializeField] private Transform projectileSpawnPoint;
+
+        private float _aimWindUpTimer;
+        private float _fireCooldownTimer;
+        private bool _hasCompletedWindUp;
+
+        private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
+        private float FireInterval => settings != null ? settings.fireInterval : 1.0f;
+
+        protected override void UpdateGuardBehavior(float deltaTime)
+        {
+            if (!Sensor.IsDetectingPlayer || Sensor.PlayerTransform == null)
+            {
+                ReturnToPatrol(deltaTime);
+                return;
+            }
+
+            CurrentState = GuardState.Attack;
+            UpdateAnimatorSpeed(0f);
+            SetAttackAnimator(true);
+
+            Vector3 targetPos = Sensor.PlayerTransform.position;
+            RotateTowardPosition(targetPos, deltaTime);
+
+            if (!_hasCompletedWindUp)
+            {
+                _aimWindUpTimer -= deltaTime;
+                if (_aimWindUpTimer <= 0f)
+                {
+                    _hasCompletedWindUp = true;
+                    FireAt(targetPos);
+                    _fireCooldownTimer = FireInterval;
+                }
+                return;
+            }
+
+            _fireCooldownTimer -= deltaTime;
+            if (_fireCooldownTimer <= 0f)
+            {
+                FireAt(targetPos);
+                _fireCooldownTimer = FireInterval;
+            }
+        }
+
+        protected override bool CanBeAutoKilled()
+        {
+            // Per Sections 3.2 and 13.4, a firing Gunner is still killable from its back arc.
+            return true;
+        }
+
+        protected override void OnResetGuard()
+        {
+            ResetCombatTimers();
+        }
+
+        private void ReturnToPatrol(float deltaTime)
+        {
+            if (CurrentState == GuardState.Attack)
+            {
+                ResetCombatTimers();
+            }
+
+            CurrentState = GuardState.Patrol;
+            UpdatePatrol(deltaTime);
+        }
+
+        private void ResetCombatTimers()
+        {
+            _hasCompletedWindUp = false;
+            _aimWindUpTimer = AimWindUpTime;
+            _fireCooldownTimer = 0f;
+            SetAttackAnimator(false);
+        }
+
+        private void FireAt(Vector3 playerWorldPosition)
+        {
+            if (projectilePrefab == null)
+            {
+                return;
+            }
+
+            Vector3 spawnPos = projectileSpawnPoint != null
+                ? projectileSpawnPoint.position
+                : transform.position + transform.forward * 0.75f + Vector3.up * 1.0f;
+
+            Vector3 aimDir = playerWorldPosition - spawnPos;
+            aimDir.y = 0f;
+            if (aimDir.sqrMagnitude < 0.0001f)
+            {
+                aimDir = transform.forward;
+            }
+
+            Projectile proj = Instantiate(projectilePrefab, spawnPos, Quaternion.LookRotation(aimDir.normalized, Vector3.up));
+            proj.Initialize(aimDir, weaponSettings);
+        }
+
+        private void SetAttackAnimator(bool attacking)
+        {
+            if (CharacterAnimator != null)
+            {
+                CharacterAnimator.SetBool(AnimAimingHash, attacking);
+            }
+        }
+    }
+}

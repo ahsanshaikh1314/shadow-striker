@@ -1,0 +1,175 @@
+using ShadowStrike.Core;
+using ShadowStrike.Player;
+using UnityEngine;
+
+namespace ShadowStrike.Guards
+{
+    /// <summary>
+    /// Shared vision sensor (distance, angle, and obstacle line-of-sight) used by all guard types.
+    /// Vision checks are staggered across FixedUpdate ticks to keep mobile performance near 30 FPS.
+    /// </summary>
+    public class VisionSensor : MonoBehaviour
+    {
+        [SerializeField] private GuardSettings settings;
+        [SerializeField] private LayerMask obstacleLayerMask;
+        [SerializeField] private float fallbackVisionRange = 8f;
+        [SerializeField] private float fallbackVisionHalfAngle = 35f;
+        [SerializeField] private float fallbackEyeHeight = 1.2f;
+        [SerializeField] private int fallbackStaggerInterval = 5;
+
+        private static int _nextGuardIndex;
+
+        private PlayerController _player;
+        private int _staggerOffset;
+        private int _tickCounter;
+        private bool _rawDetection;
+
+        public float VisionRange => settings != null ? settings.visionRange : fallbackVisionRange;
+        public float VisionHalfAngle => settings != null ? settings.visionHalfAngle : fallbackVisionHalfAngle;
+        public float EyeHeight => settings != null ? settings.eyeHeight : fallbackEyeHeight;
+        public int StaggerInterval => Mathf.Max(1, settings != null ? settings.visionStaggerInterval : fallbackStaggerInterval);
+        public LayerMask ObstacleLayerMask => obstacleLayerMask;
+
+        /// <summary>
+        /// Returns true only when all geometric/LOS checks pass and the player is not currently hidden.
+        /// </summary>
+        public bool IsDetectingPlayer
+        {
+            get
+            {
+                if (_player == null || _player.IsDead || _player.IsHidden)
+                {
+                    return false;
+                }
+                return _rawDetection;
+            }
+        }
+
+        public Transform PlayerTransform => _player != null ? _player.transform : null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetGuardCounter()
+        {
+            _nextGuardIndex = 0;
+        }
+
+        private void Awake()
+        {
+            if (obstacleLayerMask.value == 0)
+            {
+                int layer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+                if (layer >= 0)
+                {
+                    obstacleLayerMask = 1 << layer;
+                }
+            }
+
+            _staggerOffset = _nextGuardIndex++;
+            _tickCounter = _staggerOffset % StaggerInterval;
+        }
+
+        private void Start()
+        {
+            ResolvePlayer();
+        }
+
+        private void FixedUpdate()
+        {
+            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
+            {
+                _rawDetection = false;
+                return;
+            }
+
+            if (_player == null)
+            {
+                ResolvePlayer();
+                if (_player == null)
+                {
+                    _rawDetection = false;
+                    return;
+                }
+            }
+
+            _tickCounter++;
+            if (_tickCounter >= StaggerInterval)
+            {
+                _tickCounter = 0;
+                _rawDetection = EvaluateVision();
+            }
+        }
+
+        public void SetSettings(GuardSettings newSettings)
+        {
+            settings = newSettings;
+            _tickCounter = _staggerOffset % StaggerInterval;
+        }
+
+        public void ResetSensor()
+        {
+            _rawDetection = false;
+            _tickCounter = _staggerOffset % StaggerInterval;
+        }
+
+        public bool EvaluateVisionImmediate()
+        {
+            if (_player == null)
+            {
+                ResolvePlayer();
+            }
+            _rawDetection = EvaluateVision();
+            return IsDetectingPlayer;
+        }
+
+        private bool EvaluateVision()
+        {
+            if (_player == null || _player.IsDead || _player.IsHidden)
+            {
+                return false;
+            }
+
+            Vector3 guardPos = transform.position;
+            Vector3 playerPos = _player.transform.position;
+
+            float range = VisionRange;
+            Vector3 toPlayer = playerPos - guardPos;
+            if (toPlayer.sqrMagnitude > range * range)
+            {
+                return false;
+            }
+
+            Vector3 flatForward = transform.forward;
+            flatForward.y = 0f;
+            Vector3 flatToPlayer = toPlayer;
+            flatToPlayer.y = 0f;
+
+            if (flatToPlayer.sqrMagnitude > 0.0001f && flatForward.sqrMagnitude > 0.0001f)
+            {
+                float angle = Vector3.Angle(flatForward, flatToPlayer);
+                if (angle > VisionHalfAngle)
+                {
+                    return false;
+                }
+            }
+
+            Vector3 eyePos = guardPos + Vector3.up * EyeHeight;
+            Vector3 targetPos = playerPos + Vector3.up * EyeHeight;
+
+            if (Physics.Linecast(eyePos, targetPos, obstacleLayerMask, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private void ResolvePlayer()
+        {
+            GameObject playerObj = GameObject.FindGameObjectWithTag(GameTagsAndLayers.TagPlayer);
+            if (playerObj != null)
+            {
+                _player = playerObj.GetComponent<PlayerController>();
+            }
+        }
+    }
+}

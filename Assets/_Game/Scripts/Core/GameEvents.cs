@@ -1,0 +1,49 @@
+using System;
+using UnityEngine;
+
+namespace ShadowStrike.Core
+{
+    public enum FailReason
+    {
+        SentinelAlert,
+        LaserContact,
+        OutOfHealth
+    }
+
+    /// <summary>
+    /// Lightweight static event layer decoupling gameplay systems (hit, kill, win, fail, UI).
+    /// </summary>
+    public static class GameEvents
+    {
+        public static event Action<int, int> OnPlayerHPChanged;
+        public static event Action<int> OnPlayerHit;
+        public static event Action<bool> OnPlayerHiddenChanged;
+        public static event Action<bool> OnGuardKilled;
+        public static event Action<int> OnLevelStarted;
+        public static event Action<int> OnLevelCleared;
+        public static event Action<FailReason> OnLevelFailed;
+        public static event Action<bool> OnGamePausedChanged;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticEvents()
+        {
+            OnPlayerHPChanged = null;
+            OnPlayerHit = null;
+            OnPlayerHiddenChanged = null;
+            OnGuardKilled = null;
+            OnLevelStarted = null;
+            OnLevelCleared = null;
+            OnLevelFailed = null;
+            OnGamePausedChanged = null;
+        }
+
+        public static void RaisePlayerHPChanged(int currentHP, int maxHP) => OnPlayerHPChanged?.Invoke(currentHP, maxHP);
+        public static void RaisePlayerHit(int damage) => OnPlayerHit?.Invoke(damage);
+        public static void RaisePlayerHiddenChanged(bool isHidden) => OnPlayerHiddenChanged?.Invoke(isHidden);
+        public static void RaiseGuardKilled(bool isBoss) => OnGuardKilled?.Invoke(isBoss);
+        public static void RaiseLevelStarted(int levelNumber) => OnLevelStarted?.Invoke(levelNumber);
+        public static void RaiseLevelCleared(int levelNumber) => OnLevelCleared?.Invoke(levelNumber);
+        public static void RaiseLevelFailed(FailReason reason) => OnLevelFailed?.Invoke(reason);
+        public static void RaiseGamePausedChanged(bool isPaused) => OnGamePausedChanged?.Invoke(isPaused);
+    }
+}

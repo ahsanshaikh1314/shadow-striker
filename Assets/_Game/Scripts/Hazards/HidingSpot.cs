@@ -1,0 +1,81 @@
+using ShadowStrike.Core;
+using ShadowStrike.Player;
+using UnityEngine;
+
+namespace ShadowStrike.Hazards
+{
+    /// <summary>
+    /// Hiding spot trigger. While inside, the player is hidden from VisionSensor checks
+    /// and cannot perform auto-kills.
+    /// </summary>
+    [RequireComponent(typeof(Collider))]
+    public class HidingSpot : MonoBehaviour, IResettable
+    {
+        [Header("Feedback")]
+        [SerializeField] private GameObject activeHighlight;
+
+        private PlayerController _occupant;
+
+        private void Awake()
+        {
+            Collider col = GetComponent<Collider>();
+            col.isTrigger = true;
+
+            if (activeHighlight != null)
+            {
+                activeHighlight.SetActive(false);
+            }
+        }
+
+        private void Start()
+        {
+            GameManager.Instance?.RegisterResettable(this);
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (!other.CompareTag(GameTagsAndLayers.TagPlayer))
+            {
+                return;
+            }
+
+            PlayerController player = other.GetComponentInParent<PlayerController>();
+            if (player != null && _occupant != player)
+            {
+                _occupant = player;
+                _occupant.EnterHidingSpot();
+                SetHighlight(true);
+            }
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (!other.CompareTag(GameTagsAndLayers.TagPlayer))
+            {
+                return;
+            }
+
+            PlayerController player = other.GetComponentInParent<PlayerController>();
+            if (player != null && _occupant == player)
+            {
+                _occupant.ExitHidingSpot();
+                _occupant = null;
+                SetHighlight(false);
+            }
+        }
+
+        public void ResetState()
+        {
+            _occupant = null;
+            SetHighlight(false);
+        }
+
+        private void SetHighlight(bool active)
+        {
+            if (activeHighlight != null && activeHighlight.activeSelf != active)
+            {
+                activeHighlight.SetActive(active);
+            }
+        }
+    }
+}
