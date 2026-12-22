@@ -395,15 +395,24 @@ namespace ShadowStrike.Editor
             GameObject visualRoot = new GameObject("VisualRoot");
             visualRoot.transform.SetParent(root.transform, false);
 
-            CreateMeshPart("Body", visualRoot.transform, LoadMesh("Mesh_NinjaBody.asset"), sharedMat, new Vector3(0f, 0.75f, 0f), new Vector3(0.7f, 0.7f, 0.7f));
-            CreateMeshPart("Head", visualRoot.transform, LoadMesh("Mesh_SkinHead.asset"), sharedMat, new Vector3(0f, 1.55f, 0f), new Vector3(0.55f, 0.55f, 0.55f));
-            CreateMeshPart("Hood", visualRoot.transform, LoadMesh("Mesh_Visor.asset"), sharedMat, new Vector3(0f, 1.62f, -0.02f), new Vector3(0.58f, 0.42f, 0.58f));
-            CreateMeshPart("Scarf", visualRoot.transform, LoadMesh("Mesh_NinjaScarf.asset"), sharedMat, new Vector3(0f, 1.32f, -0.15f), new Vector3(0.45f, 0.14f, 0.55f));
+            Animator playerAnimator = null;
+            if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters())
+            {
+                playerAnimator = ShadowStrikeAnimationBuilder.AttachBlinkCharacter(visualRoot.transform, BlinkCharacterRole.Player, sharedMat);
+            }
+            else
+            {
+                CreateMeshPart("Body", visualRoot.transform, LoadMesh("Mesh_NinjaBody.asset"), sharedMat, new Vector3(0f, 0.75f, 0f), new Vector3(0.7f, 0.7f, 0.7f));
+                CreateMeshPart("Head", visualRoot.transform, LoadMesh("Mesh_SkinHead.asset"), sharedMat, new Vector3(0f, 1.55f, 0f), new Vector3(0.55f, 0.55f, 0.55f));
+                CreateMeshPart("Hood", visualRoot.transform, LoadMesh("Mesh_Visor.asset"), sharedMat, new Vector3(0f, 1.62f, -0.02f), new Vector3(0.58f, 0.42f, 0.58f));
+                CreateMeshPart("Scarf", visualRoot.transform, LoadMesh("Mesh_NinjaScarf.asset"), sharedMat, new Vector3(0f, 1.32f, -0.15f), new Vector3(0.45f, 0.14f, 0.55f));
+            }
             CreateBlobShadow(root.transform, shadowMat, 0.95f);
 
             PlayerController controller = root.AddComponent<PlayerController>();
             SerializedObject so = new SerializedObject(controller);
             so.FindProperty("visualRoot").objectReferenceValue = visualRoot;
+            so.FindProperty("animator").objectReferenceValue = playerAnimator;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursive(root, playerLayer);
@@ -414,8 +423,9 @@ namespace ShadowStrike.Editor
         private static void BuildSentinelPrefab(string prefabName, Material sharedMat, Material coneMat, Material ringMat, Material shadowMat, GuardSettings settings, bool isBoss)
         {
             string objName = isBoss ? "Guard_Boss_Sentinel" : "Guard_Sentinel";
+            BlinkCharacterRole role = isBoss ? BlinkCharacterRole.BossSentinel : BlinkCharacterRole.Sentinel;
             GameObject root = CreateGuardShell(objName, sharedMat, coneMat, ringMat, shadowMat, settings,
-                "Mesh_SentinelBody.asset", isBoss: isBoss, out GameObject visualRoot, out VisionConeVisual cone, out GameObject targetRing);
+                "Mesh_SentinelBody.asset", role, isBoss: isBoss, out GameObject visualRoot, out Animator guardAnimator, out VisionConeVisual cone, out GameObject targetRing);
 
             // World-space awareness meter above head
             GameObject canvasObj = new GameObject("AwarenessMeterCanvas", typeof(Canvas), typeof(CanvasScaler));
@@ -458,6 +468,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("visionConeVisual").objectReferenceValue = cone;
             so.FindProperty("targetRingIndicator").objectReferenceValue = targetRing;
             so.FindProperty("visualRoot").objectReferenceValue = visualRoot;
+            so.FindProperty("animator").objectReferenceValue = guardAnimator;
             so.FindProperty("meterCanvasRoot").objectReferenceValue = canvasObj;
             so.FindProperty("meterFillImage").objectReferenceValue = fillImg;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -481,12 +492,16 @@ namespace ShadowStrike.Editor
             bool isBoss)
         {
             string objName = isBoss ? "Guard_Boss" : "Guard_Gunner";
+            BlinkCharacterRole role = isBoss ? BlinkCharacterRole.BossGunner : BlinkCharacterRole.Gunner;
             GameObject root = CreateGuardShell(objName, sharedMat, coneMat, ringMat, shadowMat, settings,
-                "Mesh_GunnerBody.asset", isBoss, out GameObject visualRoot, out VisionConeVisual cone, out GameObject targetRing);
+                "Mesh_GunnerBody.asset", role, isBoss, out GameObject visualRoot, out Animator guardAnimator, out VisionConeVisual cone, out GameObject targetRing);
 
-            // Weapon barrel
-            CreateMeshPart("Weapon", visualRoot.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat,
-                new Vector3(0.32f, 1.0f, 0.45f), new Vector3(0.14f, 0.14f, 0.7f));
+            if (guardAnimator == null)
+            {
+                // Weapon barrel fallback when Blink model is absent
+                CreateMeshPart("Weapon", visualRoot.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat,
+                    new Vector3(0.32f, 1.0f, 0.45f), new Vector3(0.14f, 0.14f, 0.7f));
+            }
 
             GameObject spawnPoint = new GameObject("ProjectileSpawnPoint");
             spawnPoint.transform.SetParent(root.transform, false);
@@ -499,6 +514,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("visionConeVisual").objectReferenceValue = cone;
             so.FindProperty("targetRingIndicator").objectReferenceValue = targetRing;
             so.FindProperty("visualRoot").objectReferenceValue = visualRoot;
+            so.FindProperty("animator").objectReferenceValue = guardAnimator;
             so.FindProperty("weaponSettings").objectReferenceValue = weaponSettings;
             so.FindProperty("projectilePrefab").objectReferenceValue = projectilePrefab;
             so.FindProperty("projectileSpawnPoint").objectReferenceValue = spawnPoint.transform;
@@ -517,8 +533,10 @@ namespace ShadowStrike.Editor
             Material shadowMat,
             GuardSettings settings,
             string bodyMeshName,
+            BlinkCharacterRole role,
             bool isBoss,
             out GameObject visualRoot,
+            out Animator guardAnimator,
             out VisionConeVisual coneVisual,
             out GameObject targetRingObj)
         {
@@ -541,13 +559,21 @@ namespace ShadowStrike.Editor
             float bodyScale = isBoss ? 1.22f : 1.0f;
             visualRoot.transform.localScale = Vector3.one * bodyScale;
 
-            CreateMeshPart("Body", visualRoot.transform, LoadMesh(bodyMeshName), sharedMat, new Vector3(0f, 0.78f, 0f), new Vector3(0.75f, 0.75f, 0.75f));
-            CreateMeshPart("Head", visualRoot.transform, LoadMesh("Mesh_SkinHead.asset"), sharedMat, new Vector3(0f, 1.58f, 0f), new Vector3(0.55f, 0.55f, 0.55f));
-            CreateMeshPart("Visor", visualRoot.transform, LoadMesh("Mesh_Visor.asset"), sharedMat, new Vector3(0f, 1.62f, 0.16f), new Vector3(0.46f, 0.16f, 0.25f));
-
-            if (isBoss)
+            guardAnimator = null;
+            if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters())
             {
-                CreateMeshPart("BossCrown", visualRoot.transform, LoadMesh("Mesh_BossCrown.asset"), sharedMat, new Vector3(0f, 1.96f, 0f), new Vector3(0.45f, 0.22f, 0.45f));
+                guardAnimator = ShadowStrikeAnimationBuilder.AttachBlinkCharacter(visualRoot.transform, role, sharedMat);
+            }
+            else
+            {
+                CreateMeshPart("Body", visualRoot.transform, LoadMesh(bodyMeshName), sharedMat, new Vector3(0f, 0.78f, 0f), new Vector3(0.75f, 0.75f, 0.75f));
+                CreateMeshPart("Head", visualRoot.transform, LoadMesh("Mesh_SkinHead.asset"), sharedMat, new Vector3(0f, 1.58f, 0f), new Vector3(0.55f, 0.55f, 0.55f));
+                CreateMeshPart("Visor", visualRoot.transform, LoadMesh("Mesh_Visor.asset"), sharedMat, new Vector3(0f, 1.62f, 0.16f), new Vector3(0.46f, 0.16f, 0.25f));
+
+                if (isBoss)
+                {
+                    CreateMeshPart("BossCrown", visualRoot.transform, LoadMesh("Mesh_BossCrown.asset"), sharedMat, new Vector3(0f, 1.96f, 0f), new Vector3(0.45f, 0.22f, 0.45f));
+                }
             }
 
             CreateBlobShadow(visualRoot.transform, shadowMat, 1.0f);

@@ -210,7 +210,7 @@ namespace ShadowStrike.Core
         private void CollectSceneResettables()
         {
             _resettables.Clear();
-            MonoBehaviour[] allBehaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            MonoBehaviour[] allBehaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include);
             for (int i = 0; i < allBehaviours.Length; i++)
             {
                 if (allBehaviours[i] is IResettable resettable)

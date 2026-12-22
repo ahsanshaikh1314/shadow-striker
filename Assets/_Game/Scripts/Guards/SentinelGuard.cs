@@ -10,6 +10,9 @@ namespace ShadowStrike.Guards
     /// </summary>
     public class SentinelGuard : GuardBase
     {
+        private static readonly int AnimSuspiciousHash = Animator.StringToHash("IsSuspicious");
+        private static readonly int AnimAlertHash = Animator.StringToHash("Alert");
+
         [Header("Sentinel UI (World Space)")]
         [SerializeField] private GameObject meterCanvasRoot;
         [SerializeField] private Image meterFillImage;
@@ -59,10 +62,22 @@ namespace ShadowStrike.Guards
             }
 
             CurrentState = _awarenessMeter > 0f ? GuardState.Suspicious : GuardState.Patrol;
+            if (CharacterAnimator != null)
+            {
+                CharacterAnimator.SetBool(AnimSuspiciousHash, _awarenessMeter > 0.001f);
+            }
             RefreshMeterUI();
 
             if (_awarenessMeter >= 1f)
             {
+                if (Sensor.PlayerTransform != null)
+                {
+                    RotateTowardPosition(Sensor.PlayerTransform.position, deltaTime * 4f);
+                }
+                if (CharacterAnimator != null)
+                {
+                    CharacterAnimator.SetTrigger(AnimAlertHash);
+                }
                 GameManager.Instance?.TriggerFail(FailReason.SentinelAlert);
             }
         }
@@ -75,6 +90,10 @@ namespace ShadowStrike.Guards
         protected override void OnResetGuard()
         {
             _awarenessMeter = 0f;
+            if (CharacterAnimator != null)
+            {
+                CharacterAnimator.SetBool(AnimSuspiciousHash, false);
+            }
             RefreshMeterUI();
         }
 

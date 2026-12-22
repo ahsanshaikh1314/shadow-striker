@@ -21,6 +21,7 @@ namespace ShadowStrike.Guards
     public abstract class GuardBase : MonoBehaviour, IResettable
     {
         private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+        private static readonly int AnimHitHash = Animator.StringToHash("Hit");
         private static readonly int AnimDeadHash = Animator.StringToHash("Dead");
 
         [Header("Configuration")]
@@ -165,7 +166,7 @@ namespace ShadowStrike.Guards
                 animator.Rebind();
                 animator.Update(0f);
             }
-            UpdateAnimatorSpeed(0f);
+            UpdateAnimatorSpeed(0f, instant: true);
             OnResetGuard();
         }
 
@@ -221,11 +222,18 @@ namespace ShadowStrike.Guards
             }
         }
 
-        protected void UpdateAnimatorSpeed(float speed)
+        protected void UpdateAnimatorSpeed(float speed, bool instant = false)
         {
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, speed);
+                if (instant)
+                {
+                    animator.SetFloat(AnimSpeedHash, speed);
+                }
+                else
+                {
+                    animator.SetFloat(AnimSpeedHash, speed, 0.08f, Time.deltaTime);
+                }
             }
         }
 
@@ -271,7 +279,12 @@ namespace ShadowStrike.Guards
         {
             _isDying = true;
             _killWindUpTimer = KillWindUpDuration;
-            UpdateAnimatorSpeed(0f);
+            UpdateAnimatorSpeed(0f, instant: true);
+
+            if (animator != null)
+            {
+                animator.SetTrigger(AnimHitHash);
+            }
 
             if (Player != null)
             {
@@ -300,6 +313,12 @@ namespace ShadowStrike.Guards
                 visionConeVisual.SetVisible(false);
                 visionConeVisual.gameObject.SetActive(false);
             }
+
+            CharacterVfxHelper.SpawnSmokePuff(
+                transform.position,
+                isBoss ? new Color(0.95f, 0.78f, 0.25f, 1f) : new Color(0.28f, 0.30f, 0.36f, 1f),
+                isBoss ? 10 : 6,
+                isBoss ? 0.65f : 0.4f);
 
             if (animator != null)
             {

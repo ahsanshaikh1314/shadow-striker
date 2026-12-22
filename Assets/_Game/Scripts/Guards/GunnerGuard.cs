@@ -9,6 +9,7 @@ namespace ShadowStrike.Guards
     public class GunnerGuard : GuardBase
     {
         private static readonly int AnimAimingHash = Animator.StringToHash("IsAttacking");
+        private static readonly int AnimFireHash = Animator.StringToHash("Fire");
 
         [Header("Gunner Combat")]
         [SerializeField] private WeaponSettings weaponSettings;
@@ -107,6 +108,11 @@ namespace ShadowStrike.Guards
 
             Projectile proj = Instantiate(projectilePrefab, spawnPos, Quaternion.LookRotation(aimDir.normalized, Vector3.up));
             proj.Initialize(aimDir, weaponSettings);
+
+            if (CharacterAnimator != null)
+            {
+                CharacterAnimator.SetTrigger(AnimFireHash);
+            }
         }
 
         private void SetAttackAnimator(bool attacking)

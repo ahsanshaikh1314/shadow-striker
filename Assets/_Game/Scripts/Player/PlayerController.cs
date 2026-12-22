@@ -14,6 +14,12 @@ namespace ShadowStrike.Player
         private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
         private static readonly int AnimHiddenHash = Animator.StringToHash("IsHidden");
         private static readonly int AnimAttackHash = Animator.StringToHash("Attack");
+        private static readonly int AnimAttackIndexHash = Animator.StringToHash("AttackIndex");
+        private static readonly int AnimHitHash = Animator.StringToHash("Hit");
+        private static readonly int AnimDeadHash = Animator.StringToHash("Dead");
+        private static readonly int AnimCaughtHash = Animator.StringToHash("Caught");
+        private static readonly int AnimVictoryHash = Animator.StringToHash("Victory");
+        private static readonly int EmissionColorProp = Shader.PropertyToID("_EmissionColor");
 
         [Header("Movement (Section 13.3)")]
         [SerializeField] [Min(0.5f)] private float moveSpeed = 4f;
@@ -37,6 +43,9 @@ namespace ShadowStrike.Player
         private int _currentHP;
         private int _hidingOverlapCount;
         private bool _isHidden;
+        private int _attackVariant;
+        private Renderer[] _visualRenderers;
+        private MaterialPropertyBlock _flashPropBlock;
 
         public int CurrentHP => _currentHP;
         public int MaxHP => maxHP;
@@ -56,13 +65,31 @@ namespace ShadowStrike.Player
 
             if (joystick == null)
             {
-                joystick = FindFirstObjectByType<VirtualJoystick>();
+                joystick = FindAnyObjectByType<VirtualJoystick>();
             }
 
             if (animator == null)
             {
                 animator = GetComponentInChildren<Animator>();
             }
+
+            if (visualRoot != null)
+            {
+                _visualRenderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+            }
+            _flashPropBlock = new MaterialPropertyBlock();
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnLevelCleared += HandleLevelCleared;
+            GameEvents.OnLevelFailed += HandleLevelFailed;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnLevelCleared -= HandleLevelCleared;
+            GameEvents.OnLevelFailed -= HandleLevelFailed;
         }
 
         private void Start()
@@ -156,9 +183,21 @@ namespace ShadowStrike.Player
             GameEvents.RaisePlayerHit(damage);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
 
+            if (animator != null)
+            {
+                animator.SetTrigger(AnimHitHash);
+            }
+
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.25f, 0.28f, 1f), 5, 0.3f);
+
             if (_currentHP <= 0)
             {
+                ClearHitFlash();
                 SetVisualVisible(true);
+                if (animator != null)
+                {
+                    animator.SetBool(AnimDeadHash, true);
+                }
                 GameManager.Instance?.TriggerFail(FailReason.OutOfHealth);
             }
         }
@@ -179,8 +218,16 @@ namespace ShadowStrike.Player
 
             if (animator != null)
             {
+                animator.SetInteger(AnimAttackIndexHash, _attackVariant);
                 animator.SetTrigger(AnimAttackHash);
             }
+
+            Color slashColor = _attackVariant == 1
+                ? new Color(0.25f, 0.92f, 0.85f, 0.95f)
+                : new Color(0.95f, 0.24f, 0.32f, 0.95f);
+            CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, slashColor, 1.3f);
+
+            _attackVariant = (_attackVariant + 1) % 3;
         }
 
         public void ResetState()
@@ -190,6 +237,7 @@ namespace ShadowStrike.Player
             _hidingOverlapCount = 0;
             _moveInput = Vector2.zero;
             _turnVelocity = 0f;
+            _attackVariant = 0;
 
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
@@ -197,7 +245,16 @@ namespace ShadowStrike.Player
             _rb.position = _spawnPosition;
             _rb.rotation = _spawnRotation;
 
+            ClearHitFlash();
             SetVisualVisible(true);
+            if (animator != null)
+            {
+                animator.SetBool(AnimDeadHash, false);
+                animator.SetBool(AnimCaughtHash, false);
+                animator.SetBool(AnimVictoryHash, false);
+                animator.Rebind();
+                animator.Update(0f);
+            }
             UpdateHiddenState(forceRaise: true);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
 
@@ -207,11 +264,54 @@ namespace ShadowStrike.Player
             }
         }
 
+        private void HandleLevelCleared(int levelNumber)
+        {
+            _moveInput = Vector2.zero;
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+            }
+            if (animator != null)
+            {
+                animator.SetFloat(AnimSpeedHash, 0f);
+                animator.SetBool(AnimVictoryHash, true);
+            }
+        }
+
+        private void HandleLevelFailed(FailReason reason)
+        {
+            _moveInput = Vector2.zero;
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+            }
+            ClearHitFlash();
+            SetVisualVisible(true);
+
+            if (animator != null)
+            {
+                animator.SetFloat(AnimSpeedHash, 0f);
+                if (reason == FailReason.SentinelAlert)
+                {
+                    animator.SetBool(AnimCaughtHash, true);
+                }
+                else
+                {
+                    animator.SetBool(AnimDeadHash, true);
+                }
+            }
+        }
+
         private void UpdateHiddenState(bool forceRaise = false)
         {
             bool nextHidden = _hidingOverlapCount > 0;
             if (nextHidden != _isHidden || forceRaise)
             {
+                if (!forceRaise && nextHidden != _isHidden)
+                {
+                    CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.18f, 0.22f, 0.28f, 1f), 5, 0.35f);
+                }
+
                 _isHidden = nextHidden;
                 if (animator != null)
                 {
@@ -225,12 +325,45 @@ namespace ShadowStrike.Player
         {
             if (_invincibilityTimer <= 0f)
             {
+                ClearHitFlash();
                 SetVisualVisible(true);
                 return;
             }
 
-            bool flashVisible = Mathf.FloorToInt(_invincibilityTimer * 16f) % 2 == 0;
-            SetVisualVisible(flashVisible);
+            bool flashOn = Mathf.FloorToInt(_invincibilityTimer * 16f) % 2 == 0;
+            if (_visualRenderers != null && _visualRenderers.Length > 0)
+            {
+                Color flashColor = flashOn ? new Color(0.85f, 0.18f, 0.22f, 1f) : Color.black;
+                _flashPropBlock.SetColor(EmissionColorProp, flashColor);
+                for (int i = 0; i < _visualRenderers.Length; i++)
+                {
+                    if (_visualRenderers[i] != null)
+                    {
+                        _visualRenderers[i].SetPropertyBlock(_flashPropBlock);
+                    }
+                }
+            }
+            else
+            {
+                SetVisualVisible(flashOn);
+            }
+        }
+
+        private void ClearHitFlash()
+        {
+            if (_visualRenderers == null || _flashPropBlock == null)
+            {
+                return;
+            }
+
+            _flashPropBlock.SetColor(EmissionColorProp, Color.black);
+            for (int i = 0; i < _visualRenderers.Length; i++)
+            {
+                if (_visualRenderers[i] != null)
+                {
+                    _visualRenderers[i].SetPropertyBlock(_flashPropBlock);
+                }
+            }
         }
 
         private void SetVisualVisible(bool visible)
@@ -245,7 +378,7 @@ namespace ShadowStrike.Player
         {
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, normalizedSpeed);
+                animator.SetFloat(AnimSpeedHash, normalizedSpeed, 0.07f, Time.deltaTime);
             }
         }
     }
