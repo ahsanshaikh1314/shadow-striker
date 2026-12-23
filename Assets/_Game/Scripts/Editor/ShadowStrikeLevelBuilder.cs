@@ -5,6 +5,7 @@ using ShadowStrike.Hazards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -77,7 +78,7 @@ namespace ShadowStrike.Editor
         private static void BuildMainMenuScene(string scenePath, LevelRegistry registry)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Font builtinFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            TMP_FontAsset uiFont = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
 
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData));
             Camera cam = camObj.GetComponent<Camera>();
@@ -99,18 +100,19 @@ namespace ShadowStrike.Editor
 
             // Main Panel
             GameObject mainPanel = CreateRect("MainPanel", safe.transform, Vector2.zero, Vector2.one);
-            CreateAnchoredLabel("Title", mainPanel.transform, builtinFont, "SHADOW STRIKE", 78,
+            CreateAnchoredLabel("Title", mainPanel.transform, uiFont, "SHADOW STRIKE", 78,
                 new Vector2(0.05f, 0.68f), new Vector2(0.95f, 0.84f), Color.white);
-            CreateAnchoredLabel("Subtitle", mainPanel.transform, builtinFont, "STEALTH ASSASSIN", 34,
+            CreateAnchoredLabel("Subtitle", mainPanel.transform, uiFont, "STEALTH ASSASSIN", 34,
                 new Vector2(0.1f, 0.61f), new Vector2(0.9f, 0.68f), new Color(0.85f, 0.28f, 0.32f, 1f));
 
-            Button playBtn = CreateMenuButton("PlayButton", mainPanel.transform, builtinFont, "PLAY", new Vector2(0f, 40f), new Vector2(540f, 125f), new Color(0.18f, 0.65f, 0.52f, 1f));
-            Button levelsBtn = CreateMenuButton("LevelSelectButton", mainPanel.transform, builtinFont, "LEVEL SELECT", new Vector2(0f, -125f), new Vector2(540f, 115f), new Color(0.24f, 0.30f, 0.40f, 1f));
-            Button resetBtn = CreateMenuButton("ResetProgressButton", mainPanel.transform, builtinFont, "RESET PROGRESS", new Vector2(0f, -320f), new Vector2(420f, 90f), new Color(0.32f, 0.22f, 0.24f, 1f));
+            Button playBtn = CreateMenuButton("PlayButton", mainPanel.transform, uiFont, "PLAY", new Vector2(0f, 60f), new Vector2(540f, 125f), new Color(0.18f, 0.65f, 0.52f, 1f));
+            Button levelsBtn = CreateMenuButton("LevelSelectButton", mainPanel.transform, uiFont, "LEVEL SELECT", new Vector2(0f, -100f), new Vector2(540f, 115f), new Color(0.24f, 0.30f, 0.40f, 1f));
+            Button fpsBtn = CreateMenuButton("FpsToggleButton", mainPanel.transform, uiFont, "FPS: 30", new Vector2(0f, -250f), new Vector2(420f, 92f), new Color(0.22f, 0.28f, 0.36f, 1f));
+            Button resetBtn = CreateMenuButton("ResetProgressButton", mainPanel.transform, uiFont, "RESET PROGRESS", new Vector2(0f, -380f), new Vector2(420f, 90f), new Color(0.32f, 0.22f, 0.24f, 1f));
 
             // Level Select Panel (responsive header + scrollable grid + bottom back button)
             GameObject levelSelectPanel = CreateRect("LevelSelectPanel", safe.transform, Vector2.zero, Vector2.one);
-            CreateAnchoredLabel("SelectTitle", levelSelectPanel.transform, builtinFont, "SELECT CONTRACT", 54,
+            CreateAnchoredLabel("SelectTitle", levelSelectPanel.transform, uiFont, "SELECT CONTRACT", 54,
                 new Vector2(0.06f, 0.87f), new Vector2(0.94f, 0.96f), Color.white);
 
             GameObject scrollObj = CreateRect("LevelScrollView", levelSelectPanel.transform, new Vector2(0.05f, 0.14f), new Vector2(0.95f, 0.85f));
@@ -138,7 +140,7 @@ namespace ShadowStrike.Editor
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scrollRect.content = gridRect;
 
-            Button backBtn = CreateMenuButton("BackButton", levelSelectPanel.transform, builtinFont, "BACK", Vector2.zero, new Vector2(420f, 100f), new Color(0.24f, 0.28f, 0.36f, 1f));
+            Button backBtn = CreateMenuButton("BackButton", levelSelectPanel.transform, uiFont, "BACK", Vector2.zero, new Vector2(420f, 100f), new Color(0.24f, 0.28f, 0.36f, 1f));
             RectTransform backRect = backBtn.GetComponent<RectTransform>();
             backRect.anchorMin = new Vector2(0.5f, 0.03f);
             backRect.anchorMax = new Vector2(0.5f, 0.03f);
@@ -149,10 +151,13 @@ namespace ShadowStrike.Editor
             MainMenuController controller = canvasObj.AddComponent<MainMenuController>();
             SerializedObject so = new SerializedObject(controller);
             so.FindProperty("levelRegistry").objectReferenceValue = registry;
+            so.FindProperty("uiFont").objectReferenceValue = uiFont;
             so.FindProperty("mainPanel").objectReferenceValue = mainPanel;
             so.FindProperty("levelSelectPanel").objectReferenceValue = levelSelectPanel;
             so.FindProperty("playButton").objectReferenceValue = playBtn;
             so.FindProperty("openLevelSelectButton").objectReferenceValue = levelsBtn;
+            so.FindProperty("fpsToggleButton").objectReferenceValue = fpsBtn;
+            so.FindProperty("fpsToggleLabel").objectReferenceValue = fpsBtn.GetComponentInChildren<TMP_Text>();
             so.FindProperty("resetProgressButton").objectReferenceValue = resetBtn;
             so.FindProperty("backToMainButton").objectReferenceValue = backBtn;
             so.FindProperty("levelButtonContainer").objectReferenceValue = gridObj.transform;
@@ -514,39 +519,39 @@ namespace ShadowStrike.Editor
             return obj;
         }
 
-        private static void CreateAnchoredLabel(string name, Transform parent, Font font, string textValue, int maxSize, Vector2 anchorMin, Vector2 anchorMax, Color color)
+        private static void CreateAnchoredLabel(string name, Transform parent, TMP_FontAsset font, string textValue, int maxSize, Vector2 anchorMin, Vector2 anchorMax, Color color)
         {
             GameObject obj = CreateRect(name, parent, anchorMin, anchorMax);
-            Text txt = obj.AddComponent<Text>();
+            TextMeshProUGUI txt = obj.AddComponent<TextMeshProUGUI>();
             txt.font = font;
             txt.text = textValue;
             txt.fontSize = maxSize;
-            txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = 20;
-            txt.resizeTextMaxSize = maxSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = TextAnchor.MiddleCenter;
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = 20;
+            txt.fontSizeMax = maxSize;
+            txt.fontStyle = FontStyles.Bold;
+            txt.alignment = TextAlignmentOptions.Center;
             txt.color = color;
         }
 
-        private static void CreateLabel(string name, Transform parent, Font font, string textValue, int size, Vector2 pos, Vector2 rectSize, Color color)
+        private static void CreateLabel(string name, Transform parent, TMP_FontAsset font, string textValue, int size, Vector2 pos, Vector2 rectSize, Color color)
         {
-            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Text));
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             obj.transform.SetParent(parent, false);
             RectTransform rt = obj.GetComponent<RectTransform>();
             rt.anchoredPosition = pos;
             rt.sizeDelta = rectSize;
 
-            Text txt = obj.GetComponent<Text>();
+            TextMeshProUGUI txt = obj.GetComponent<TextMeshProUGUI>();
             txt.font = font;
             txt.text = textValue;
             txt.fontSize = size;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = TextAnchor.MiddleCenter;
+            txt.fontStyle = FontStyles.Bold;
+            txt.alignment = TextAlignmentOptions.Center;
             txt.color = color;
         }
 
-        private static Button CreateMenuButton(string name, Transform parent, Font font, string label, Vector2 pos, Vector2 size, Color color)
+        private static Button CreateMenuButton(string name, Transform parent, TMP_FontAsset font, string label, Vector2 pos, Vector2 size, Color color)
         {
             GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);

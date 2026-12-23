@@ -1,4 +1,6 @@
+using ShadowStrike.Core;
 using ShadowStrike.Level;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -12,6 +14,7 @@ namespace ShadowStrike.UI
     {
         [Header("Data")]
         [SerializeField] private LevelRegistry levelRegistry;
+        [SerializeField] private TMP_FontAsset uiFont;
 
         [Header("Panels")]
         [SerializeField] private GameObject mainPanel;
@@ -20,6 +23,8 @@ namespace ShadowStrike.UI
         [Header("Main Menu Buttons")]
         [SerializeField] private Button playButton;
         [SerializeField] private Button openLevelSelectButton;
+        [SerializeField] private Button fpsToggleButton;
+        [SerializeField] private TMP_Text fpsToggleLabel;
         [SerializeField] private Button resetProgressButton;
         [SerializeField] private Button backToMainButton;
 
@@ -30,13 +35,14 @@ namespace ShadowStrike.UI
 
         private void Awake()
         {
-            QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 30;
+            GameManager.ApplyPerformanceSettings(GameManager.GetSavedTargetFrameRate());
 
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
             if (openLevelSelectButton != null) openLevelSelectButton.onClick.AddListener(ShowLevelSelect);
+            if (fpsToggleButton != null) fpsToggleButton.onClick.AddListener(OnToggleFpsClicked);
             if (backToMainButton != null) backToMainButton.onClick.AddListener(ShowMain);
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
+            RefreshFpsToggleLabel();
         }
 
         private void Start()
@@ -72,6 +78,21 @@ namespace ShadowStrike.UI
             BuildLevelButtons();
         }
 
+        private void OnToggleFpsClicked()
+        {
+            int nextFps = GameManager.GetSavedTargetFrameRate() >= 60 ? 30 : 60;
+            GameManager.SetTargetFrameRate(nextFps);
+            RefreshFpsToggleLabel();
+        }
+
+        private void RefreshFpsToggleLabel()
+        {
+            if (fpsToggleLabel != null)
+            {
+                fpsToggleLabel.text = $"FPS: {GameManager.GetSavedTargetFrameRate()}";
+            }
+        }
+
         private void BuildLevelButtons()
         {
             if (levelButtonContainer == null || levelRegistry == null)
@@ -85,7 +106,10 @@ namespace ShadowStrike.UI
             }
 
             int unlockedLevel = LevelProgress.GetUnlockedLevel();
-            Font builtinFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (uiFont == null)
+            {
+                uiFont = TMP_Settings.defaultFontAsset;
+            }
 
             for (int i = 0; i < levelRegistry.Levels.Count; i++)
             {
@@ -106,7 +130,7 @@ namespace ShadowStrike.UI
                     btn.onClick.AddListener(() => LoadLevelNumber(capturedLevel));
                 }
 
-                GameObject labelObj = new GameObject("Label", typeof(RectTransform), typeof(Text));
+                GameObject labelObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
                 labelObj.transform.SetParent(btnObj.transform, false);
 
                 RectTransform labelRect = labelObj.GetComponent<RectTransform>();
@@ -115,11 +139,12 @@ namespace ShadowStrike.UI
                 labelRect.offsetMin = new Vector2(8f, 8f);
                 labelRect.offsetMax = new Vector2(-8f, -8f);
 
-                Text text = labelObj.GetComponent<Text>();
-                text.font = builtinFont;
-                text.alignment = TextAnchor.MiddleCenter;
+                TextMeshProUGUI text = labelObj.GetComponent<TextMeshProUGUI>();
+                text.font = uiFont;
+                text.alignment = TextAlignmentOptions.Center;
                 text.fontSize = 30;
-                text.fontStyle = FontStyle.Bold;
+                text.fontStyle = FontStyles.Bold;
+                text.textWrappingMode = TextWrappingModes.Normal;
                 text.color = isUnlocked ? Color.white : new Color(0.65f, 0.65f, 0.7f, 1f);
                 text.text = isUnlocked ? $"{entry.levelNumber:D2}\n{entry.displayTitle}" : $"{entry.levelNumber:D2}\nLOCKED";
             }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ShadowStrike.Guards;
 using ShadowStrike.Level;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,8 @@ namespace ShadowStrike.Core
     /// </summary>
     public class GameManager : MonoBehaviour
     {
+        private const string TargetFpsPrefsKey = "ShadowStrike_TargetFPS";
+
         public static GameManager Instance { get; private set; }
 
         [Header("Level Configuration")]
@@ -47,6 +50,7 @@ namespace ShadowStrike.Core
 
             Instance = this;
             ApplyMobilePerformanceBudget();
+            CharacterVfxHelper.Prewarm(3, 6);
             CollectSceneResettables();
         }
 
@@ -73,8 +77,31 @@ namespace ShadowStrike.Core
 
         private void ApplyMobilePerformanceBudget()
         {
+            ApplyPerformanceSettings(GetSavedTargetFrameRate(targetFrameRate));
+        }
+
+        public static int GetSavedTargetFrameRate(int defaultFps = 30)
+        {
+            int saved = PlayerPrefs.GetInt(TargetFpsPrefsKey, defaultFps);
+            return saved >= 60 ? 60 : 30;
+        }
+
+        public static void SetTargetFrameRate(int fps)
+        {
+            int clamped = fps >= 60 ? 60 : 30;
+            PlayerPrefs.SetInt(TargetFpsPrefsKey, clamped);
+            PlayerPrefs.Save();
+            ApplyPerformanceSettings(clamped);
+        }
+
+        public static void ApplyPerformanceSettings(int fps)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            QualitySettings.vSyncCount = fps >= 60 ? 1 : 0;
+#else
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = targetFrameRate;
+#endif
+            Application.targetFrameRate = fps;
         }
 
         public void RegisterResettable(IResettable resettable)
@@ -138,6 +165,8 @@ namespace ShadowStrike.Core
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
                 return;
             }
+
+            Projectile.DespawnAllActive();
 
             for (int i = _transientObjects.Count - 1; i >= 0; i--)
             {

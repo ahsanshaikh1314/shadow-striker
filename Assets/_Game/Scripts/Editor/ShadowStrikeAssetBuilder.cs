@@ -6,6 +6,7 @@ using ShadowStrike.Hazards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -658,7 +659,7 @@ namespace ShadowStrike.Editor
 
         private static void BuildGameHUDPrefab()
         {
-            Font builtinFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            TMP_FontAsset uiFont = GetOrCreateTmpFont();
             Sprite whiteSprite = CreateWhiteSprite();
 
             GameObject canvasObj = new GameObject("GameHUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -682,20 +683,20 @@ namespace ShadowStrike.Editor
             topRect.anchoredPosition = new Vector2(0f, -16f);
             topRect.sizeDelta = new Vector2(-48f, 140f);
 
-            Text levelText = CreateText("LevelLabel", topBar.transform, builtinFont, "LEVEL 01", 40, TextAnchor.UpperLeft, Color.white);
-            levelText.resizeTextForBestFit = true;
-            levelText.resizeTextMinSize = 24;
-            levelText.resizeTextMaxSize = 42;
+            TextMeshProUGUI levelText = CreateText("LevelLabel", topBar.transform, uiFont, "LEVEL 01", 40, TextAlignmentOptions.TopLeft, Color.white);
+            levelText.enableAutoSizing = true;
+            levelText.fontSizeMin = 24;
+            levelText.fontSizeMax = 42;
             RectTransform lvlRect = levelText.GetComponent<RectTransform>();
             lvlRect.anchorMin = new Vector2(0f, 0.52f);
             lvlRect.anchorMax = new Vector2(0.58f, 1f);
             lvlRect.offsetMin = Vector2.zero;
             lvlRect.offsetMax = Vector2.zero;
 
-            Text hintText = CreateText("HintLabel", topBar.transform, builtinFont, "Sneak behind guards to auto-kill.", 26, TextAnchor.LowerLeft, new Color(0.82f, 0.86f, 0.92f, 0.95f));
-            hintText.resizeTextForBestFit = true;
-            hintText.resizeTextMinSize = 16;
-            hintText.resizeTextMaxSize = 28;
+            TextMeshProUGUI hintText = CreateText("HintLabel", topBar.transform, uiFont, "Sneak behind guards to auto-kill.", 26, TextAlignmentOptions.BottomLeft, new Color(0.82f, 0.86f, 0.92f, 0.95f));
+            hintText.enableAutoSizing = true;
+            hintText.fontSizeMin = 16;
+            hintText.fontSizeMax = 28;
             RectTransform hintRect = hintText.GetComponent<RectTransform>();
             hintRect.anchorMin = new Vector2(0f, 0f);
             hintRect.anchorMax = new Vector2(0.58f, 0.5f);
@@ -716,7 +717,7 @@ namespace ShadowStrike.Editor
                 hpPips[i] = pipImg;
             }
 
-            Button pauseBtn = CreateUIButton("PauseButton", topBar.transform, builtinFont, "II", 34, new Color(0.18f, 0.21f, 0.28f, 0.88f));
+            Button pauseBtn = CreateUIButton("PauseButton", topBar.transform, uiFont, "II", 34, new Color(0.18f, 0.21f, 0.28f, 0.88f));
             RectTransform pauseBtnRect = pauseBtn.GetComponent<RectTransform>();
             pauseBtnRect.anchorMin = new Vector2(1f, 0.5f);
             pauseBtnRect.anchorMax = new Vector2(1f, 0.5f);
@@ -731,7 +732,7 @@ namespace ShadowStrike.Editor
             hbRect.sizeDelta = new Vector2(260f, 56f);
             Image hbBg = hiddenBadge.AddComponent<Image>();
             hbBg.color = new Color(0.15f, 0.55f, 0.38f, 0.9f);
-            Text hbTxt = CreateText("Label", hiddenBadge.transform, builtinFont, "HIDDEN", 30, TextAnchor.MiddleCenter, Color.white);
+            TextMeshProUGUI hbTxt = CreateText("Label", hiddenBadge.transform, uiFont, "HIDDEN", 30, TextAlignmentOptions.Center, Color.white);
             StretchFull(hbTxt.GetComponent<RectTransform>());
             hiddenBadge.SetActive(false);
 
@@ -760,34 +761,34 @@ namespace ShadowStrike.Editor
 
             // Pause Panel
             GameObject pausePanel = CreateOverlayPanel("PausePanel", safeArea.transform, new Color(0.05f, 0.07f, 0.1f, 0.84f));
-            Text pauseTitle = CreateText("Title", pausePanel.transform, builtinFont, "PAUSED", 64, TextAnchor.MiddleCenter, Color.white);
+            TextMeshProUGUI pauseTitle = CreateText("Title", pausePanel.transform, uiFont, "PAUSED", 64, TextAlignmentOptions.Center, Color.white);
             SetCenteredRect(pauseTitle.GetComponent<RectTransform>(), new Vector2(0f, 240f), new Vector2(600f, 100f));
-            Button resumeBtn = CreatePanelButton("ResumeButton", pausePanel.transform, builtinFont, "RESUME", new Vector2(0f, 60f), new Color(0.18f, 0.65f, 0.52f, 1f));
-            Button pRestartBtn = CreatePanelButton("RestartButton", pausePanel.transform, builtinFont, "RESTART", new Vector2(0f, -90f), new Color(0.32f, 0.36f, 0.45f, 1f));
-            Button pMenuBtn = CreatePanelButton("MenuButton", pausePanel.transform, builtinFont, "MAIN MENU", new Vector2(0f, -240f), new Color(0.24f, 0.26f, 0.32f, 1f));
+            Button resumeBtn = CreatePanelButton("ResumeButton", pausePanel.transform, uiFont, "RESUME", new Vector2(0f, 60f), new Color(0.18f, 0.65f, 0.52f, 1f));
+            Button pRestartBtn = CreatePanelButton("RestartButton", pausePanel.transform, uiFont, "RESTART", new Vector2(0f, -90f), new Color(0.32f, 0.36f, 0.45f, 1f));
+            Button pMenuBtn = CreatePanelButton("MenuButton", pausePanel.transform, uiFont, "MAIN MENU", new Vector2(0f, -240f), new Color(0.24f, 0.26f, 0.32f, 1f));
 
             // Win Panel
             GameObject winPanel = CreateOverlayPanel("WinPanel", safeArea.transform, new Color(0.05f, 0.12f, 0.10f, 0.88f));
-            Text winTitle = CreateText("Title", winPanel.transform, builtinFont, "MISSION COMPLETE", 58, TextAnchor.MiddleCenter, new Color(0.95f, 0.82f, 0.28f, 1f));
+            TextMeshProUGUI winTitle = CreateText("Title", winPanel.transform, uiFont, "MISSION COMPLETE", 58, TextAlignmentOptions.Center, new Color(0.95f, 0.82f, 0.28f, 1f));
             SetCenteredRect(winTitle.GetComponent<RectTransform>(), new Vector2(0f, 260f), new Vector2(860f, 100f));
-            Text winSub = CreateText("Subtitle", winPanel.transform, builtinFont, "Target eliminated.", 34, TextAnchor.MiddleCenter, Color.white);
+            TextMeshProUGUI winSub = CreateText("Subtitle", winPanel.transform, uiFont, "Target eliminated.", 34, TextAlignmentOptions.Center, Color.white);
             SetCenteredRect(winSub.GetComponent<RectTransform>(), new Vector2(0f, 150f), new Vector2(800f, 80f));
-            Button nextBtn = CreatePanelButton("NextLevelButton", winPanel.transform, builtinFont, "NEXT LEVEL", new Vector2(0f, 0f), new Color(0.18f, 0.68f, 0.52f, 1f));
-            Button wReplayBtn = CreatePanelButton("ReplayButton", winPanel.transform, builtinFont, "REPLAY", new Vector2(0f, -150f), new Color(0.32f, 0.36f, 0.45f, 1f));
-            Button wMenuBtn = CreatePanelButton("MenuButton", winPanel.transform, builtinFont, "MAIN MENU", new Vector2(0f, -300f), new Color(0.24f, 0.26f, 0.32f, 1f));
+            Button nextBtn = CreatePanelButton("NextLevelButton", winPanel.transform, uiFont, "NEXT LEVEL", new Vector2(0f, 0f), new Color(0.18f, 0.68f, 0.52f, 1f));
+            Button wReplayBtn = CreatePanelButton("ReplayButton", winPanel.transform, uiFont, "REPLAY", new Vector2(0f, -150f), new Color(0.32f, 0.36f, 0.45f, 1f));
+            Button wMenuBtn = CreatePanelButton("MenuButton", winPanel.transform, uiFont, "MAIN MENU", new Vector2(0f, -300f), new Color(0.24f, 0.26f, 0.32f, 1f));
 
             // Fail Panel (One-tap restart)
             GameObject failPanel = CreateOverlayPanel("FailPanel", safeArea.transform, new Color(0.18f, 0.04f, 0.05f, 0.88f));
             Button failOneTapBtn = failPanel.AddComponent<Button>();
             failOneTapBtn.targetGraphic = failPanel.GetComponent<Image>();
 
-            Text failTitle = CreateText("Title", failPanel.transform, builtinFont, "DETECTED", 66, TextAnchor.MiddleCenter, new Color(1f, 0.35f, 0.35f, 1f));
+            TextMeshProUGUI failTitle = CreateText("Title", failPanel.transform, uiFont, "DETECTED", 66, TextAlignmentOptions.Center, new Color(1f, 0.35f, 0.35f, 1f));
             SetCenteredRect(failTitle.GetComponent<RectTransform>(), new Vector2(0f, 200f), new Vector2(820f, 100f));
-            Text failReason = CreateText("ReasonLabel", failPanel.transform, builtinFont, "SPOTTED BY SENTINEL", 36, TextAnchor.MiddleCenter, Color.white);
+            TextMeshProUGUI failReason = CreateText("ReasonLabel", failPanel.transform, uiFont, "SPOTTED BY SENTINEL", 36, TextAlignmentOptions.Center, Color.white);
             SetCenteredRect(failReason.GetComponent<RectTransform>(), new Vector2(0f, 90f), new Vector2(820f, 80f));
-            Text tapPrompt = CreateText("TapPrompt", failPanel.transform, builtinFont, "TAP ANYWHERE TO RETRY", 40, TextAnchor.MiddleCenter, new Color(0.95f, 0.86f, 0.42f, 1f));
+            TextMeshProUGUI tapPrompt = CreateText("TapPrompt", failPanel.transform, uiFont, "TAP ANYWHERE TO RETRY", 40, TextAlignmentOptions.Center, new Color(0.95f, 0.86f, 0.42f, 1f));
             SetCenteredRect(tapPrompt.GetComponent<RectTransform>(), new Vector2(0f, -80f), new Vector2(820f, 90f));
-            Button failMenuBtn = CreatePanelButton("MenuButton", failPanel.transform, builtinFont, "MAIN MENU", new Vector2(0f, -290f), new Color(0.24f, 0.26f, 0.32f, 1f));
+            Button failMenuBtn = CreatePanelButton("MenuButton", failPanel.transform, uiFont, "MAIN MENU", new Vector2(0f, -290f), new Color(0.24f, 0.26f, 0.32f, 1f));
 
             HUDController hud = canvasObj.AddComponent<HUDController>();
             SerializedObject hudSo = new SerializedObject(hud);
@@ -861,32 +862,88 @@ namespace ShadowStrike.Editor
             return obj;
         }
 
-        private static Text CreateText(string name, Transform parent, Font font, string content, int fontSize, TextAnchor alignment, Color color)
+        public static TMP_FontAsset GetOrCreateTmpFont()
         {
-            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Text));
+            TMP_FontAsset liberationSdf = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            if (liberationSdf != null)
+            {
+                return liberationSdf;
+            }
+
+            if (TMP_Settings.defaultFontAsset != null)
+            {
+                return TMP_Settings.defaultFontAsset;
+            }
+
+            EnsureFolder("Assets/_Game");
+            EnsureFolder(ArtRoot);
+            EnsureFolder($"{ArtRoot}/Fonts");
+
+            string fontPath = $"{ArtRoot}/Fonts/ShadowStrike_TMP_Font.asset";
+            TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf");
+            if (sourceFont == null)
+            {
+                return null;
+            }
+
+            TMP_FontAsset tmpFont = TMP_FontAsset.CreateFontAsset(sourceFont);
+            if (tmpFont == null)
+            {
+                return null;
+            }
+
+            tmpFont.name = "ShadowStrike_TMP_Font";
+            AssetDatabase.CreateAsset(tmpFont, fontPath);
+
+            if (tmpFont.material != null)
+            {
+                tmpFont.material.name = "ShadowStrike_TMP_Font Material";
+                AssetDatabase.AddObjectToAsset(tmpFont.material, fontPath);
+            }
+            if (tmpFont.atlasTexture != null)
+            {
+                tmpFont.atlasTexture.name = "ShadowStrike_TMP_Font Atlas";
+                AssetDatabase.AddObjectToAsset(tmpFont.atlasTexture, fontPath);
+            }
+
+            EditorUtility.SetDirty(tmpFont);
+            AssetDatabase.SaveAssets();
+            return tmpFont;
+        }
+
+        private static TextMeshProUGUI CreateText(string name, Transform parent, TMP_FontAsset font, string content, int fontSize, TextAlignmentOptions alignment, Color color)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             obj.transform.SetParent(parent, false);
-            Text txt = obj.GetComponent<Text>();
+            TextMeshProUGUI txt = obj.GetComponent<TextMeshProUGUI>();
             txt.font = font;
             txt.text = content;
             txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
+            txt.fontStyle = FontStyles.Bold;
             txt.alignment = alignment;
             txt.color = color;
             txt.raycastTarget = false;
             return txt;
         }
 
-        private static Button CreateUIButton(string name, Transform parent, Font font, string label, int fontSize, Color bgColor)
+        private static Button CreateUIButton(string name, Transform parent, TMP_FontAsset font, string label, int fontSize, Color bgColor)
         {
             GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
             obj.GetComponent<Image>().color = bgColor;
-            Text txt = CreateText("Label", obj.transform, font, label, fontSize, TextAnchor.MiddleCenter, Color.white);
+            TextMeshProUGUI txt = CreateText("Label", obj.transform, font, label, fontSize, TextAlignmentOptions.Center, Color.white);
             StretchFull(txt.GetComponent<RectTransform>());
             return obj.GetComponent<Button>();
         }
 
-        private static Button CreatePanelButton(string name, Transform parent, Font font, string label, Vector2 anchoredPos, Color bgColor)
+        private static Button CreatePanelButton(string name, Transform parent, TMP_FontAsset font, string label, Vector2 anchoredPos, Color bgColor)
         {
             Button btn = CreateUIButton(name, parent, font, label, 36, bgColor);
             SetCenteredRect(btn.GetComponent<RectTransform>(), anchoredPos, new Vector2(460f, 108f));

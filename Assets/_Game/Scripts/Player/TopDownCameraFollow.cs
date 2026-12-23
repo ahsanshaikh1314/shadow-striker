@@ -15,7 +15,7 @@ namespace ShadowStrike.Player
         [Header("Framing (Section 2)")]
         [Range(55f, 65f)] [SerializeField] private float pitchAngle = 60f;
         [Min(5f)] [SerializeField] private float followDistance = 15f;
-        [Min(0f)] [SerializeField] private float followSmoothTime = 0.12f;
+        [Min(0f)] [SerializeField] private float followSmoothTime = 0.07f;
         [SerializeField] private float baseVerticalFov = 50f;
         [SerializeField] private float referenceAspect = 9f / 16f;
 

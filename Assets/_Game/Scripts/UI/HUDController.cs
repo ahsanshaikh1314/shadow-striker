@@ -1,5 +1,6 @@
 using ShadowStrike.Core;
 using ShadowStrike.Level;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,8 +13,8 @@ namespace ShadowStrike.UI
     public class HUDController : MonoBehaviour
     {
         [Header("HUD Elements")]
-        [SerializeField] private Text levelLabel;
-        [SerializeField] private Text hintLabel;
+        [SerializeField] private TMP_Text levelLabel;
+        [SerializeField] private TMP_Text hintLabel;
         [SerializeField] private Image[] hpPips;
         [SerializeField] private Color hpActiveColor = new Color(0.95f, 0.25f, 0.28f, 1f);
         [SerializeField] private Color hpLostColor = new Color(0.25f, 0.25f, 0.28f, 0.45f);
@@ -24,8 +25,8 @@ namespace ShadowStrike.UI
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject winPanel;
         [SerializeField] private GameObject failPanel;
-        [SerializeField] private Text failReasonLabel;
-        [SerializeField] private Text winSubtitleLabel;
+        [SerializeField] private TMP_Text failReasonLabel;
+        [SerializeField] private TMP_Text winSubtitleLabel;
 
         [Header("Overlay Buttons")]
         [SerializeField] private Button resumeButton;

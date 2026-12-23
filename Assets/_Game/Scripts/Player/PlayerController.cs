@@ -23,7 +23,7 @@ namespace ShadowStrike.Player
 
         [Header("Movement (Section 13.3)")]
         [SerializeField] [Min(0.5f)] private float moveSpeed = 4f;
-        [SerializeField] [Min(0.01f)] private float turnSmoothTime = 0.1f;
+        [SerializeField] [Min(0.01f)] private float turnSmoothTime = 0.06f;
 
         [Header("Health (Section 13.3)")]
         [SerializeField] [Min(1)] private int maxHP = 3;
@@ -378,7 +378,7 @@ namespace ShadowStrike.Player
         {
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, normalizedSpeed, 0.07f, Time.deltaTime);
+                animator.SetFloat(AnimSpeedHash, normalizedSpeed, 0.05f, Time.deltaTime);
             }
         }
     }

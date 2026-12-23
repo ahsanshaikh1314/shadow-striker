@@ -1,16 +1,22 @@
+using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ShadowStrike.Guards
 {
     /// <summary>
-    /// Straight-line ranged projectile fired by Gunner guards. Destroyed on Obstacle hit,
-    /// Player hit (when not invincible), or max lifetime expiration.
+    /// Straight-line ranged projectile fired by Gunner guards. Pooled per-prefab to avoid
+    /// runtime Instantiate/Destroy GC spikes; returned to pool on Obstacle hit, Player hit, or lifetime expiry.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public class Projectile : MonoBehaviour
     {
+        private static readonly Dictionary<EntityId, Queue<Projectile>> Pools = new Dictionary<EntityId, Queue<Projectile>>();
+        private static readonly List<Projectile> ActiveProjectiles = new List<Projectile>();
+        private static bool _sceneHookRegistered;
+
         [SerializeField] private WeaponSettings defaultWeaponSettings;
         [SerializeField] private LayerMask obstacleLayerMask;
         [SerializeField] private float fallbackSpeed = 6f;
@@ -22,6 +28,113 @@ namespace ShadowStrike.Guards
         private int _damage;
         private float _lifetimeRemaining;
         private bool _initialized;
+        private EntityId _poolKey;
+        private bool _isPooledInstance;
+        private bool _isActiveInPool;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticPools()
+        {
+            Pools.Clear();
+            ActiveProjectiles.Clear();
+            _sceneHookRegistered = false;
+        }
+
+        private static void EnsureSceneHook()
+        {
+            if (_sceneHookRegistered)
+            {
+                return;
+            }
+            _sceneHookRegistered = true;
+            SceneManager.sceneUnloaded += _ =>
+            {
+                Pools.Clear();
+                ActiveProjectiles.Clear();
+            };
+        }
+
+        public static void Prewarm(Projectile prefab, int count)
+        {
+            if (prefab == null || count <= 0)
+            {
+                return;
+            }
+
+            EnsureSceneHook();
+            EntityId key = prefab.GetEntityId();
+            if (!Pools.TryGetValue(key, out Queue<Projectile> queue))
+            {
+                queue = new Queue<Projectile>(count);
+                Pools[key] = queue;
+            }
+
+            while (queue.Count < count)
+            {
+                Projectile instance = CreatePooledInstance(prefab, key);
+                instance.gameObject.SetActive(false);
+                queue.Enqueue(instance);
+            }
+        }
+
+        public static Projectile Spawn(Projectile prefab, Vector3 position, Vector3 direction, WeaponSettings settings)
+        {
+            if (prefab == null)
+            {
+                return null;
+            }
+
+            EnsureSceneHook();
+            EntityId key = prefab.GetEntityId();
+            if (!Pools.TryGetValue(key, out Queue<Projectile> queue))
+            {
+                queue = new Queue<Projectile>();
+                Pools[key] = queue;
+            }
+
+            Projectile instance = null;
+            while (queue.Count > 0 && instance == null)
+            {
+                instance = queue.Dequeue();
+            }
+
+            if (instance == null)
+            {
+                instance = CreatePooledInstance(prefab, key);
+            }
+
+            instance.transform.SetPositionAndRotation(position, Quaternion.identity);
+            instance.gameObject.SetActive(true);
+            instance._isActiveInPool = true;
+            if (!ActiveProjectiles.Contains(instance))
+            {
+                ActiveProjectiles.Add(instance);
+            }
+            instance.Initialize(direction, settings);
+            return instance;
+        }
+
+        public static void DespawnAllActive()
+        {
+            for (int i = ActiveProjectiles.Count - 1; i >= 0; i--)
+            {
+                Projectile p = ActiveProjectiles[i];
+                if (p != null)
+                {
+                    p.Despawn();
+                }
+            }
+            ActiveProjectiles.Clear();
+        }
+
+        private static Projectile CreatePooledInstance(Projectile prefab, EntityId key)
+        {
+            Projectile instance = Instantiate(prefab);
+            instance._poolKey = key;
+            instance._isPooledInstance = true;
+            instance._isActiveInPool = false;
+            return instance;
+        }
 
         private void Awake()
         {
@@ -47,11 +160,6 @@ namespace ShadowStrike.Guards
             }
         }
 
-        private void Start()
-        {
-            GameManager.Instance?.RegisterTransientObject(gameObject);
-        }
-
         public void Initialize(Vector3 direction, WeaponSettings settings)
         {
             _initialized = true;
@@ -73,7 +181,7 @@ namespace ShadowStrike.Guards
             _lifetimeRemaining -= Time.deltaTime;
             if (_lifetimeRemaining <= 0f)
             {
-                Destroy(gameObject);
+                Despawn();
             }
         }
 
@@ -87,7 +195,7 @@ namespace ShadowStrike.Guards
             int otherLayerBit = 1 << other.gameObject.layer;
             if ((obstacleLayerMask.value & otherLayerBit) != 0)
             {
-                Destroy(gameObject);
+                Despawn();
                 return;
             }
 
@@ -97,9 +205,34 @@ namespace ShadowStrike.Guards
                 if (player != null && !player.IsInvincible && !player.IsDead)
                 {
                     player.TakeDamage(_damage);
-                    Destroy(gameObject);
+                    Despawn();
                 }
             }
+        }
+
+        public void Despawn()
+        {
+            if (!_isPooledInstance)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (!_isActiveInPool)
+            {
+                return;
+            }
+
+            _isActiveInPool = false;
+            ActiveProjectiles.Remove(this);
+            gameObject.SetActive(false);
+
+            if (!Pools.TryGetValue(_poolKey, out Queue<Projectile> queue))
+            {
+                queue = new Queue<Projectile>();
+                Pools[_poolKey] = queue;
+            }
+            queue.Enqueue(this);
         }
 
         private void ApplySettings(WeaponSettings settings)

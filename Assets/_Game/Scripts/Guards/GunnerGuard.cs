@@ -23,6 +23,15 @@ namespace ShadowStrike.Guards
         private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
         private float FireInterval => settings != null ? settings.fireInterval : 1.0f;
 
+        protected override void Start()
+        {
+            base.Start();
+            if (projectilePrefab != null)
+            {
+                Projectile.Prewarm(projectilePrefab, 6);
+            }
+        }
+
         protected override void UpdateGuardBehavior(float deltaTime)
         {
             if (!Sensor.IsDetectingPlayer || Sensor.PlayerTransform == null)
@@ -106,8 +115,7 @@ namespace ShadowStrike.Guards
                 aimDir = transform.forward;
             }
 
-            Projectile proj = Instantiate(projectilePrefab, spawnPos, Quaternion.LookRotation(aimDir.normalized, Vector3.up));
-            proj.Initialize(aimDir, weaponSettings);
+            Projectile.Spawn(projectilePrefab, spawnPos, aimDir, weaponSettings);
 
             if (CharacterAnimator != null)
             {
