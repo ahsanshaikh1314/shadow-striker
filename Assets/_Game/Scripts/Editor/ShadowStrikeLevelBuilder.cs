@@ -5,7 +5,6 @@ using ShadowStrike.Hazards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
-using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -15,7 +14,6 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace ShadowStrike.Editor
 {
@@ -45,6 +43,8 @@ namespace ShadowStrike.Editor
             public GameObject HidingSpotPrefab;
             public int ObstacleLayer;
             public float HalfWidth;
+            public float Length;
+            public float LastGateZ;
         }
 
         [MenuItem("Shadow Strike/3. Build MainMenu & Levels 01-10", false, 22)]
@@ -80,7 +80,6 @@ namespace ShadowStrike.Editor
         private static void BuildMainMenuScene(string scenePath, LevelRegistry registry)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            TMP_FontAsset uiFont = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
 
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData));
             Camera cam = camObj.GetComponent<Camera>();
@@ -89,81 +88,7 @@ namespace ShadowStrike.Editor
 
             CreateEventSystem();
 
-            GameObject canvasObj = new GameObject("MenuCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            Canvas canvas = canvasObj.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            CanvasScaler scaler = canvasObj.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            GameObject safe = CreateRect("SafeArea", canvasObj.transform, Vector2.zero, Vector2.one);
-            safe.AddComponent<SafeAreaFitter>();
-
-            // Main Panel
-            GameObject mainPanel = CreateRect("MainPanel", safe.transform, Vector2.zero, Vector2.one);
-            CreateAnchoredLabel("Title", mainPanel.transform, uiFont, "SHADOW STRIKE", 78,
-                new Vector2(0.05f, 0.68f), new Vector2(0.95f, 0.84f), Color.white);
-            CreateAnchoredLabel("Subtitle", mainPanel.transform, uiFont, "STEALTH ASSASSIN", 34,
-                new Vector2(0.1f, 0.61f), new Vector2(0.9f, 0.68f), new Color(0.85f, 0.28f, 0.32f, 1f));
-
-            Button playBtn = CreateMenuButton("PlayButton", mainPanel.transform, uiFont, "PLAY", new Vector2(0f, 60f), new Vector2(540f, 125f), new Color(0.18f, 0.65f, 0.52f, 1f));
-            Button levelsBtn = CreateMenuButton("LevelSelectButton", mainPanel.transform, uiFont, "LEVEL SELECT", new Vector2(0f, -100f), new Vector2(540f, 115f), new Color(0.24f, 0.30f, 0.40f, 1f));
-            Button fpsBtn = CreateMenuButton("FpsToggleButton", mainPanel.transform, uiFont, "FPS: 30", new Vector2(0f, -250f), new Vector2(420f, 92f), new Color(0.22f, 0.28f, 0.36f, 1f));
-            Button resetBtn = CreateMenuButton("ResetProgressButton", mainPanel.transform, uiFont, "RESET PROGRESS", new Vector2(0f, -380f), new Vector2(420f, 90f), new Color(0.32f, 0.22f, 0.24f, 1f));
-
-            // Level Select Panel (responsive header + scrollable grid + bottom back button)
-            GameObject levelSelectPanel = CreateRect("LevelSelectPanel", safe.transform, Vector2.zero, Vector2.one);
-            CreateAnchoredLabel("SelectTitle", levelSelectPanel.transform, uiFont, "SELECT CONTRACT", 54,
-                new Vector2(0.06f, 0.87f), new Vector2(0.94f, 0.96f), Color.white);
-
-            GameObject scrollObj = CreateRect("LevelScrollView", levelSelectPanel.transform, new Vector2(0.05f, 0.14f), new Vector2(0.95f, 0.85f));
-            ScrollRect scrollRect = scrollObj.AddComponent<ScrollRect>();
-            scrollRect.horizontal = false;
-            scrollRect.vertical = true;
-            scrollRect.movementType = ScrollRect.MovementType.Elastic;
-
-            GameObject viewportObj = CreateRect("Viewport", scrollObj.transform, Vector2.zero, Vector2.one);
-            viewportObj.AddComponent<RectMask2D>();
-            scrollRect.viewport = viewportObj.GetComponent<RectTransform>();
-
-            GameObject gridObj = CreateRect("LevelGrid", viewportObj.transform, new Vector2(0f, 1f), new Vector2(1f, 1f));
-            RectTransform gridRect = gridObj.GetComponent<RectTransform>();
-            gridRect.pivot = new Vector2(0.5f, 1f);
-            gridRect.sizeDelta = new Vector2(0f, 0f);
-            GridLayoutGroup grid = gridObj.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(410f, 185f);
-            grid.spacing = new Vector2(30f, 28f);
-            grid.padding = new RectOffset(16, 16, 16, 16);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 2;
-            grid.childAlignment = TextAnchor.UpperCenter;
-            ContentSizeFitter csf = gridObj.AddComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            scrollRect.content = gridRect;
-
-            Button backBtn = CreateMenuButton("BackButton", levelSelectPanel.transform, uiFont, "BACK", Vector2.zero, new Vector2(420f, 100f), new Color(0.24f, 0.28f, 0.36f, 1f));
-            RectTransform backRect = backBtn.GetComponent<RectTransform>();
-            backRect.anchorMin = new Vector2(0.5f, 0.03f);
-            backRect.anchorMax = new Vector2(0.5f, 0.03f);
-            backRect.pivot = new Vector2(0.5f, 0f);
-            backRect.anchoredPosition = Vector2.zero;
-            levelSelectPanel.SetActive(false);
-
-            MainMenuController controller = canvasObj.AddComponent<MainMenuController>();
-            SerializedObject so = new SerializedObject(controller);
-            so.FindProperty("levelRegistry").objectReferenceValue = registry;
-            so.FindProperty("uiFont").objectReferenceValue = uiFont;
-            so.FindProperty("mainPanel").objectReferenceValue = mainPanel;
-            so.FindProperty("levelSelectPanel").objectReferenceValue = levelSelectPanel;
-            so.FindProperty("playButton").objectReferenceValue = playBtn;
-            so.FindProperty("openLevelSelectButton").objectReferenceValue = levelsBtn;
-            so.FindProperty("fpsToggleButton").objectReferenceValue = fpsBtn;
-            so.FindProperty("fpsToggleLabel").objectReferenceValue = fpsBtn.GetComponentInChildren<TMP_Text>();
-            so.FindProperty("resetProgressButton").objectReferenceValue = resetBtn;
-            so.FindProperty("backToMainButton").objectReferenceValue = backBtn;
-            so.FindProperty("levelButtonContainer").objectReferenceValue = gridObj.transform;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            ShadowStrikeUIBuilder.BuildMainMenu(registry);
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
@@ -206,7 +131,9 @@ namespace ShadowStrike.Editor
             SerializedObject gmSo = new SerializedObject(gm);
             gmSo.FindProperty("currentLevelNumber").intValue = levelNumber;
             gmSo.FindProperty("totalLevels").intValue = 10;
-            gmSo.FindProperty("levelRegistry").objectReferenceValue = registry;
+            // Opening a new scene unloads unused assets, so the reference passed in may be dead by now.
+            gmSo.FindProperty("levelRegistry").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<LevelRegistry>($"{ShadowStrikeAssetBuilder.DataRoot}/LevelRegistry.asset");
             gmSo.ApplyModifiedPropertiesWithoutUndo();
 
             AudioSource sfx = gmObj.AddComponent<AudioSource>();
@@ -465,6 +392,7 @@ namespace ShadowStrike.Editor
         {
             float halfW = width * 0.5f;
             ctx.HalfWidth = halfW;
+            ctx.Length = length;
 
             GameObject nav = new GameObject("NavGrid", typeof(NavGrid));
             nav.transform.SetParent(ctx.EnvironmentRoot, false);
@@ -524,6 +452,7 @@ namespace ShadowStrike.Editor
         // A low wall across the corridor with one opening. Low enough to see over, tall enough to block sight.
         private static void AddGate(LevelContext ctx, float z, float gapCenterX, float gapWidth)
         {
+            ctx.LastGateZ = Mathf.Max(ctx.LastGateZ, z);
             float leftEdge = gapCenterX - gapWidth * 0.5f;
             float rightEdge = gapCenterX + gapWidth * 0.5f;
             AddGateSegment(ctx, -ctx.HalfWidth, leftEdge, z);
@@ -576,7 +505,24 @@ namespace ShadowStrike.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            ConfineBossToRoom(guardObj, ctx);
             return guardObj;
+        }
+
+        // The boss room is everything behind the last gate. Gates are listed before the boss in each level.
+        private static void ConfineBossToRoom(GameObject guardObj, LevelContext ctx)
+        {
+            HunterGuard boss = guardObj.GetComponent<HunterGuard>();
+            if (boss == null || !boss.IsBoss)
+            {
+                return;
+            }
+
+            SerializedObject so = new SerializedObject(boss);
+            so.FindProperty("confineToRoom").boolValue = true;
+            so.FindProperty("roomMinZ").floatValue = ctx.LastGateZ + 1f;
+            so.FindProperty("roomMaxZ").floatValue = ctx.Length - 0.6f;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // The beam runs across the corridor; the prefab is 3.6 m long along its local Z.
@@ -648,63 +594,6 @@ namespace ShadowStrike.Editor
                 }
             }
             return null;
-        }
-
-        private static GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            GameObject obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-            return obj;
-        }
-
-        private static void CreateAnchoredLabel(string name, Transform parent, TMP_FontAsset font, string textValue, int maxSize, Vector2 anchorMin, Vector2 anchorMax, Color color)
-        {
-            GameObject obj = CreateRect(name, parent, anchorMin, anchorMax);
-            TextMeshProUGUI txt = obj.AddComponent<TextMeshProUGUI>();
-            txt.font = font;
-            txt.text = textValue;
-            txt.fontSize = maxSize;
-            txt.enableAutoSizing = true;
-            txt.fontSizeMin = 20;
-            txt.fontSizeMax = maxSize;
-            txt.fontStyle = FontStyles.Bold;
-            txt.alignment = TextAlignmentOptions.Center;
-            txt.color = color;
-        }
-
-        private static void CreateLabel(string name, Transform parent, TMP_FontAsset font, string textValue, int size, Vector2 pos, Vector2 rectSize, Color color)
-        {
-            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.GetComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = rectSize;
-
-            TextMeshProUGUI txt = obj.GetComponent<TextMeshProUGUI>();
-            txt.font = font;
-            txt.text = textValue;
-            txt.fontSize = size;
-            txt.fontStyle = FontStyles.Bold;
-            txt.alignment = TextAlignmentOptions.Center;
-            txt.color = color;
-        }
-
-        private static Button CreateMenuButton(string name, Transform parent, TMP_FontAsset font, string label, Vector2 pos, Vector2 size, Color color)
-        {
-            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.GetComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            obj.GetComponent<Image>().color = color;
-
-            CreateLabel("Label", obj.transform, font, label, 36, Vector2.zero, size, Color.white);
-            return obj.GetComponent<Button>();
         }
     }
 }

@@ -12,6 +12,10 @@ Palette 64×64; 4×4 16×16 cells, row 0 bottom.
 
 Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/4, (floor(index / 4) + .5)/4)`. Import: point, clamp, uncompressed, no mipmaps. Shared URP/Lit: palette BaseMap, white, smoothness .12, metallic 0.
 
+## UI
+
+`ShadowStrikeUIBuilder` draws the icon sprites into `Art/UI/` and builds `GameHUD` and the main menu. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
+
 ## Blink Input
 
 `Assets/Blink/` is input, not output. This prefab gates Blink builds; otherwise character builders use fallback.

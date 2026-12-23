@@ -9,3 +9,5 @@
 - 2026-12-23: Widen levels to 11 m, add cover boxes, and add chasing Hunter guards with grid pathfinding.
 - 2026-12-23: Lower the camera pitch from 60 to 48 degrees and lower the back wall.
 - 2026-12-23: Move the camera closer (13 m) and put all camera tuning in CameraConfig.
+- 2026-12-24: UI overhaul: themed HUD, menus, level cards and result screens with generated icons and animations.
+- 2026-12-24: Gunner bosses fire three bullets and chase within their room; fix level titles and hints not showing.

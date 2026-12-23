@@ -23,4 +23,4 @@ Mobile 3D stealth-assassin game built with Unity 6 (`6000.6.6f1`), URP, targetin
 - **`Hazards/`**: `LaserHazard` (static & 2.0s oscillating beam), `HidingSpot` (suppresses vision & auto-kill while inside).
 - **`Level/`**: `LevelRegistry` (`ScriptableObject`), `LevelProgress` and `Wallet` (`PlayerPrefs`), `NavGrid`.
 - **`UI/`**: `VirtualJoystick`, `SafeAreaFitter`, `HUDController` (1080×1920 reference, notch safe area, one-tap fail restart), `MainMenuController`.
-- **`Editor/`**: `ShadowStrikeProjectSetup`, `ShadowStrikeAssetBuilder`, `ShadowStrikeLevelBuilder`, `ShadowStrikeAnimationBuilder`, `ShadowStrikeAudioBuilder` (generated SFX and music).
+- **`Editor/`**: `ShadowStrikeProjectSetup`, `ShadowStrikeAssetBuilder`, `ShadowStrikeLevelBuilder`, `ShadowStrikeAnimationBuilder`, `ShadowStrikeAudioBuilder` (generated SFX and music), `ShadowStrikeUIBuilder` (icons, HUD and menus; colours in `UI/UITheme.cs`).
