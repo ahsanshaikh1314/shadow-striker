@@ -1,2 +1,3 @@
 - 2026-XX-XX: <short bullet>
 - 2026-12-23: Add asset-generation reference for palette, role assembly, animation, fallback meshes, and prefab hierarchy.
+- 2026-12-23: Document Blink as an input library and generated animation assets in project guidance.
