@@ -8,3 +8,4 @@
 - 2026-12-23: Fix Git LFS patterns in .gitattributes.
 - 2026-12-23: Widen levels to 11 m, add cover boxes, and add chasing Hunter guards with grid pathfinding.
 - 2026-12-23: Lower the camera pitch from 60 to 48 degrees and lower the back wall.
+- 2026-12-23: Move the camera closer (13 m) and put all camera tuning in CameraConfig.

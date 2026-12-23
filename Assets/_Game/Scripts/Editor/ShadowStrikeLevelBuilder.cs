@@ -241,11 +241,11 @@ namespace ShadowStrike.Editor
             playerSo.FindProperty("joystick").objectReferenceValue = joystick;
             playerSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // Main Camera (fixed 48 deg angled view)
+            // Main Camera (angle and distance: CameraConfig)
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow));
             camObj.tag = "MainCamera";
             Camera cam = camObj.GetComponent<Camera>();
-            cam.fieldOfView = 50f;
+            cam.fieldOfView = CameraConfig.FieldOfView;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.10f, 0.14f, 1f);
             TopDownCameraFollow camFollow = camObj.GetComponent<TopDownCameraFollow>();

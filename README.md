@@ -18,7 +18,7 @@ Mobile 3D stealth-assassin game built with Unity 6 (`6000.6.6f1`), URP, targetin
 ## Architecture (`Assets/_Game/Scripts/`)
 
 - **`Core/`**: `GameTagsAndLayers`, `GameEvents` (static C# event layer), `IResettable`, `GameManager` (30 FPS cap, pause, fast in-place restart, boss-kill win & `PlayerPrefs` progression), `AudioManager`.
-- **`Player/`**: `PlayerController` (4 m/s movement, 0.06s turn smoothing, 3 HP, 1.0s post-hit invincibility, hiding state), `TopDownCameraFollow` (48° angled portrait follow with camera shake).
+- **`Player/`**: `PlayerController` (4 m/s movement, 0.06s turn smoothing, 3 HP, 1.0s post-hit invincibility, hiding state), `TopDownCameraFollow` (angled portrait follow, tuned in `CameraConfig` with camera shake).
 - **`Guards/`**: `GuardSettings` & `WeaponSettings` (`ScriptableObject`), `VisionSensor` (shared distance + angle + `Obstacle` linecast, staggered every 5 `FixedUpdate` ticks), `VisionConeVisual`, `TargetRingVisual`, `GuardBase` (state machine, waypoint patrol, back-arc auto-kill & `isBoss` clear), `SentinelGuard` (0.5/s fill, 1.0/s decay awareness meter, instant fail), `GunnerGuard` (0.25s wind-up, 1.0s fire interval, back-arc killable while firing), `HunterGuard` (chases, then roams), `Projectile`.
 - **`Hazards/`**: `LaserHazard` (static & 2.0s oscillating beam), `HidingSpot` (suppresses vision & auto-kill while inside).
 - **`Level/`**: `LevelRegistry` (`ScriptableObject`), `LevelProgress` and `Wallet` (`PlayerPrefs`), `NavGrid`.

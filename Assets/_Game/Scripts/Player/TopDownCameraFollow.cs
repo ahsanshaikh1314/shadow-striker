@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ShadowStrike.Player
 {
     /// <summary>
-    /// Fixed angled follow camera (48 deg pitch) tuned for tall portrait levels.
+    /// Fixed angled follow camera for tall portrait levels. Tune it in CameraConfig.
     /// </summary>
     public class TopDownCameraFollow : MonoBehaviour, IResettable
     {
@@ -12,11 +12,7 @@ namespace ShadowStrike.Player
         [SerializeField] private Transform target;
         [SerializeField] private Vector3 targetLookOffset = new Vector3(0f, 0.8f, 1.2f);
 
-        [Header("Framing (Section 2)")]
-        [Range(35f, 65f)] [SerializeField] private float pitchAngle = 48f;
-        [Min(5f)] [SerializeField] private float followDistance = 19f;
-        [Min(0f)] [SerializeField] private float followSmoothTime = 0.07f;
-        [SerializeField] private float baseVerticalFov = 50f;
+        // Angle, distance and field of view live in CameraConfig.
         [SerializeField] private float referenceAspect = 9f / 16f;
 
         private Vector3 _smoothVelocity;
@@ -55,12 +51,12 @@ namespace ShadowStrike.Player
             }
 
             Vector3 desiredPosition = ComputeDesiredPosition();
-            _basePosition = followSmoothTime > 0f
-                ? Vector3.SmoothDamp(_basePosition, desiredPosition, ref _smoothVelocity, followSmoothTime)
+            _basePosition = CameraConfig.FollowSmoothTime > 0f
+                ? Vector3.SmoothDamp(_basePosition, desiredPosition, ref _smoothVelocity, CameraConfig.FollowSmoothTime)
                 : desiredPosition;
             transform.position = _basePosition + ComputeShakeOffset();
 
-            transform.rotation = Quaternion.Euler(pitchAngle, 0f, 0f);
+            transform.rotation = Quaternion.Euler(CameraConfig.PitchAngle, 0f, 0f);
         }
 
         public void SetTarget(Transform newTarget)
@@ -93,7 +89,7 @@ namespace ShadowStrike.Player
             _shakeRemaining = 0f;
             _basePosition = ComputeDesiredPosition();
             transform.position = _basePosition;
-            transform.rotation = Quaternion.Euler(pitchAngle, 0f, 0f);
+            transform.rotation = Quaternion.Euler(CameraConfig.PitchAngle, 0f, 0f);
         }
 
         private void ApplyResponsiveFov()
@@ -106,14 +102,14 @@ namespace ShadowStrike.Player
             // Preserve horizontal framing on narrow portrait phones (e.g. 20:9)
             if (_camera.aspect < referenceAspect)
             {
-                float refHalfRad = baseVerticalFov * 0.5f * Mathf.Deg2Rad;
+                float refHalfRad = CameraConfig.FieldOfView * 0.5f * Mathf.Deg2Rad;
                 float targetHorizHalfTan = Mathf.Tan(refHalfRad) * referenceAspect;
                 float adjustedVertRad = 2f * Mathf.Atan(targetHorizHalfTan / _camera.aspect);
-                _camera.fieldOfView = Mathf.Clamp(adjustedVertRad * Mathf.Rad2Deg, baseVerticalFov, 72f);
+                _camera.fieldOfView = Mathf.Clamp(adjustedVertRad * Mathf.Rad2Deg, CameraConfig.FieldOfView, 72f);
             }
             else
             {
-                _camera.fieldOfView = baseVerticalFov;
+                _camera.fieldOfView = CameraConfig.FieldOfView;
             }
         }
 
@@ -133,11 +129,11 @@ namespace ShadowStrike.Player
 
         private Vector3 ComputeDesiredPosition()
         {
-            float rad = pitchAngle * Mathf.Deg2Rad;
+            float rad = CameraConfig.PitchAngle * Mathf.Deg2Rad;
             Vector3 offset = new Vector3(
                 0f,
-                Mathf.Sin(rad) * followDistance,
-                -Mathf.Cos(rad) * followDistance);
+                Mathf.Sin(rad) * CameraConfig.FollowDistance,
+                -Mathf.Cos(rad) * CameraConfig.FollowDistance);
 
             return target.position + targetLookOffset + offset;
         }
