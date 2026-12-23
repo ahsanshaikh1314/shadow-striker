@@ -1,3 +1,4 @@
+using System.Collections;
 using ShadowStrike.Core;
 using ShadowStrike.Level;
 using TMPro;
@@ -21,12 +22,19 @@ namespace ShadowStrike.UI
         [SerializeField] private GameObject hiddenBadge;
         [SerializeField] private Button pauseButton;
 
+        [Header("Coins")]
+        [SerializeField] private Button healButton;
+        [SerializeField] private TMP_Text healButtonLabel;
+        [SerializeField] private TMP_Text coinsLabel;
+
         [Header("Overlay Panels")]
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject winPanel;
         [SerializeField] private GameObject failPanel;
         [SerializeField] private TMP_Text failReasonLabel;
         [SerializeField] private TMP_Text winSubtitleLabel;
+        [SerializeField] private TMP_Text winDetailLabel;
+        [SerializeField] [Min(0f)] private float resultPanelDelay = 0.8f;
 
         [Header("Overlay Buttons")]
         [SerializeField] private Button resumeButton;
@@ -37,6 +45,8 @@ namespace ShadowStrike.UI
         [SerializeField] private Button winMenuButton;
         [SerializeField] private Button failOneTapRestartButton;
         [SerializeField] private Button failMenuButton;
+
+        private Coroutine _pendingPanel;
 
         private void Awake()
         {
@@ -52,6 +62,7 @@ namespace ShadowStrike.UI
             GameEvents.OnLevelCleared += HandleLevelCleared;
             GameEvents.OnLevelFailed += HandleLevelFailed;
             GameEvents.OnGamePausedChanged += HandlePausedChanged;
+            GameEvents.OnCoinsChanged += HandleCoinsChanged;
         }
 
         private void OnDisable()
@@ -62,10 +73,12 @@ namespace ShadowStrike.UI
             GameEvents.OnLevelCleared -= HandleLevelCleared;
             GameEvents.OnLevelFailed -= HandleLevelFailed;
             GameEvents.OnGamePausedChanged -= HandlePausedChanged;
+            GameEvents.OnCoinsChanged -= HandleCoinsChanged;
         }
 
         private void BindButtons()
         {
+            if (healButton != null) healButton.onClick.AddListener(() => GameManager.Instance?.TryHeal());
             if (pauseButton != null) pauseButton.onClick.AddListener(() => GameManager.Instance?.PauseGame());
             if (resumeButton != null) resumeButton.onClick.AddListener(() => GameManager.Instance?.ResumeGame());
             if (pauseRestartButton != null) pauseRestartButton.onClick.AddListener(() => GameManager.Instance?.RestartLevel());
@@ -101,6 +114,8 @@ namespace ShadowStrike.UI
                     hintLabel.gameObject.SetActive(false);
                 }
             }
+
+            RefreshHealUI();
         }
 
         private void HandleHPChanged(int currentHP, int maxHP)
@@ -119,6 +134,31 @@ namespace ShadowStrike.UI
                 bool active = i < currentHP;
                 hpPips[i].color = active ? hpActiveColor : hpLostColor;
                 hpPips[i].gameObject.SetActive(i < maxHP);
+            }
+
+            RefreshHealUI();
+        }
+
+        private void HandleCoinsChanged(int balance) => RefreshHealUI();
+
+        private void RefreshHealUI()
+        {
+            GameManager manager = GameManager.Instance;
+            if (coinsLabel != null)
+            {
+                coinsLabel.text = $"COINS {Wallet.Balance}";
+            }
+            if (manager == null)
+            {
+                return;
+            }
+            if (healButtonLabel != null)
+            {
+                healButtonLabel.text = $"+1 HP  ({manager.HealCost})";
+            }
+            if (healButton != null)
+            {
+                healButton.interactable = manager.CanHeal;
             }
         }
 
@@ -141,9 +181,11 @@ namespace ShadowStrike.UI
         private void HandleLevelCleared(int levelNumber)
         {
             HideAllOverlays();
-            if (winPanel != null)
+            ShowAfterDelay(winPanel);
+
+            if (winDetailLabel != null && GameManager.Instance != null)
             {
-                winPanel.SetActive(true);
+                winDetailLabel.text = FormatResult(GameManager.Instance.LastResult);
             }
 
             bool isFinalLevel = GameManager.Instance != null && levelNumber >= GameManager.Instance.TotalLevels;
@@ -163,10 +205,7 @@ namespace ShadowStrike.UI
         private void HandleLevelFailed(FailReason reason)
         {
             HideAllOverlays();
-            if (failPanel != null)
-            {
-                failPanel.SetActive(true);
-            }
+            ShowAfterDelay(failPanel);
 
             if (failReasonLabel != null)
             {
@@ -180,8 +219,48 @@ namespace ShadowStrike.UI
             }
         }
 
+        private static string FormatResult(RunResult result)
+        {
+            string text =
+                $"{StarLine(result.Stars, LevelProgress.StarClear, "Target eliminated")}\n" +
+                $"{StarLine(result.Stars, LevelProgress.StarAllGuards, "Every guard down")}\n" +
+                $"{StarLine(result.Stars, LevelProgress.StarGhost, "Unseen and unhurt")}\n" +
+                $"Time {result.Time:0.0}s  " + (result.IsNewBest ? "NEW BEST!" : $"(best {result.BestTime:0.0}s)");
+
+            return result.CoinsEarned > 0 ? $"{text}\n+{result.CoinsEarned} coins" : text;
+        }
+
+        private static string StarLine(int stars, int star, string label)
+        {
+            return (stars & star) != 0
+                ? $"<color=#F2C94C>[x] {label}</color>"
+                : $"<color=#7A8090>[  ] {label}</color>";
+        }
+
+        // Lets the kill or death animation play before the panel covers it.
+        private void ShowAfterDelay(GameObject panel)
+        {
+            if (panel != null)
+            {
+                _pendingPanel = StartCoroutine(ShowPanelRoutine(panel));
+            }
+            RefreshHealUI();
+        }
+
+        private IEnumerator ShowPanelRoutine(GameObject panel)
+        {
+            yield return new WaitForSecondsRealtime(resultPanelDelay);
+            panel.SetActive(true);
+            _pendingPanel = null;
+        }
+
         private void HideAllOverlays()
         {
+            if (_pendingPanel != null)
+            {
+                StopCoroutine(_pendingPanel);
+                _pendingPanel = null;
+            }
             if (pausePanel != null) pausePanel.SetActive(false);
             if (winPanel != null) winPanel.SetActive(false);
             if (failPanel != null) failPanel.SetActive(false);

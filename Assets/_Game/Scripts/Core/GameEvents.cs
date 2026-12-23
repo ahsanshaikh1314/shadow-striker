@@ -23,6 +23,9 @@ namespace ShadowStrike.Core
         public static event Action<int> OnLevelCleared;
         public static event Action<FailReason> OnLevelFailed;
         public static event Action<bool> OnGamePausedChanged;
+        public static event Action OnPlayerSpotted;
+        public static event Action OnPlayerHealed;
+        public static event Action<int> OnCoinsChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticEvents()
@@ -35,6 +38,9 @@ namespace ShadowStrike.Core
             OnLevelCleared = null;
             OnLevelFailed = null;
             OnGamePausedChanged = null;
+            OnPlayerSpotted = null;
+            OnPlayerHealed = null;
+            OnCoinsChanged = null;
         }
 
         public static void RaisePlayerHPChanged(int currentHP, int maxHP) => OnPlayerHPChanged?.Invoke(currentHP, maxHP);
@@ -45,5 +51,8 @@ namespace ShadowStrike.Core
         public static void RaiseLevelCleared(int levelNumber) => OnLevelCleared?.Invoke(levelNumber);
         public static void RaiseLevelFailed(FailReason reason) => OnLevelFailed?.Invoke(reason);
         public static void RaiseGamePausedChanged(bool isPaused) => OnGamePausedChanged?.Invoke(isPaused);
+        public static void RaisePlayerSpotted() => OnPlayerSpotted?.Invoke();
+        public static void RaisePlayerHealed() => OnPlayerHealed?.Invoke();
+        public static void RaiseCoinsChanged(int balance) => OnCoinsChanged?.Invoke(balance);
     }
 }

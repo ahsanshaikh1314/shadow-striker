@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ShadowStrike.Guards;
 using ShadowStrike.Level;
+using ShadowStrike.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,13 +15,26 @@ namespace ShadowStrike.Core
         Failed
     }
 
+    /// <summary>Outcome of the last cleared attempt, read by the win screen.</summary>
+    public struct RunResult
+    {
+        public int Stars;
+        public int CoinsEarned;
+        public float Time;
+        public float BestTime;
+        public bool IsNewBest;
+    }
+
     /// <summary>
     /// Per-scene coordinator handling 30 FPS budget setup, pause, fail/in-place restart,
-    /// boss kill win condition, and PlayerPrefs level progression.
+    /// boss kill win condition, star scoring, coin rewards, paid healing and level progression.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
         private const string TargetFpsPrefsKey = "ShadowStrike_TargetFPS";
+        private const int BaseHealCost = 50;
+        private const int ClearReward = 20;
+        private const int BonusStarReward = 15;
 
         public static GameManager Instance { get; private set; }
 
@@ -33,6 +47,19 @@ namespace ShadowStrike.Core
 
         private readonly List<IResettable> _resettables = new List<IResettable>();
         private readonly List<GameObject> _transientObjects = new List<GameObject>();
+
+        private GuardBase[] _guards = new GuardBase[0];
+        private PlayerController _player;
+        private bool _wasSpotted;
+        private bool _wasHurt;
+        private int _healsUsed;
+        private float _runTime;
+
+        public RunResult LastResult { get; private set; }
+        /// <summary>Price of the next heal; doubles with each use in the same attempt.</summary>
+        public int HealCost => BaseHealCost << Mathf.Min(_healsUsed, 10);
+        public bool CanHeal => CurrentState == GameState.Playing && _player != null && !_player.IsDead
+            && _player.CurrentHP < _player.MaxHP && Wallet.Balance >= HealCost;
 
         public GameState CurrentState { get; private set; } = GameState.Playing;
         public int CurrentLevelNumber => currentLevelNumber;
@@ -52,16 +79,34 @@ namespace ShadowStrike.Core
             ApplyMobilePerformanceBudget();
             CharacterVfxHelper.Prewarm(3, 6);
             CollectSceneResettables();
+            _guards = FindObjectsByType<GuardBase>(FindObjectsInactive.Include);
+            _player = FindAnyObjectByType<PlayerController>();
+            if (GetComponent<GameFeel>() == null)
+            {
+                gameObject.AddComponent<GameFeel>();
+            }
+        }
+
+        private void Update()
+        {
+            if (CurrentState == GameState.Playing)
+            {
+                _runTime += Time.deltaTime;
+            }
         }
 
         private void OnEnable()
         {
             GameEvents.OnGuardKilled += HandleGuardKilled;
+            GameEvents.OnPlayerSpotted += HandlePlayerSpotted;
+            GameEvents.OnPlayerHit += HandlePlayerHit;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGuardKilled -= HandleGuardKilled;
+            GameEvents.OnPlayerSpotted -= HandlePlayerSpotted;
+            GameEvents.OnPlayerHit -= HandlePlayerHit;
             if (Time.timeScale == 0f)
             {
                 Time.timeScale = 1f;
@@ -72,6 +117,7 @@ namespace ShadowStrike.Core
         {
             CurrentState = GameState.Playing;
             Time.timeScale = 1f;
+            ResetRunStats();
             GameEvents.RaiseLevelStarted(currentLevelNumber);
         }
 
@@ -187,8 +233,22 @@ namespace ShadowStrike.Core
             }
 
             CurrentState = GameState.Playing;
+            ResetRunStats();
             GameEvents.RaiseGamePausedChanged(false);
             GameEvents.RaiseLevelStarted(currentLevelNumber);
+        }
+
+        public bool TryHeal()
+        {
+            if (!CanHeal || !Wallet.TrySpend(HealCost))
+            {
+                return false;
+            }
+
+            _healsUsed++;
+            _player.Heal(1);
+            GameEvents.RaisePlayerHealed();
+            return true;
         }
 
         public void LoadNextLevel()
@@ -232,8 +292,52 @@ namespace ShadowStrike.Core
             }
 
             CurrentState = GameState.Won;
+            LastResult = ScoreRun();
             LevelProgress.UnlockUpTo(currentLevelNumber + 1, TotalLevels);
             GameEvents.RaiseLevelCleared(currentLevelNumber);
+        }
+
+        private void HandlePlayerSpotted() => _wasSpotted = true;
+
+        private void HandlePlayerHit(int damage) => _wasHurt = true;
+
+        private void ResetRunStats()
+        {
+            _wasSpotted = false;
+            _wasHurt = false;
+            _healsUsed = 0;
+            _runTime = 0f;
+        }
+
+        private RunResult ScoreRun()
+        {
+            int stars = LevelProgress.StarClear;
+            bool killedAll = true;
+            for (int i = 0; i < _guards.Length; i++)
+            {
+                killedAll &= _guards[i] == null || _guards[i].IsKilledOrDying;
+            }
+
+            if (killedAll) stars |= LevelProgress.StarAllGuards;
+            if (!_wasSpotted && !_wasHurt) stars |= LevelProgress.StarGhost;
+
+            // Coins are paid only for stars never earned before, so replays cannot be farmed.
+            int newStars = LevelProgress.AddStars(currentLevelNumber, stars);
+            int coins = 0;
+            if ((newStars & LevelProgress.StarClear) != 0) coins += ClearReward;
+            if ((newStars & LevelProgress.StarAllGuards) != 0) coins += BonusStarReward;
+            if ((newStars & LevelProgress.StarGhost) != 0) coins += BonusStarReward;
+            Wallet.Add(coins);
+
+            bool isNewBest = LevelProgress.SubmitTime(currentLevelNumber, _runTime);
+            return new RunResult
+            {
+                Stars = stars,
+                CoinsEarned = coins,
+                Time = _runTime,
+                BestTime = LevelProgress.GetBestTime(currentLevelNumber),
+                IsNewBest = isNewBest
+            };
         }
 
         private void CollectSceneResettables()

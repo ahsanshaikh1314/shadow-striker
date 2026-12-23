@@ -1,16 +1,25 @@
-# Generated Level Counts
+# Levels
 
-Counts below are from the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Guard totals include the boss; the boss column identifies which guard archetype is used for it. Hazard counts are separated by prefab type.
+Layouts live in the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Every corridor is 9 m wide (about the width the camera shows).
 
-| Level | Regular Sentinels | Regular Gunners | Boss | Total Guards | Static Lasers | Oscillating Lasers | Hiding Spots |
-|---|---:|---:|---|---:|---:|---:|---:|
-| 1 | 1 regular Sentinel | 0 regular Gunners | 1 Sentinel boss | 2 guards | 0 static lasers | 0 oscillating lasers | 0 hiding spots |
-| 2 | 2 regular Sentinels | 0 regular Gunners | 1 Sentinel boss | 3 guards | 0 static lasers | 0 oscillating lasers | 0 hiding spots |
-| 3 | 1 regular Sentinel | 0 regular Gunners | 1 Sentinel boss | 2 guards | 2 static lasers | 0 oscillating lasers | 0 hiding spots |
-| 4 | 2 regular Sentinels | 0 regular Gunners | 1 Sentinel boss | 3 guards | 0 static lasers | 2 oscillating lasers | 0 hiding spots |
-| 5 | 1 regular Sentinel | 1 regular Gunner | 1 Gunner boss | 3 guards | 0 static lasers | 0 oscillating lasers | 0 hiding spots |
-| 6 | 1 regular Sentinel | 1 regular Gunner | 1 Gunner boss | 3 guards | 0 static lasers | 0 oscillating lasers | 2 hiding spots |
-| 7 | 1 regular Sentinel | 2 regular Gunners | 1 Gunner boss | 4 guards | 0 static lasers | 0 oscillating lasers | 1 hiding spot |
-| 8 | 2 regular Sentinels | 1 regular Gunner | 1 Gunner boss | 4 guards | 1 static laser | 1 oscillating laser | 1 hiding spot |
-| 9 | 2 regular Sentinels | 2 regular Gunners | 1 Gunner boss | 5 guards | 0 static lasers | 1 oscillating laser | 1 hiding spot |
-| 10 | 2 regular Sentinels | 2 regular Gunners | 1 Gunner boss | 5 guards | 0 static lasers | 1 oscillating laser | 2 hiding spots |
+Helpers: `AddGate` (low wall with one opening), `AddCrate`, `SpawnGuard` (patrol waypoints), `SpawnLookout` (turning on the spot), `SpawnLaser` (static beam of a given length), `SpawnSweeper`, `SpawnHidingSpot`.
+
+## Design rules
+
+- Gates or walls must make lasers and boss approaches impossible to bypass.
+- Every boss needs a timed approach; walking straight at it must fail.
+- Every level must be clearable, with every guard killed, without being seen.
+- Leave a gap of at least 1.2 m beside a static beam (the player is 0.8 m wide).
+
+| Level | Title | Teaches |
+|---:|---|---|
+| 1 | First Shadow | Back-arc kill; guards turn |
+| 2 | Patrol Timing | Following patrols |
+| 3 | Laser Gate | Static beams |
+| 4 | Sweeping Beams | Timing sweeps |
+| 5 | Under Fire | Gunners and flanking |
+| 6 | Vanish | Hiding spots |
+| 7 | Crossfire | Two Gunners, line of sight |
+| 8 | Laser Gauntlet | Room-by-room mix |
+| 9 | Inner Sanctum | Clearing every guard |
+| 10 | Shogun Keep | Finale |

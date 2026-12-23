@@ -285,13 +285,17 @@ namespace ShadowStrike.Editor
             asset.turnSpeedDegPerSec = 360f;
             asset.waypointPauseDuration = 1.0f;
             asset.waypointReachThreshold = 0.15f;
+            asset.lookTurnSpeedDegPerSec = 90f;
+            asset.lookPauseDuration = 1.6f;
             asset.killRange = 1.5f;
             asset.backArcDotThreshold = -0.3f;
             asset.killWindUpDuration = 0.18f;
             asset.meterFillRate = 0.5f;
             asset.meterDecayRate = 1.0f;
+            asset.suspiciousTurnSpeedDegPerSec = 60f;
             asset.aimWindUpTime = 0.25f;
-            asset.fireInterval = isBoss ? 0.9f : (isGunner ? 1.0f : 1.0f);
+            asset.fireInterval = isBoss ? 0.9f : 1.0f;
+            asset.attackTurnSpeedDegPerSec = isBoss ? 75f : 90f;
 
             EditorUtility.SetDirty(asset);
             return asset;
@@ -307,7 +311,7 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
 
-            asset.projectileSpeed = 6f;
+            asset.projectileSpeed = 3.5f;
             asset.damage = 1;
             asset.maxLifetime = 4f;
             EditorUtility.SetDirty(asset);
@@ -326,16 +330,16 @@ namespace ShadowStrike.Editor
 
             var entries = new List<LevelEntry>
             {
-                new LevelEntry { levelNumber = 1, sceneName = "Level_01", displayTitle = "First Shadow", hintText = "Sneak behind guards to auto-kill." },
-                new LevelEntry { levelNumber = 2, sceneName = "Level_02", displayTitle = "Patrol Timing", hintText = "Watch patrol routes and strike from behind." },
-                new LevelEntry { levelNumber = 3, sceneName = "Level_03", displayTitle = "Laser Grid", hintText = "Avoid red laser beams." },
-                new LevelEntry { levelNumber = 4, sceneName = "Level_04", displayTitle = "Sweeping Beams", hintText = "Time your dash between sweeping lasers." },
-                new LevelEntry { levelNumber = 5, sceneName = "Level_05", displayTitle = "Under Fire", hintText = "Gunners fire on sight. Flank behind cover." },
-                new LevelEntry { levelNumber = 6, sceneName = "Level_06", displayTitle = "Vanish", hintText = "Step into green cover to hide from cones." },
-                new LevelEntry { levelNumber = 7, sceneName = "Level_07", displayTitle = "Crossfire", hintText = "Dodge shots and flank the Gunners." },
-                new LevelEntry { levelNumber = 8, sceneName = "Level_08", displayTitle = "Laser Gauntlet", hintText = "Use hiding spots between sweeps." },
-                new LevelEntry { levelNumber = 9, sceneName = "Level_09", displayTitle = "Inner Sanctum", hintText = "Clear the courtyard to reach the Boss." },
-                new LevelEntry { levelNumber = 10, sceneName = "Level_10", displayTitle = "Shogun Keep", hintText = "Eliminate the Boss to complete the slice!" }
+                new LevelEntry { levelNumber = 1, sceneName = "Level_01", displayTitle = "First Shadow", hintText = "Strike from behind. Wait for the guard to turn away." },
+                new LevelEntry { levelNumber = 2, sceneName = "Level_02", displayTitle = "Patrol Timing", hintText = "Follow a patrol, then strike its back." },
+                new LevelEntry { levelNumber = 3, sceneName = "Level_03", displayTitle = "Laser Gate", hintText = "Slip through the gap beside each beam." },
+                new LevelEntry { levelNumber = 4, sceneName = "Level_04", displayTitle = "Sweeping Beams", hintText = "Wait for the beam to swing clear." },
+                new LevelEntry { levelNumber = 5, sceneName = "Level_05", displayTitle = "Under Fire", hintText = "Gunners turn slowly. Circle behind them." },
+                new LevelEntry { levelNumber = 6, sceneName = "Level_06", displayTitle = "Vanish", hintText = "Hide in green cover and let patrols pass." },
+                new LevelEntry { levelNumber = 7, sceneName = "Level_07", displayTitle = "Crossfire", hintText = "Break line of sight to stop the shooting." },
+                new LevelEntry { levelNumber = 8, sceneName = "Level_08", displayTitle = "Laser Gauntlet", hintText = "One room at a time. Watch, then move." },
+                new LevelEntry { levelNumber = 9, sceneName = "Level_09", displayTitle = "Inner Sanctum", hintText = "Clear every guard for an extra star." },
+                new LevelEntry { levelNumber = 10, sceneName = "Level_10", displayTitle = "Shogun Keep", hintText = "Finish the final contract." }
             };
 
             registry.SetLevels(entries);
@@ -472,6 +476,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("animator").objectReferenceValue = guardAnimator;
             so.FindProperty("meterCanvasRoot").objectReferenceValue = canvasObj;
             so.FindProperty("meterFillImage").objectReferenceValue = fillImg;
+            so.FindProperty("alertMark").objectReferenceValue = CreateAlertMark(root.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             canvasObj.SetActive(false);
@@ -519,6 +524,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("weaponSettings").objectReferenceValue = weaponSettings;
             so.FindProperty("projectilePrefab").objectReferenceValue = projectilePrefab;
             so.FindProperty("projectileSpawnPoint").objectReferenceValue = spawnPoint.transform;
+            so.FindProperty("alertMark").objectReferenceValue = CreateAlertMark(root.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursive(root, LayerMask.NameToLayer(GameTagsAndLayers.LayerGuard));
@@ -595,6 +601,26 @@ namespace ShadowStrike.Editor
             return root;
         }
 
+        private static AlertMarkVisual CreateAlertMark(Transform parent)
+        {
+            GameObject mark = new GameObject("AlertMark", typeof(TextMeshPro));
+            mark.transform.SetParent(parent, false);
+            mark.transform.localPosition = new Vector3(0f, 2.9f, 0f);
+
+            TextMeshPro text = mark.GetComponent<TextMeshPro>();
+            text.font = GetOrCreateTmpFont();
+            text.text = "!";
+            text.fontSize = 12f;
+            text.fontStyle = FontStyles.Bold;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = new Color(1f, 0.82f, 0.2f, 1f);
+            text.rectTransform.sizeDelta = new Vector2(1.5f, 1.5f);
+
+            AlertMarkVisual visual = mark.AddComponent<AlertMarkVisual>();
+            mark.SetActive(false);
+            return visual;
+        }
+
         private static void BuildLaserPrefab(string prefabName, Material sharedMat, Material laserMat, bool isOscillating)
         {
             GameObject root = new GameObject(isOscillating ? "Laser_Oscillating" : "Laser_Static");
@@ -604,6 +630,10 @@ namespace ShadowStrike.Editor
             col.isTrigger = true;
             col.center = new Vector3(0f, 0.75f, 0f);
             col.size = new Vector3(0.24f, 1.3f, 3.6f);
+
+            Rigidbody body = root.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
 
             GameObject beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
             beam.name = "LaserBeam";
@@ -759,6 +789,23 @@ namespace ShadowStrike.Editor
             joySo.FindProperty("handle").objectReferenceValue = joyHandle.GetComponent<RectTransform>();
             joySo.ApplyModifiedPropertiesWithoutUndo();
 
+            // Coins and paid heal, just above the joystick zone
+            Button healBtn = CreateUIButton("HealButton", safeArea.transform, uiFont, "+1 HP  (50)", 32, new Color(0.16f, 0.52f, 0.36f, 0.95f));
+            RectTransform healRect = healBtn.GetComponent<RectTransform>();
+            healRect.anchorMin = new Vector2(1f, 0.34f);
+            healRect.anchorMax = new Vector2(1f, 0.34f);
+            healRect.pivot = new Vector2(1f, 0f);
+            healRect.sizeDelta = new Vector2(300f, 100f);
+            healRect.anchoredPosition = new Vector2(-24f, 16f);
+
+            TextMeshProUGUI coinsText = CreateText("CoinsLabel", safeArea.transform, uiFont, "COINS 50", 32, TextAlignmentOptions.BottomRight, new Color(0.95f, 0.82f, 0.28f, 1f));
+            RectTransform coinsRect = coinsText.GetComponent<RectTransform>();
+            coinsRect.anchorMin = new Vector2(1f, 0.34f);
+            coinsRect.anchorMax = new Vector2(1f, 0.34f);
+            coinsRect.pivot = new Vector2(1f, 0f);
+            coinsRect.sizeDelta = new Vector2(300f, 50f);
+            coinsRect.anchoredPosition = new Vector2(-24f, 126f);
+
             // Pause Panel
             GameObject pausePanel = CreateOverlayPanel("PausePanel", safeArea.transform, new Color(0.05f, 0.07f, 0.1f, 0.84f));
             TextMeshProUGUI pauseTitle = CreateText("Title", pausePanel.transform, uiFont, "PAUSED", 64, TextAlignmentOptions.Center, Color.white);
@@ -770,9 +817,11 @@ namespace ShadowStrike.Editor
             // Win Panel
             GameObject winPanel = CreateOverlayPanel("WinPanel", safeArea.transform, new Color(0.05f, 0.12f, 0.10f, 0.88f));
             TextMeshProUGUI winTitle = CreateText("Title", winPanel.transform, uiFont, "MISSION COMPLETE", 58, TextAlignmentOptions.Center, new Color(0.95f, 0.82f, 0.28f, 1f));
-            SetCenteredRect(winTitle.GetComponent<RectTransform>(), new Vector2(0f, 260f), new Vector2(860f, 100f));
+            SetCenteredRect(winTitle.GetComponent<RectTransform>(), new Vector2(0f, 520f), new Vector2(860f, 100f));
             TextMeshProUGUI winSub = CreateText("Subtitle", winPanel.transform, uiFont, "Target eliminated.", 34, TextAlignmentOptions.Center, Color.white);
-            SetCenteredRect(winSub.GetComponent<RectTransform>(), new Vector2(0f, 150f), new Vector2(800f, 80f));
+            SetCenteredRect(winSub.GetComponent<RectTransform>(), new Vector2(0f, 420f), new Vector2(800f, 80f));
+            TextMeshProUGUI winDetail = CreateText("ResultLabel", winPanel.transform, uiFont, "", 34, TextAlignmentOptions.Center, Color.white);
+            SetCenteredRect(winDetail.GetComponent<RectTransform>(), new Vector2(0f, 220f), new Vector2(860f, 300f));
             Button nextBtn = CreatePanelButton("NextLevelButton", winPanel.transform, uiFont, "NEXT LEVEL", new Vector2(0f, 0f), new Color(0.18f, 0.68f, 0.52f, 1f));
             Button wReplayBtn = CreatePanelButton("ReplayButton", winPanel.transform, uiFont, "REPLAY", new Vector2(0f, -150f), new Color(0.32f, 0.36f, 0.45f, 1f));
             Button wMenuBtn = CreatePanelButton("MenuButton", winPanel.transform, uiFont, "MAIN MENU", new Vector2(0f, -300f), new Color(0.24f, 0.26f, 0.32f, 1f));
@@ -807,6 +856,10 @@ namespace ShadowStrike.Editor
             hudSo.FindProperty("failPanel").objectReferenceValue = failPanel;
             hudSo.FindProperty("failReasonLabel").objectReferenceValue = failReason;
             hudSo.FindProperty("winSubtitleLabel").objectReferenceValue = winSub;
+            hudSo.FindProperty("winDetailLabel").objectReferenceValue = winDetail;
+            hudSo.FindProperty("healButton").objectReferenceValue = healBtn;
+            hudSo.FindProperty("healButtonLabel").objectReferenceValue = healBtn.GetComponentInChildren<TextMeshProUGUI>();
+            hudSo.FindProperty("coinsLabel").objectReferenceValue = coinsText;
             hudSo.FindProperty("resumeButton").objectReferenceValue = resumeBtn;
             hudSo.FindProperty("pauseRestartButton").objectReferenceValue = pRestartBtn;
             hudSo.FindProperty("pauseMenuButton").objectReferenceValue = pMenuBtn;

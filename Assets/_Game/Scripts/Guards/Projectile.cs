@@ -19,7 +19,7 @@ namespace ShadowStrike.Guards
 
         [SerializeField] private WeaponSettings defaultWeaponSettings;
         [SerializeField] private LayerMask obstacleLayerMask;
-        [SerializeField] private float fallbackSpeed = 6f;
+        [SerializeField] private float fallbackSpeed = 3.5f;
         [SerializeField] private int fallbackDamage = 1;
         [SerializeField] private float fallbackMaxLifetime = 4f;
 

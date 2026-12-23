@@ -152,15 +152,17 @@ namespace ShadowStrike.Guards
                 }
             }
 
-            Vector3 eyePos = guardPos + Vector3.up * EyeHeight;
-            Vector3 targetPos = playerPos + Vector3.up * EyeHeight;
+            return HasLineOfSight(playerPos);
+        }
 
-            if (Physics.Linecast(eyePos, targetPos, obstacleLayerMask, QueryTriggerInteraction.Ignore))
-            {
-                return false;
-            }
-
-            return true;
+        /// <summary>
+        /// True when no Obstacle sits between this guard's eyes and the same height above the target.
+        /// </summary>
+        public bool HasLineOfSight(Vector3 targetPosition)
+        {
+            Vector3 eyePos = transform.position + Vector3.up * EyeHeight;
+            Vector3 targetPos = targetPosition + Vector3.up * EyeHeight;
+            return !Physics.Linecast(eyePos, targetPos, obstacleLayerMask, QueryTriggerInteraction.Ignore);
         }
 
         private void ResolvePlayer()

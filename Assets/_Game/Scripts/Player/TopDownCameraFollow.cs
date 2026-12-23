@@ -14,13 +14,17 @@ namespace ShadowStrike.Player
 
         [Header("Framing (Section 2)")]
         [Range(55f, 65f)] [SerializeField] private float pitchAngle = 60f;
-        [Min(5f)] [SerializeField] private float followDistance = 15f;
+        [Min(5f)] [SerializeField] private float followDistance = 17f;
         [Min(0f)] [SerializeField] private float followSmoothTime = 0.07f;
         [SerializeField] private float baseVerticalFov = 50f;
         [SerializeField] private float referenceAspect = 9f / 16f;
 
         private Vector3 _smoothVelocity;
         private Camera _camera;
+        private Vector3 _basePosition;
+        private float _shakeAmplitude;
+        private float _shakeDuration;
+        private float _shakeRemaining;
 
         private void Awake()
         {
@@ -51,9 +55,10 @@ namespace ShadowStrike.Player
             }
 
             Vector3 desiredPosition = ComputeDesiredPosition();
-            transform.position = followSmoothTime > 0f
-                ? Vector3.SmoothDamp(transform.position, desiredPosition, ref _smoothVelocity, followSmoothTime)
+            _basePosition = followSmoothTime > 0f
+                ? Vector3.SmoothDamp(_basePosition, desiredPosition, ref _smoothVelocity, followSmoothTime)
                 : desiredPosition;
+            transform.position = _basePosition + ComputeShakeOffset();
 
             transform.rotation = Quaternion.Euler(pitchAngle, 0f, 0f);
         }
@@ -69,6 +74,13 @@ namespace ShadowStrike.Player
             SnapToTarget();
         }
 
+        public void Shake(float amplitude, float duration)
+        {
+            _shakeAmplitude = amplitude;
+            _shakeDuration = duration;
+            _shakeRemaining = duration;
+        }
+
         public void SnapToTarget()
         {
             ApplyResponsiveFov();
@@ -78,7 +90,9 @@ namespace ShadowStrike.Player
             }
 
             _smoothVelocity = Vector3.zero;
-            transform.position = ComputeDesiredPosition();
+            _shakeRemaining = 0f;
+            _basePosition = ComputeDesiredPosition();
+            transform.position = _basePosition;
             transform.rotation = Quaternion.Euler(pitchAngle, 0f, 0f);
         }
 
@@ -101,6 +115,20 @@ namespace ShadowStrike.Player
             {
                 _camera.fieldOfView = baseVerticalFov;
             }
+        }
+
+        private Vector3 ComputeShakeOffset()
+        {
+            if (_shakeRemaining <= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            // Unscaled so the shake still plays during hit-stop.
+            _shakeRemaining -= Time.unscaledDeltaTime;
+            float strength = _shakeAmplitude * Mathf.Clamp01(_shakeRemaining / _shakeDuration);
+            Vector2 jitter = Random.insideUnitCircle * strength;
+            return transform.right * jitter.x + transform.up * jitter.y;
         }
 
         private Vector3 ComputeDesiredPosition()

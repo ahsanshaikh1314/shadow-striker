@@ -146,7 +146,10 @@ namespace ShadowStrike.UI
                 text.fontStyle = FontStyles.Bold;
                 text.textWrappingMode = TextWrappingModes.Normal;
                 text.color = isUnlocked ? Color.white : new Color(0.65f, 0.65f, 0.7f, 1f);
-                text.text = isUnlocked ? $"{entry.levelNumber:D2}\n{entry.displayTitle}" : $"{entry.levelNumber:D2}\nLOCKED";
+                int stars = LevelProgress.CountStars(LevelProgress.GetStars(entry.levelNumber));
+                text.text = isUnlocked
+                    ? $"{entry.levelNumber:D2}\n{entry.displayTitle}\nSTARS {stars}/3"
+                    : $"{entry.levelNumber:D2}\nLOCKED";
             }
         }
 

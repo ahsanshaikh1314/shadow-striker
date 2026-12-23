@@ -22,6 +22,7 @@ namespace ShadowStrike.Guards
 
         private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
         private float FireInterval => settings != null ? settings.fireInterval : 1.0f;
+        private float AttackTurnSpeed => settings != null ? settings.attackTurnSpeedDegPerSec : 90f;
 
         protected override void Start()
         {
@@ -40,12 +41,16 @@ namespace ShadowStrike.Guards
                 return;
             }
 
+            if (CurrentState != GuardState.Attack)
+            {
+                NotifySpotted();
+            }
             CurrentState = GuardState.Attack;
             UpdateAnimatorSpeed(0f);
             SetAttackAnimator(true);
 
             Vector3 targetPos = Sensor.PlayerTransform.position;
-            RotateTowardPosition(targetPos, deltaTime);
+            RotateTowardPosition(targetPos, AttackTurnSpeed, deltaTime);
 
             if (!_hasCompletedWindUp)
             {
