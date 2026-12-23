@@ -241,7 +241,7 @@ namespace ShadowStrike.Editor
             playerSo.FindProperty("joystick").objectReferenceValue = joystick;
             playerSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // Main Camera (fixed ~60 deg angled top-down)
+            // Main Camera (fixed 48 deg angled view)
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow));
             camObj.tag = "MainCamera";
             Camera cam = camObj.GetComponent<Camera>();
@@ -488,7 +488,8 @@ namespace ShadowStrike.Editor
             // Perimeter walls (Obstacle layer)
             AddWall(ctx, "Wall_Left", new Vector3(-halfW - 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length + 2f));
             AddWall(ctx, "Wall_Right", new Vector3(halfW + 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length + 2f));
-            AddWall(ctx, "Wall_Back", new Vector3(0f, 1.25f, -0.5f), new Vector3(width + 2f, 2.5f, 1f));
+            // Kept low so the angled camera can still see a player standing against it.
+            AddWall(ctx, "Wall_Back", new Vector3(0f, 0.4f, -0.5f), new Vector3(width + 2f, 0.8f, 1f));
             AddWall(ctx, "Wall_Front", new Vector3(0f, 1.25f, length + 0.5f), new Vector3(width + 2f, 2.5f, 1f));
         }
 

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ShadowStrike.Player
 {
     /// <summary>
-    /// Fixed angled top-down follow camera (55-65 deg pitch) tuned for tall portrait levels.
+    /// Fixed angled follow camera (48 deg pitch) tuned for tall portrait levels.
     /// </summary>
     public class TopDownCameraFollow : MonoBehaviour, IResettable
     {
@@ -13,7 +13,7 @@ namespace ShadowStrike.Player
         [SerializeField] private Vector3 targetLookOffset = new Vector3(0f, 0.8f, 1.2f);
 
         [Header("Framing (Section 2)")]
-        [Range(55f, 65f)] [SerializeField] private float pitchAngle = 60f;
+        [Range(35f, 65f)] [SerializeField] private float pitchAngle = 48f;
         [Min(5f)] [SerializeField] private float followDistance = 19f;
         [Min(0f)] [SerializeField] private float followSmoothTime = 0.07f;
         [SerializeField] private float baseVerticalFov = 50f;

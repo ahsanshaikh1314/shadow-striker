@@ -7,3 +7,4 @@
 - 2026-12-23: Redesign all 10 levels around gates, turning guards and unavoidable lasers.
 - 2026-12-23: Fix Git LFS patterns in .gitattributes.
 - 2026-12-23: Widen levels to 11 m, add cover boxes, and add chasing Hunter guards with grid pathfinding.
+- 2026-12-23: Lower the camera pitch from 60 to 48 degrees and lower the back wall.
