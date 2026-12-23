@@ -88,6 +88,17 @@ namespace ShadowStrike.Editor
 
             CreateEventSystem();
 
+            GameObject menuAudioObj = new GameObject("MenuAudio", typeof(AudioSource), typeof(AudioManager));
+            AudioSource menuMusic = menuAudioObj.GetComponent<AudioSource>();
+            menuMusic.playOnAwake = false;
+            menuMusic.volume = 0.35f;
+
+            SerializedObject menuAudioSo = new SerializedObject(menuAudioObj.GetComponent<AudioManager>());
+            menuAudioSo.FindProperty("musicSource").objectReferenceValue = menuMusic;
+            menuAudioSo.FindProperty("musicLoop").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(
+                $"{ShadowStrikeAudioBuilder.AudioRoot}/path-of-the-black-wind-ancient.mp3");
+            menuAudioSo.ApplyModifiedPropertiesWithoutUndo();
+
             ShadowStrikeUIBuilder.BuildMainMenu(registry);
 
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -145,7 +156,8 @@ namespace ShadowStrike.Editor
             music.playOnAwake = false;
             music.volume = 0.35f;
             audioSo.FindProperty("musicSource").objectReferenceValue = music;
-            audioSo.FindProperty("musicLoop").objectReferenceValue = ShadowStrikeAudioBuilder.Music();
+            audioSo.FindProperty("musicLoop").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(
+                $"{ShadowStrikeAudioBuilder.AudioRoot}/sneaky-fight.mp3");
             audioSo.FindProperty("killClip").objectReferenceValue = ShadowStrikeAudioBuilder.Kill();
             audioSo.FindProperty("hitClip").objectReferenceValue = ShadowStrikeAudioBuilder.Hit();
             audioSo.FindProperty("winClip").objectReferenceValue = ShadowStrikeAudioBuilder.Win();
