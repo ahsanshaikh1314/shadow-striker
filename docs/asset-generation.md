@@ -48,7 +48,7 @@ Fallback meshes: Floor, Wall, Crate, NinjaBody, NinjaScarf, SentinelBody, Gunner
 |---|---|
 | `Player` | Rigidbody, CapsuleCollider, PlayerController; `VisualRoot`; `BlobShadow`. |
 | `Guard_Sentinel`, `Guard_Boss_Sentinel` | CapsuleCollider, VisionSensor, SentinelGuard; VisualRoot, VisionCone, TargetRing, awareness canvas. |
-| `Guard_Gunner`, `Guard_Boss` | CapsuleCollider, VisionSensor, GunnerGuard; VisualRoot, VisionCone, TargetRing, spawn point. |
+| `Guard_Gunner`, `Guard_Boss`, `Guard_Hunter` | CapsuleCollider, VisionSensor, GunnerGuard (Hunter: HunterGuard); VisualRoot, VisionCone, TargetRing, spawn point. |
 | `Laser_Static`, `Laser_Oscillating` | BoxCollider, LaserHazard; beam, two emitters. |
 | `HidingSpot` | BoxCollider, HidingSpot; two foliage parts, highlight. |
 | `Projectile` | Rigidbody, SphereCollider, Projectile; sphere visual. |

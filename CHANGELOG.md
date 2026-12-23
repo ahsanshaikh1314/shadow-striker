@@ -6,3 +6,4 @@
 - 2026-12-23: Add 3-star scoring, best times, coins and paid mid-level healing.
 - 2026-12-23: Redesign all 10 levels around gates, turning guards and unavoidable lasers.
 - 2026-12-23: Fix Git LFS patterns in .gitattributes.
+- 2026-12-23: Widen levels to 11 m, add cover boxes, and add chasing Hunter guards with grid pathfinding.

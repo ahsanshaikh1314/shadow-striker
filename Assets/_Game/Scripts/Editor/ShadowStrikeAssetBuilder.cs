@@ -71,6 +71,8 @@ namespace ShadowStrike.Editor
             GuardSettings gunnerSettings = CreateOrUpdateGuardSettings("GunnerSettings.asset", isGunner: true, isBoss: false);
             GuardSettings bossSettings = CreateOrUpdateGuardSettings("BossSettings.asset", isGunner: true, isBoss: true);
             WeaponSettings weaponSettings = CreateOrUpdateWeaponSettings("GunnerWeapon.asset");
+            GuardSettings hunterSettings = CreateOrUpdateHunterSettings("HunterSettings.asset");
+            Material orangeConeMat = CreateUnlitMaterial("Mat_VisionCone_Orange.mat", new Color(1f, 0.5f, 0.05f, 0.36f), transparent: true);
             CreateOrUpdateLevelRegistry();
 
             Projectile projectilePrefab = BuildProjectilePrefab(projectileMat);
@@ -79,6 +81,7 @@ namespace ShadowStrike.Editor
             BuildSentinelPrefab("Guard_Boss_Sentinel.prefab", sharedMat, yellowConeMat, ringMat, shadowMat, bossSettings, isBoss: true);
             BuildGunnerPrefab("Guard_Gunner.prefab", sharedMat, redConeMat, ringMat, shadowMat, gunnerSettings, weaponSettings, projectilePrefab, isBoss: false);
             BuildGunnerPrefab("Guard_Boss.prefab", sharedMat, redConeMat, ringMat, shadowMat, bossSettings, weaponSettings, projectilePrefab, isBoss: true);
+            BuildGunnerPrefab("Guard_Hunter.prefab", sharedMat, orangeConeMat, ringMat, shadowMat, hunterSettings, weaponSettings, projectilePrefab, isBoss: false, isHunter: true);
             BuildLaserPrefab("Laser_Static.prefab", sharedMat, laserMat, isOscillating: false);
             BuildLaserPrefab("Laser_Oscillating.prefab", sharedMat, laserMat, isOscillating: true);
             BuildHidingSpotPrefab(sharedMat, ringMat);
@@ -301,6 +304,20 @@ namespace ShadowStrike.Editor
             return asset;
         }
 
+        // Shorter sight than a posted Gunner and a slower fire rate, because it follows.
+        private static GuardSettings CreateOrUpdateHunterSettings(string fileName)
+        {
+            GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
+            asset.visionRange = 7f;
+            asset.fireInterval = 1.4f;
+            asset.chaseMoveSpeed = 2.2f;
+            asset.roamMoveSpeed = 1.4f;
+            asset.chaseStopDistance = 2.5f;
+            asset.roamRadius = 5f;
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
         private static WeaponSettings CreateOrUpdateWeaponSettings(string fileName)
         {
             string path = $"{DataRoot}/{fileName}";
@@ -335,7 +352,7 @@ namespace ShadowStrike.Editor
                 new LevelEntry { levelNumber = 3, sceneName = "Level_03", displayTitle = "Laser Gate", hintText = "Slip through the gap beside each beam." },
                 new LevelEntry { levelNumber = 4, sceneName = "Level_04", displayTitle = "Sweeping Beams", hintText = "Wait for the beam to swing clear." },
                 new LevelEntry { levelNumber = 5, sceneName = "Level_05", displayTitle = "Under Fire", hintText = "Gunners turn slowly. Circle behind them." },
-                new LevelEntry { levelNumber = 6, sceneName = "Level_06", displayTitle = "Vanish", hintText = "Hide in green cover and let patrols pass." },
+                new LevelEntry { levelNumber = 6, sceneName = "Level_06", displayTitle = "Vanish", hintText = "Orange Hunters give chase. Outrun their sight." },
                 new LevelEntry { levelNumber = 7, sceneName = "Level_07", displayTitle = "Crossfire", hintText = "Break line of sight to stop the shooting." },
                 new LevelEntry { levelNumber = 8, sceneName = "Level_08", displayTitle = "Laser Gauntlet", hintText = "One room at a time. Watch, then move." },
                 new LevelEntry { levelNumber = 9, sceneName = "Level_09", displayTitle = "Inner Sanctum", hintText = "Clear every guard for an extra star." },
@@ -495,9 +512,10 @@ namespace ShadowStrike.Editor
             GuardSettings settings,
             WeaponSettings weaponSettings,
             Projectile projectilePrefab,
-            bool isBoss)
+            bool isBoss,
+            bool isHunter = false)
         {
-            string objName = isBoss ? "Guard_Boss" : "Guard_Gunner";
+            string objName = isBoss ? "Guard_Boss" : isHunter ? "Guard_Hunter" : "Guard_Gunner";
             BlinkCharacterRole role = isBoss ? BlinkCharacterRole.BossGunner : BlinkCharacterRole.Gunner;
             GameObject root = CreateGuardShell(objName, sharedMat, coneMat, ringMat, shadowMat, settings,
                 "Mesh_GunnerBody.asset", role, isBoss, out GameObject visualRoot, out Animator guardAnimator, out VisionConeVisual cone, out GameObject targetRing);
@@ -513,7 +531,7 @@ namespace ShadowStrike.Editor
             spawnPoint.transform.SetParent(root.transform, false);
             spawnPoint.transform.localPosition = new Vector3(0.32f, 1.0f, 0.9f);
 
-            GunnerGuard gunner = root.AddComponent<GunnerGuard>();
+            GunnerGuard gunner = isHunter ? root.AddComponent<HunterGuard>() : root.AddComponent<GunnerGuard>();
             SerializedObject so = new SerializedObject(gunner);
             so.FindProperty("settings").objectReferenceValue = settings;
             so.FindProperty("isBoss").boolValue = isBoss;

@@ -11,3 +11,7 @@ Gunners begin with an aim wind-up (default 0.25 s), fire once it expires, and th
 Auto-kill is checked before each guard's behavior update. The player must be alive, not hidden, within `killRange` (default 1.5 m), with clear line of sight, and behind the guard: the normalized horizontal forward-to-player dot product must be at or below `backArcDotThreshold` (default -0.3). The guard type must also allow it; Gunners always do, Sentinels only while awareness is below 1. A successful check starts the configured kill wind-up (default 0.18 s), triggers the player's strike, then marks the guard dead and raises the guard-killed event with its boss flag.
 
 The first time a guard notices the player it shows a `!` mark and raises `OnPlayerSpotted`, which forfeits the unseen star.
+
+## Hunters
+
+`HunterGuard` extends `GunnerGuard` (prefab `Guard_Hunter`, orange cone, levels 6-10). While it sees the player it chases at 2.2 m/s (player: 4 m/s), stops 2.5 m away and fires every 1.4 s. On losing sight it walks to the last seen spot, then roams to random points within 5 m until restart. Vision range is a fixed 7 m. Paths come from `NavGrid`, a 0.5 m A* grid that treats the `Obstacle` layer as blocked; other guards still move in straight lines between waypoints. Tuning is in `HunterSettings` (written by the asset builder).

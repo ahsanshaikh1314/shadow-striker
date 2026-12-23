@@ -41,5 +41,12 @@ namespace ShadowStrike.Guards
         [Min(0.1f)] public float fireInterval = 1.0f;
         [Tooltip("Turn rate while engaging. Must be slower than a circling player so the back arc can be reached.")]
         [Min(10f)] public float attackTurnSpeedDegPerSec = 90f;
+
+        [Header("Hunter (chasing guards)")]
+        [Tooltip("Keep well below the player's speed so it can be outrun.")]
+        [Min(0.1f)] public float chaseMoveSpeed = 2.2f;
+        [Min(0.1f)] public float roamMoveSpeed = 1.4f;
+        [Min(1f)] public float chaseStopDistance = 2.5f;
+        [Min(1f)] public float roamRadius = 5f;
     }
 }

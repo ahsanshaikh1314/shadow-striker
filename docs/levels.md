@@ -1,6 +1,6 @@
 # Levels
 
-Layouts live in the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Every corridor is 9 m wide (about the width the camera shows).
+Layouts live in the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Every corridor is 11 m wide; the camera shows about 10 m at the player's depth. Every room has boxes for cover (keep them clear of patrol routes).
 
 Helpers: `AddGate` (low wall with one opening), `AddCrate`, `SpawnGuard` (patrol waypoints), `SpawnLookout` (turning on the spot), `SpawnLaser` (static beam of a given length), `SpawnSweeper`, `SpawnHidingSpot`.
 
@@ -18,7 +18,7 @@ Helpers: `AddGate` (low wall with one opening), `AddCrate`, `SpawnGuard` (patrol
 | 3 | Laser Gate | Static beams |
 | 4 | Sweeping Beams | Timing sweeps |
 | 5 | Under Fire | Gunners and flanking |
-| 6 | Vanish | Hiding spots |
+| 6 | Vanish | First Hunter and hiding spots |
 | 7 | Crossfire | Two Gunners, line of sight |
 | 8 | Laser Gauntlet | Room-by-room mix |
 | 9 | Inner Sanctum | Clearing every guard |

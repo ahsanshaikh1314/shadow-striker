@@ -37,6 +37,7 @@ namespace ShadowStrike.Editor
             public Mesh CrateMesh;
             public GameObject SentinelPrefab;
             public GameObject GunnerPrefab;
+            public GameObject HunterPrefab;
             public GameObject BossSentinelPrefab;
             public GameObject BossPrefab;
             public GameObject StaticLaserPrefab;
@@ -181,6 +182,7 @@ namespace ShadowStrike.Editor
                 CrateMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Crate.asset"),
                 SentinelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Sentinel.prefab"),
                 GunnerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Gunner.prefab"),
+                HunterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Hunter.prefab"),
                 BossSentinelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Boss_Sentinel.prefab"),
                 BossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Boss.prefab"),
                 StaticLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Static.prefab"),
@@ -259,140 +261,201 @@ namespace ShadowStrike.Editor
 
         private static void PopulateLevelLayout(int level, LevelContext ctx)
         {
-            // Every corridor is 9 m wide so threats stay on screen. Gates split it into rooms
-            // that cannot be walked around, and every boss needs a timed approach.
+            // Every corridor is 11 m wide. Gates split it into rooms that cannot be walked around,
+            // boxes give cover, and every boss needs a timed approach.
             switch (level)
             {
                 case 1: // Movement and the back-arc kill. Guards turn around slowly.
-                    BuildCorridorBounds(ctx, 9f, 22f);
+                    BuildCorridorBounds(ctx, 11f, 22f);
+                    AddCrate(ctx, new Vector3(-3.5f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 5f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(1.5f, 0f, 9f), 0f, 0f, 180f);
                     AddGate(ctx, 12.5f, -1.5f, 3f);
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 15.5f), new Vector3(1.6f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 16.5f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 18f), 0f, 0f, 180f);
                     break;
 
                 case 2: // Patrol timing
-                    BuildCorridorBounds(ctx, 9f, 27f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3f, 0f, 10f), 90f,
-                        new Vector3(-3f, 0f, 10f), new Vector3(3f, 0f, 10f));
-                    AddGate(ctx, 13.5f, 2f, 3f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(3f, 0f, 18f), -90f,
-                        new Vector3(3f, 0f, 18f), new Vector3(-3f, 0f, 18f));
+                    BuildCorridorBounds(ctx, 11f, 27f);
+                    AddCrate(ctx, new Vector3(-2f, 0.9f, 6.5f), new Vector3(1.6f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 7.5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 10.5f), 90f,
+                        new Vector3(-4f, 0f, 10.5f), new Vector3(4f, 0f, 10.5f));
+                    AddGate(ctx, 14f, 2f, 3f);
+                    AddCrate(ctx, new Vector3(-3f, 0.9f, 16f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(1f, 0.9f, 15.8f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(4f, 0f, 18f), -90f,
+                        new Vector3(4f, 0f, 18f), new Vector3(-4f, 0f, 18f));
                     AddCrate(ctx, new Vector3(0f, 0.9f, 20.5f), new Vector3(2.4f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-4.2f, 0.9f, 22f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(4.2f, 0.9f, 22f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 23.5f), 180f, 0f, -90f, 180f, 90f);
                     break;
 
                 case 3: // Static lasers: thread the gap the beam leaves in each gate
-                    BuildCorridorBounds(ctx, 9f, 29f);
+                    BuildCorridorBounds(ctx, 11f, 29f);
+                    AddCrate(ctx, new Vector3(-3f, 0.9f, 5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 4.5f), new Vector3(1.2f, 1.8f, 1.2f));
                     AddGate(ctx, 8f, 0f, 5f);
                     SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(0.9f, 0f, 8f), 3.2f);
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(2.5f, 0f, 13f), -90f, 0f, 180f);
+                    AddCrate(ctx, new Vector3(-2.5f, 0.9f, 11.5f), new Vector3(1.6f, 1.8f, 1.6f));
+                    AddCrate(ctx, new Vector3(0.5f, 0.9f, 15f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(3.5f, 0f, 13f), -90f, 0f, 180f);
                     AddGate(ctx, 18f, 0f, 5f);
                     SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(-0.9f, 0f, 18f), 3.2f);
-                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(-2.5f, 0f, 24f), 90f,
-                        new Vector3(-2.5f, 0f, 24f), new Vector3(2.5f, 0f, 24f));
+                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 21f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 21.5f), new Vector3(1.6f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(-3.5f, 0f, 24f), 90f,
+                        new Vector3(-3.5f, 0f, 24f), new Vector3(3.5f, 0f, 24f));
                     break;
 
                 case 4: // Sweeping lasers
-                    BuildCorridorBounds(ctx, 9f, 31f);
+                    BuildCorridorBounds(ctx, 11f, 31f);
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-3.5f, 0.9f, 4.5f), new Vector3(1.2f, 1.8f, 1.2f));
                     AddGate(ctx, 8f, 0f, 4.5f);
                     SpawnSweeper(ctx, new Vector3(0f, 0f, 8f), 2.6f, 0.95f, 3f, 0f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-2.8f, 0f, 11.5f), 0f,
-                        new Vector3(-2.8f, 0f, 11.5f), new Vector3(-2.8f, 0f, 17f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3.8f, 0f, 11.5f), 0f,
+                        new Vector3(-3.8f, 0f, 11.5f), new Vector3(-3.8f, 0f, 17f));
                     AddCrate(ctx, new Vector3(0f, 0.9f, 14.5f), new Vector3(2f, 1.8f, 2.4f));
+                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 13f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 17f), new Vector3(1.2f, 1.8f, 1.2f));
                     AddGate(ctx, 20f, 0f, 4.5f);
                     SpawnSweeper(ctx, new Vector3(0f, 0f, 20f), 2.6f, 0.95f, 2.6f, 1.3f);
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(3f, 0f, 23f), -90f, 0f, 180f);
+                    AddCrate(ctx, new Vector3(-3.5f, 0.9f, 23.5f), new Vector3(1.6f, 1.8f, 1.6f));
+                    AddCrate(ctx, new Vector3(1.5f, 0.9f, 24f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(4f, 0f, 23f), -90f, 0f, 180f);
                     SpawnLookout(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 27f), 180f, 0f, 120f, -120f);
                     break;
 
                 case 5: // First Gunner: use cover, flank it while it turns
-                    BuildCorridorBounds(ctx, 9f, 30f);
-                    AddCrate(ctx, new Vector3(-1.8f, 0.9f, 8f), new Vector3(2.2f, 1.8f, 1.4f));
+                    BuildCorridorBounds(ctx, 11f, 30f);
+                    AddCrate(ctx, new Vector3(-2f, 0.9f, 8f), new Vector3(2.2f, 1.8f, 1.4f));
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 10.5f), new Vector3(1.6f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-4f, 0.9f, 12f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(0f, 0f, 13f), 180f, 0f, 90f, 180f, -90f);
                     AddGate(ctx, 17f, -2f, 3f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(3f, 0f, 20.5f), -90f,
-                        new Vector3(3f, 0f, 20.5f), new Vector3(-3f, 0f, 20.5f));
+                    AddCrate(ctx, new Vector3(1f, 0.9f, 19f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-4f, 0.9f, 23f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(4f, 0f, 20.5f), -90f,
+                        new Vector3(4f, 0f, 20.5f), new Vector3(-4f, 0f, 20.5f));
                     AddCrate(ctx, new Vector3(1.8f, 0.9f, 23f), new Vector3(2.4f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(4.2f, 0.9f, 25f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 26f), 180f, 0f, 90f, 180f, -90f);
                     break;
 
-                case 6: // Hiding spots: let patrols walk past
-                    BuildCorridorBounds(ctx, 9f, 31f);
-                    SpawnHidingSpot(ctx, new Vector3(-3.6f, 0f, 7f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3.6f, 0f, 14f), 180f,
-                        new Vector3(-3.6f, 0f, 14f), new Vector3(-3.6f, 0f, 9f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(3f, 0f, 12f), -90f,
-                        new Vector3(3f, 0f, 12f), new Vector3(-1f, 0f, 12f));
+                case 6: // First Hunter: break its sight, or hide, and it loses you
+                    BuildCorridorBounds(ctx, 11f, 31f);
+                    SpawnHidingSpot(ctx, new Vector3(-4.6f, 0f, 7f));
+                    AddCrate(ctx, new Vector3(-1.5f, 0.9f, 6.5f), new Vector3(1.6f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(2f, 0.9f, 9f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4.6f, 0f, 14f), 180f,
+                        new Vector3(-4.6f, 0f, 14f), new Vector3(-4.6f, 0f, 9f));
+                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(3f, 0f, 13f), 180f, 0f, -90f);
+                    AddCrate(ctx, new Vector3(0f, 0.9f, 14.5f), new Vector3(2f, 1.8f, 1.2f));
                     AddGate(ctx, 17f, 1.5f, 3f);
-                    SpawnHidingSpot(ctx, new Vector3(3.6f, 0f, 20f));
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-2.5f, 0f, 22f), 90f, 0f, 90f);
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(-3f, 0f, 27f), 90f,
-                        new Vector3(-3f, 0f, 27f), new Vector3(3f, 0f, 27f));
+                    AddCrate(ctx, new Vector3(-1f, 0.9f, 19.5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnHidingSpot(ctx, new Vector3(4.6f, 0f, 20f));
+                    AddCrate(ctx, new Vector3(2f, 0.9f, 23f), new Vector3(1.6f, 1.8f, 1.6f));
+                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3.5f, 0f, 22f), 90f, 0f, 90f);
+                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(-4f, 0f, 27f), 90f,
+                        new Vector3(-4f, 0f, 27f), new Vector3(4f, 0f, 27f));
                     break;
 
                 case 7: // Crossfire: two Gunners watching each other's side
-                    BuildCorridorBounds(ctx, 9f, 33f);
+                    BuildCorridorBounds(ctx, 11f, 33f);
                     AddCrate(ctx, new Vector3(0f, 0.9f, 8f), new Vector3(2.4f, 1.8f, 1.4f));
-                    SpawnHidingSpot(ctx, new Vector3(-3.6f, 0f, 9.5f));
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3f, 0f, 14f), 180f, 0f, -90f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(3f, 0f, 14f), 90f, 0f, 90f);
+                    SpawnHidingSpot(ctx, new Vector3(-4.6f, 0f, 9.5f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 10.5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-4f, 0f, 14f), 180f, 0f, -90f);
+                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(4f, 0f, 14f), 90f, 0f, 90f);
+                    AddCrate(ctx, new Vector3(0f, 0.9f, 14.5f), new Vector3(1.4f, 1.8f, 2f));
                     AddGate(ctx, 19f, 0f, 3f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3f, 0f, 23f), 90f,
-                        new Vector3(-3f, 0f, 23f), new Vector3(3f, 0f, 23f));
+                    AddCrate(ctx, new Vector3(-2f, 0.9f, 21f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(2.5f, 0.9f, 21f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(3.5f, 0f, 23f), -90f, 0f, -90f);
                     AddCrate(ctx, new Vector3(0f, 0.9f, 25.5f), new Vector3(2.4f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-4f, 0.9f, 26f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(4f, 0.9f, 27f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 29f), 180f, 0f, -90f, 180f, 90f);
                     break;
 
                 case 8: // Laser gauntlet
-                    BuildCorridorBounds(ctx, 9f, 36f);
+                    BuildCorridorBounds(ctx, 11f, 36f);
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 4f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-3f, 0.9f, 4.5f), new Vector3(1.2f, 1.8f, 1.2f));
                     AddGate(ctx, 7.5f, 0f, 4.5f);
                     SpawnSweeper(ctx, new Vector3(0f, 0f, 7.5f), 2.6f, 0.95f, 2.6f, 0f);
-                    SpawnHidingSpot(ctx, new Vector3(-3.6f, 0f, 11f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(3f, 0f, 13f), -90f,
-                        new Vector3(3f, 0f, 13f), new Vector3(-3f, 0f, 13f));
+                    SpawnHidingSpot(ctx, new Vector3(-4.6f, 0f, 11f));
+                    AddCrate(ctx, new Vector3(0f, 0.9f, 10.5f), new Vector3(1.6f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 15f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(4f, 0f, 13f), -90f,
+                        new Vector3(4f, 0f, 13f), new Vector3(-4f, 0f, 13f));
                     AddGate(ctx, 17f, -1.5f, 4.5f);
                     SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(-0.7f, 0f, 17f), 2.9f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(2.5f, 0f, 22f), 180f, 0f, 90f, 180f, -90f);
+                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(3.5f, 0f, 22f), 180f, 0f, 90f, 180f, -90f);
                     AddCrate(ctx, new Vector3(-1.5f, 0.9f, 23f), new Vector3(1.6f, 1.8f, 2.4f));
+                    AddCrate(ctx, new Vector3(-4f, 0.9f, 20f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(1.5f, 0.9f, 20f), new Vector3(1.2f, 1.8f, 1.2f));
                     AddGate(ctx, 27f, 1f, 4.5f);
                     SpawnSweeper(ctx, new Vector3(1f, 0f, 27f), 2.6f, 0.95f, 2.4f, 0.6f);
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(-3.2f, 0f, 30f), 90f, 0f, 90f);
+                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(-4.2f, 0f, 30f), 90f, 0f, 90f);
+                    AddCrate(ctx, new Vector3(2.5f, 0.9f, 30f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-2f, 0.9f, 33f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 33.5f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 32.5f), 180f, 0f, 90f, -90f);
                     break;
 
                 case 9: // Inner sanctum
-                    BuildCorridorBounds(ctx, 9f, 38f);
+                    BuildCorridorBounds(ctx, 11f, 38f);
                     AddCrate(ctx, new Vector3(-2.2f, 0.9f, 7.5f), new Vector3(2f, 1.8f, 1.4f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3f, 0f, 11f), 90f,
-                        new Vector3(-3f, 0f, 11f), new Vector3(3f, 0f, 11f));
+                    AddCrate(ctx, new Vector3(3f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 11f), 90f,
+                        new Vector3(-4f, 0f, 11f), new Vector3(4f, 0f, 11f));
                     AddGate(ctx, 15f, 2.2f, 3f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-2.5f, 0f, 20f), 90f, 0f, 90f, 180f, 90f);
-                    SpawnHidingSpot(ctx, new Vector3(3.6f, 0f, 21f));
+                    AddCrate(ctx, new Vector3(-4f, 0.9f, 17f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(1f, 0.9f, 18f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(0f, 0.9f, 22.5f), new Vector3(1.8f, 1.8f, 1.2f));
+                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3.5f, 0f, 20f), 90f, 0f, 90f, 180f, 90f);
+                    SpawnHidingSpot(ctx, new Vector3(4.6f, 0f, 21f));
                     AddGate(ctx, 25f, -1.5f, 4.5f);
                     SpawnSweeper(ctx, new Vector3(-1.5f, 0f, 25f), 2.6f, 0.95f, 2.6f, 0f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(3f, 0f, 29f), -90f, 0f, -90f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3f, 0f, 30f), 90f,
-                        new Vector3(-3f, 0f, 30f), new Vector3(1f, 0f, 30f));
+                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(4f, 0f, 29f), -90f, 0f, -90f);
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 30f), 90f,
+                        new Vector3(-4f, 0f, 30f), new Vector3(1f, 0f, 30f));
                     AddCrate(ctx, new Vector3(0f, 0.9f, 32f), new Vector3(2.4f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(-4f, 0.9f, 33.5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 34f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 35f), 180f, 0f, 90f, 180f, -90f);
                     break;
 
                 case 10: // Finale: everything, with a guarded throne room
-                    BuildCorridorBounds(ctx, 9f, 42f);
-                    SpawnHidingSpot(ctx, new Vector3(-3.6f, 0f, 7f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(3f, 0f, 10f), -90f,
-                        new Vector3(3f, 0f, 10f), new Vector3(-3f, 0f, 10f));
+                    BuildCorridorBounds(ctx, 11f, 42f);
+                    SpawnHidingSpot(ctx, new Vector3(-4.6f, 0f, 7f));
+                    AddCrate(ctx, new Vector3(-1.5f, 0.9f, 5.5f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(2f, 0.9f, 7f), new Vector3(1.6f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(4f, 0f, 10f), -90f,
+                        new Vector3(4f, 0f, 10f), new Vector3(-4f, 0f, 10f));
                     AddGate(ctx, 14f, 0f, 4.5f);
                     SpawnSweeper(ctx, new Vector3(0f, 0f, 14f), 2.6f, 0.95f, 2.4f, 0f);
                     AddCrate(ctx, new Vector3(0f, 0.9f, 18f), new Vector3(2f, 1.8f, 1.4f));
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3f, 0f, 21f), 180f, 0f, -90f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(3f, 0f, 21f), 90f, 0f, 90f);
+                    AddCrate(ctx, new Vector3(-3.5f, 0.9f, 17f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 17f), new Vector3(1.2f, 1.8f, 1.2f));
+                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-4f, 0f, 21f), 180f, 0f, -90f);
+                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(4f, 0f, 21f), 90f, 0f, 90f);
                     AddGate(ctx, 26f, -2f, 3f);
-                    SpawnHidingSpot(ctx, new Vector3(3.6f, 0f, 29f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3f, 0f, 30f), 90f,
-                        new Vector3(-3f, 0f, 30f), new Vector3(3f, 0f, 30f));
+                    SpawnHidingSpot(ctx, new Vector3(4.6f, 0f, 29f));
+                    AddCrate(ctx, new Vector3(-1f, 0.9f, 28f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(1.5f, 0.9f, 32f), new Vector3(1.6f, 1.8f, 1.2f));
+                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 30f), 90f,
+                        new Vector3(-4f, 0f, 30f), new Vector3(3f, 0f, 30f));
                     AddGate(ctx, 33.5f, 0f, 5f);
                     SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(0.9f, 0f, 33.5f), 3.2f);
+                    AddCrate(ctx, new Vector3(-3.5f, 0.9f, 36f), new Vector3(1.2f, 1.8f, 1.2f));
+                    AddCrate(ctx, new Vector3(3.5f, 0.9f, 37f), new Vector3(1.2f, 1.8f, 1.2f));
                     SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 38.5f), 180f, 0f, 90f, -90f);
                     break;
             }
@@ -402,6 +465,13 @@ namespace ShadowStrike.Editor
         {
             float halfW = width * 0.5f;
             ctx.HalfWidth = halfW;
+
+            GameObject nav = new GameObject("NavGrid", typeof(NavGrid));
+            nav.transform.SetParent(ctx.EnvironmentRoot, false);
+            SerializedObject navSo = new SerializedObject(nav.GetComponent<NavGrid>());
+            navSo.FindProperty("width").floatValue = width;
+            navSo.FindProperty("length").floatValue = length;
+            navSo.ApplyModifiedPropertiesWithoutUndo();
             float centerZ = length * 0.5f;
 
             // Floor
