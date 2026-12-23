@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ShadowStrike.Guards
 {
     /// <summary>
-    /// A Gunner that gives chase. While it sees the player it closes in (slower than the player) and fires.
+    /// A Gunner that gives chase (also used by gunner bosses, which stay in their own room). While it sees the player it closes in (slower than the player) and fires.
     /// Once it loses track it checks the last seen spot, then roams at random until restart.
     /// Its vision range never changes, so running far enough always shakes it.
     /// </summary>
@@ -20,6 +20,11 @@ namespace ShadowStrike.Guards
         }
 
         private const float RepathInterval = 0.4f;
+
+        [Header("Room (set by the level builder for bosses)")]
+        [SerializeField] private bool confineToRoom;
+        [SerializeField] private float roomMinZ;
+        [SerializeField] private float roomMaxZ;
 
         private readonly List<Vector3> _path = new List<Vector3>();
         private Mode _mode = Mode.Posted;
@@ -97,7 +102,10 @@ namespace ShadowStrike.Guards
 
             Vector3 toPlayer = _lastSeenPosition - transform.position;
             toPlayer.y = 0f;
-            _isMoving = toPlayer.sqrMagnitude > StopDistance * StopDistance;
+            // A room-bound guard stands its ground at the edge when the player is beyond it.
+            Vector3 toGoal = ClampToRoom(_lastSeenPosition) - transform.position;
+            toGoal.y = 0f;
+            _isMoving = toPlayer.sqrMagnitude > StopDistance * StopDistance && toGoal.sqrMagnitude > 0.09f;
 
             // Aim, turn and fire exactly like a Gunner, then close the gap without changing facing.
             base.UpdateGuardBehavior(deltaTime);
@@ -133,13 +141,28 @@ namespace ShadowStrike.Guards
             if (NavGrid.Instance != null && NavGrid.Instance.TryGetRandomPath(transform.position, RoamRadius, _path))
             {
                 _pathIndex = 0;
+                if (!IsInRoom(_path[_path.Count - 1]))
+                {
+                    _path.Clear(); // try another spot after the next pause
+                }
             }
+        }
+
+        private bool IsInRoom(Vector3 position) => !confineToRoom || (position.z >= roomMinZ && position.z <= roomMaxZ);
+
+        private Vector3 ClampToRoom(Vector3 position)
+        {
+            if (confineToRoom)
+            {
+                position.z = Mathf.Clamp(position.z, roomMinZ, roomMaxZ);
+            }
+            return position;
         }
 
         private void PlanPathTo(Vector3 destination)
         {
             _pathIndex = 0;
-            if (NavGrid.Instance == null || !NavGrid.Instance.TryFindPath(transform.position, destination, _path))
+            if (NavGrid.Instance == null || !NavGrid.Instance.TryFindPath(transform.position, ClampToRoom(destination), _path))
             {
                 _path.Clear();
             }

@@ -42,6 +42,11 @@ namespace ShadowStrike.Guards
         [Tooltip("Turn rate while engaging. Must be slower than a circling player so the back arc can be reached.")]
         [Min(10f)] public float attackTurnSpeedDegPerSec = 90f;
 
+        [Header("Volley")]
+        [Min(1)] public int bulletsPerShot = 1;
+        [Tooltip("Degrees between neighbouring bullets in a volley.")]
+        [Range(0f, 45f)] public float bulletSpreadDegrees = 14f;
+
         [Header("Hunter (chasing guards)")]
         [Tooltip("Keep well below the player's speed so it can be outrun.")]
         [Min(0.1f)] public float chaseMoveSpeed = 2.2f;

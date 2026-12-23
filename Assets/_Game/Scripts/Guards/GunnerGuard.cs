@@ -21,6 +21,8 @@ namespace ShadowStrike.Guards
         private bool _hasCompletedWindUp;
 
         private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
+        private int BulletsPerShot => settings != null ? Mathf.Max(1, settings.bulletsPerShot) : 1;
+        private float BulletSpread => settings != null ? settings.bulletSpreadDegrees : 0f;
         private float FireInterval => settings != null ? settings.fireInterval : 1.0f;
         private float AttackTurnSpeed => settings != null ? settings.attackTurnSpeedDegPerSec : 90f;
 
@@ -29,7 +31,7 @@ namespace ShadowStrike.Guards
             base.Start();
             if (projectilePrefab != null)
             {
-                Projectile.Prewarm(projectilePrefab, 6);
+                Projectile.Prewarm(projectilePrefab, 6 * BulletsPerShot);
             }
         }
 
@@ -128,7 +130,13 @@ namespace ShadowStrike.Guards
                 aimDir = transform.forward;
             }
 
-            Projectile.Spawn(projectilePrefab, spawnPos, aimDir, weaponSettings);
+            // Several bullets fan out evenly around the aim direction.
+            int count = BulletsPerShot;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (i - (count - 1) * 0.5f) * BulletSpread;
+                Projectile.Spawn(projectilePrefab, spawnPos, Quaternion.Euler(0f, angle, 0f) * aimDir, weaponSettings);
+            }
 
             if (CharacterAnimator != null && ShowAttackPose)
             {

@@ -12,6 +12,10 @@ Auto-kill is checked before each guard's behavior update. The player must be ali
 
 The first time a guard notices the player it shows a `!` mark and raises `OnPlayerSpotted`, which forfeits the unseen star.
 
+## Gunner bosses
+
+`Guard_Boss` (levels 5-10) is a `HunterGuard` confined to the room behind the last gate. It fires 3 bullets 14 degrees apart, chases at 1.8 m/s and stops 3 m away. Post-hit invincibility means one volley costs at most 1 HP.
+
 ## Hunters
 
 `HunterGuard` extends `GunnerGuard` (prefab `Guard_Hunter`, orange cone, levels 6-10). While it sees the player it chases at 2.2 m/s (player: 4 m/s), stops 2.5 m away and fires every 1.4 s. On losing sight it walks to the last seen spot, then roams to random points within 5 m until restart. Vision range is a fixed 7 m. Paths come from `NavGrid`, a 0.5 m A* grid that treats the `Obstacle` layer as blocked; other guards still move in straight lines between waypoints. Tuning is in `HunterSettings` (written by the asset builder).
