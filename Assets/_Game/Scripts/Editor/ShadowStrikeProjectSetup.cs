@@ -25,7 +25,8 @@ namespace ShadowStrike.Editor
             (6, GameTagsAndLayers.LayerObstacle),
             (7, GameTagsAndLayers.LayerPlayer),
             (8, GameTagsAndLayers.LayerGuard),
-            (9, GameTagsAndLayers.LayerProjectile)
+            (9, GameTagsAndLayers.LayerProjectile),
+            (10, GameTagsAndLayers.LayerGlass)
         };
 
         [MenuItem("Shadow Strike/Build Everything (Full Setup)", false, 0)]
@@ -36,7 +37,7 @@ namespace ShadowStrike.Editor
             ShadowStrikeLevelBuilder.BuildAllScenes();
             ShadowStrikeEndlessBuilder.BuildAllEndless();
             ValidateSetup();
-            Debug.Log("[Shadow Strike] Full setup complete: settings, data assets, prefabs, MainMenu, Levels 01-10 and endless mode are ready.");
+            Debug.Log("[Shadow Strike] Full setup complete: settings, data assets, prefabs, MainMenu, the campaign levels and endless mode are ready.");
         }
 
         [MenuItem("Shadow Strike/1. Configure Tags, Layers & Android Settings", false, 20)]

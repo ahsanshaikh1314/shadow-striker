@@ -66,7 +66,7 @@ namespace ShadowStrike.Guards
 
             if (detecting)
             {
-                _awarenessMeter = Mathf.Clamp01(_awarenessMeter + FillRate * deltaTime);
+                _awarenessMeter = Mathf.Clamp01(_awarenessMeter + FillRate * ProximityBoost() * deltaTime);
             }
             else
             {
@@ -129,6 +129,14 @@ namespace ShadowStrike.Guards
                 }
                 GameManager.Instance?.TriggerFail(FailReason.SentinelAlert);
             }
+        }
+
+        // Up to three times faster point-blank, so a Sentinel cannot simply be rushed from the front.
+        private float ProximityBoost()
+        {
+            Vector3 offset = _lastSeenPosition - transform.position;
+            offset.y = 0f;
+            return Mathf.Lerp(3f, 1f, Mathf.InverseLerp(3f, 8f, offset.magnitude));
         }
 
         public void ReduceAwareness(float fraction)

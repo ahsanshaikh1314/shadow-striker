@@ -23,6 +23,8 @@ namespace ShadowStrike.Guards
 
         [Header("Room (set by the level builder for bosses)")]
         [SerializeField] private bool confineToRoom;
+        [SerializeField] private float roomMinX;
+        [SerializeField] private float roomMaxX;
         [SerializeField] private float roomMinZ;
         [SerializeField] private float roomMaxZ;
 
@@ -148,12 +150,14 @@ namespace ShadowStrike.Guards
             }
         }
 
-        private bool IsInRoom(Vector3 position) => !confineToRoom || (position.z >= roomMinZ && position.z <= roomMaxZ);
+        private bool IsInRoom(Vector3 position) => !confineToRoom
+            || (position.x >= roomMinX && position.x <= roomMaxX && position.z >= roomMinZ && position.z <= roomMaxZ);
 
         private Vector3 ClampToRoom(Vector3 position)
         {
             if (confineToRoom)
             {
+                position.x = Mathf.Clamp(position.x, roomMinX, roomMaxX);
                 position.z = Mathf.Clamp(position.z, roomMinZ, roomMaxZ);
             }
             return position;

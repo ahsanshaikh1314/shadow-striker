@@ -10,7 +10,7 @@ Mobile 3D stealth-assassin game built with Unity 6 (`6000.6.6f1`), URP, targetin
    - Configures required Tags (`Player`, `Guard`, `Hazard`, `HidingSpot`, `Projectile`) and Physics Layers (`Obstacle`, `Player`, `Guard`, `Projectile`) + collision matrix.
    - Configures Android Portrait orientation, IL2CPP, ARM64, and Mobile URP settings (real-time shadows off, SRP Batcher on).
    - Generates the shared palette (`Assets/_Game/Art/ShadowStrike_Palette.png`), shared material (`Mat_ShadowStrike_Shared.mat`), ScriptableObject tuning assets (`Assets/_Game/Data/`), and all Prefabs (`Assets/_Game/Prefabs/`).
-   - Builds `MainMenu.unity` and `Level_01.unity` through `Level_10.unity` in `Assets/_Game/Scenes/` and adds them to `EditorBuildSettings`.
+   - Builds `MainMenu.unity` and `Level_01.unity` through `Level_15.unity` in `Assets/_Game/Scenes/` and adds them to `EditorBuildSettings`.
 3. Open `Assets/_Game/Scenes/MainMenu.unity` (or any `Level_XX.unity`) and press **Play**.
    - **Mobile / Mouse**: Drag anywhere in the bottom-third thumb zone to steer via the floating virtual joystick.
    - **Editor Keyboard Fallback**: `WASD` or `Arrow Keys` also move the player.

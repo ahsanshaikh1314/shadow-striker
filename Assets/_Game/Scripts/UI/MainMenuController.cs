@@ -45,6 +45,7 @@ namespace ShadowStrike.UI
 
         private void Awake()
         {
+            LevelProgress.EnsureSaveVersion();
             GameManager.ApplyPerformanceSettings(GameManager.GetSavedTargetFrameRate());
 
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
@@ -84,7 +85,7 @@ namespace ShadowStrike.UI
             BuildLevelCards();
         }
 
-        private int TotalLevels => levelRegistry != null && levelRegistry.LevelCount > 0 ? levelRegistry.LevelCount : 10;
+        private int TotalLevels => levelRegistry != null && levelRegistry.LevelCount > 0 ? levelRegistry.LevelCount : LevelProgress.LevelCount;
 
         private int CurrentLevel => Mathf.Clamp(LevelProgress.GetUnlockedLevel(), 1, TotalLevels);
 

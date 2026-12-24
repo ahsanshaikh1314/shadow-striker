@@ -185,7 +185,7 @@ namespace ShadowStrike.Editor
             TMP_Text coins = Label(coinChip.transform, "CoinsLabel", "50", 40, UITheme.Gold, new Vector2(30f, 0f), new Vector2(120f, 60f));
             Image starChip = Pill("Stars", main, UITheme.HudChip, topRight, new Vector2(-32f, -32f), new Vector2(230f, 84f));
             Icon("Icon", starChip.transform, _star, UITheme.Gold, new Vector2(-64f, 0f), 54f);
-            TMP_Text starTotal = Label(starChip.transform, "StarsLabel", "0/30", 38, UITheme.Text, new Vector2(30f, 0f), new Vector2(130f, 60f));
+            TMP_Text starTotal = Label(starChip.transform, "StarsLabel", "0/45", 38, UITheme.Text, new Vector2(30f, 0f), new Vector2(130f, 60f));
 
             TMP_Text word1 = Label(main, "TitleTop", "SHADOW", 170, UITheme.Text, Vector2.zero, new Vector2(1000f, 180f));
             Pin(word1.rectTransform, top, new Vector2(0f, -250f));

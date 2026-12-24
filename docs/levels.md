@@ -1,27 +1,46 @@
 # Levels
 
-Layouts live in the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Every corridor is 11 m wide; the camera shows about 10 m at the player's depth. Each level is a floor plan of rooms with offset doorways, split lanes, corners and pillars (keep walls and boxes clear of patrol routes).
+The 15 campaign levels are floor plans in `Scripts/Editor/LevelPlans.cs`: rectangular rooms, the doors between them and what stands inside. `LevelPlan` works out the walls, so a building can be any shape; `LevelPlan.Parse` documents the notation. `ShadowStrikeLevelBuilder` turns a plan into a scene, and `LevelValidator` logs an error for overlapping rooms, bad doors, patrols through walls, unreachable things and guards that see the spawn point.
 
-Helpers: `AcrossWall` (runs left to right), `AlongWall` (runs toward the far end), `AddGate` (full-width room divider with one opening), `AddCrate`, `SpawnGuard` (patrol waypoints), `SpawnLookout` (turning on the spot), `SpawnLaser` (static beam of a given length), `SpawnSweeper`, `SpawnHidingSpot`.
+After editing a plan, run **Shadow Strike > Build Everything**.
 
 ## Design rules
 
-- Gates or walls must make lasers and boss approaches impossible to bypass.
-- Every boss needs a timed approach; walking straight at it must fail.
+- Read, then move: threats are on screen before they can hurt you. The camera shows about 7 m across and 4 m behind the player.
+- Each room asks one question and allows two answers. Prefer loops and pockets to dead ends.
+- One new idea at a time. Levels 6, 9 and 12 are deliberate breathers.
+- Consecutive levels never share a building shape.
+- Doors at least 2 m wide; rooms about 9 m across at most.
+- Walls: inside 1.5 m, south-facing outer 0.8 m, other outer 2.5 m.
 - Every level must be clearable, with every guard killed, without being seen.
-- Leave a gap of at least 1.2 m beside a static beam (the player is 0.8 m wide).
-- Make doorways at least 2 m wide so chasing guards can path through them.
-- Interior walls are 1.5 m tall, lower than the outer walls, so the camera sees over them.
 
-| Level | Title | Teaches |
-|---:|---|---|
-| 1 | First Shadow | Back-arc kill; guards turn |
-| 2 | Patrol Timing | Following patrols |
-| 3 | Laser Gate | Static beams |
-| 4 | Sweeping Beams | Timing sweeps |
-| 5 | Under Fire | Gunners and flanking |
-| 6 | Vanish | First Hunter and hiding spots |
-| 7 | Crossfire | Two Gunners, line of sight |
-| 8 | Laser Gauntlet | Room-by-room mix |
-| 9 | Inner Sanctum | Clearing every guard |
-| 10 | Shogun Keep | Finale |
+## Pieces
+
+| Piece | Behaviour |
+|---|---|
+| Key and locked door | Walking over the key lets its door open on approach. Shut doors block sight, bullets and paths |
+| Glass (`Glass` layer) | Blocks movement, bullets and kills, but not sight |
+| Floor coin | 5 coins, paid only on clearing the level and only once ever |
+| Hiding spot, static beam, sweeper | As before |
+
+| Level | Title | Shape | Teaches |
+|---:|---|---|---|
+| 1 | First Shadow | bar | Back-arc kill |
+| 2 | Patrol Timing | L | Walkers |
+| 3 | Laser Gate | T | A beam and the long way round |
+| 4 | Sweeping Beams | ring | Timing, loops |
+| 5 | Under Fire | Z | Gunners and flanking |
+| 6 | Vanish | comb | Hunter and hiding |
+| 7 | Crossfire | H | Two gun lines |
+| 8 | Locked Ward | plus | Keys |
+| 9 | Looking Glass | U | Glass |
+| 10 | Shogun's Gate | ring round the vault | Charge or flank |
+| 11 | Laser Gauntlet | serpentine | Beams with patrols |
+| 12 | Treasury | cell block | Loot against speed |
+| 13 | Glass Cage | glass core | A key you can see but not yet reach |
+| 14 | Inner Sanctum | stair | Two keys |
+| 15 | Shogun Keep | double ring | Everything |
+
+## Progress and coins
+
+`LevelProgress.LevelCount` is the level total. Clearing pays 15 coins and each other star 10; with floor coins and the 50 starting coins the game holds 665. Saves made for older level sets are cleared once (`LevelProgress.EnsureSaveVersion`).

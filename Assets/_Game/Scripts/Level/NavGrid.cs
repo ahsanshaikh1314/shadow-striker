@@ -5,8 +5,8 @@ using UnityEngine;
 namespace ShadowStrike.Level
 {
     /// <summary>
-    /// Small grid pathfinder over one corridor level, used by guards that leave their posts.
-    /// Cells touching the Obstacle layer (walls, gates, boxes) are blocked. Built on first use.
+    /// Small grid pathfinder over one level, used by guards that leave their posts.
+    /// Cells touching the Obstacle or Glass layers (walls, locked doors, boxes, windows) are blocked. Built on first use.
     /// </summary>
     public class NavGrid : MonoBehaviour
     {
@@ -15,6 +15,7 @@ namespace ShadowStrike.Level
 
         [SerializeField] private float width = 11f;
         [SerializeField] private float length = 30f;
+        [SerializeField] private Vector2 origin; // world x/z of the grid's south-west corner
 
         public static NavGrid Instance { get; private set; }
 
@@ -73,6 +74,9 @@ namespace ShadowStrike.Level
             return true;
         }
 
+        /// <summary>Re-reads the colliders, for when a door opens or shuts.</summary>
+        public void Rebuild() => _walkable = null;
+
         /// <summary>Picks a random reachable spot within the radius.</summary>
         public bool TryGetRandomPath(Vector3 from, float radius, List<Vector3> path)
         {
@@ -115,7 +119,7 @@ namespace ShadowStrike.Level
             }
         }
 
-        private static int ObstacleMask => LayerMask.GetMask(GameTagsAndLayers.LayerObstacle);
+        private static int ObstacleMask => LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
 
         private static bool IsClear(Vector3 from, Vector3 to)
         {
@@ -134,15 +138,15 @@ namespace ShadowStrike.Level
 
         private Vector3 CellCenter(int cell, float y)
         {
-            float x = -width * 0.5f + (cell % _columns + 0.5f) * CellSize;
-            float z = (cell / _columns + 0.5f) * CellSize;
+            float x = origin.x + (cell % _columns + 0.5f) * CellSize;
+            float z = origin.y + (cell / _columns + 0.5f) * CellSize;
             return new Vector3(x, y, z);
         }
 
         private int CellAt(Vector3 position)
         {
-            int column = Mathf.FloorToInt((position.x + width * 0.5f) / CellSize);
-            int row = Mathf.FloorToInt(position.z / CellSize);
+            int column = Mathf.FloorToInt((position.x - origin.x) / CellSize);
+            int row = Mathf.FloorToInt((position.z - origin.y) / CellSize);
             return column < 0 || row < 0 || column >= _columns || row >= _rows ? -1 : row * _columns + column;
         }
 

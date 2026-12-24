@@ -602,7 +602,7 @@ namespace ShadowStrike.Editor
             GameManager gm = gmObj.GetComponent<GameManager>();
             SerializedObject gmSo = new SerializedObject(gm);
             gmSo.FindProperty("currentLevelNumber").intValue = 1;
-            gmSo.FindProperty("totalLevels").intValue = 10;
+            gmSo.FindProperty("totalLevels").intValue = LevelProgress.LevelCount;
             gmSo.FindProperty("levelRegistry").objectReferenceValue = registry;
             gmSo.FindProperty("useInPlaceRestart").boolValue = true;
             gmSo.FindProperty("winOnBossKill").boolValue = false;

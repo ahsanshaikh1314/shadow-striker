@@ -166,6 +166,14 @@ namespace ShadowStrike.Guards
             return !Physics.Linecast(eyePos, targetPos, obstacleLayerMask, QueryTriggerInteraction.Ignore);
         }
 
+        /// <summary>Line of sight that glass also interrupts: a blade cannot reach through a window.</summary>
+        public bool HasClearStrike(Vector3 targetPosition)
+        {
+            Vector3 lift = Vector3.up * EyeHeight;
+            int mask = obstacleLayerMask | LayerMask.GetMask(GameTagsAndLayers.LayerGlass);
+            return !Physics.Linecast(transform.position + lift, targetPosition + lift, mask, QueryTriggerInteraction.Ignore);
+        }
+
         private void ResolvePlayer()
         {
             GameObject playerObj = GameObject.FindGameObjectWithTag(GameTagsAndLayers.TagPlayer);

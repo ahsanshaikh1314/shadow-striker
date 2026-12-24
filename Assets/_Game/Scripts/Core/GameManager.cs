@@ -33,14 +33,14 @@ namespace ShadowStrike.Core
     {
         private const string TargetFpsPrefsKey = "ShadowStrike_TargetFPS";
         private const int BaseHealCost = 50;
-        private const int ClearReward = 20;
-        private const int BonusStarReward = 15;
+        private const int ClearReward = 15;
+        private const int BonusStarReward = 10;
 
         public static GameManager Instance { get; private set; }
 
         [Header("Level Configuration")]
         [SerializeField] private int currentLevelNumber = 1;
-        [SerializeField] private int totalLevels = 10;
+        [SerializeField] private int totalLevels = LevelProgress.LevelCount;
         [SerializeField] private LevelRegistry levelRegistry;
         [SerializeField] private int targetFrameRate = 30;
         [SerializeField] private bool useInPlaceRestart = true;
@@ -55,6 +55,7 @@ namespace ShadowStrike.Core
         private bool _wasSpotted;
         private bool _wasHurt;
         private int _healsUsed;
+        private int _pickups;
         private float _runTime;
 
         public RunResult LastResult { get; private set; }
@@ -79,6 +80,7 @@ namespace ShadowStrike.Core
             }
 
             Instance = this;
+            LevelProgress.EnsureSaveVersion();
             ApplyMobilePerformanceBudget();
             CharacterVfxHelper.Prewarm(3, 6);
             CollectSceneResettables();
@@ -249,6 +251,9 @@ namespace ShadowStrike.Core
             GameEvents.RaiseLevelStarted(currentLevelNumber);
         }
 
+        /// <summary>Remembers a floor coin until the level is cleared.</summary>
+        public void CollectPickup(int index) => _pickups |= 1 << index;
+
         public bool TryHeal()
         {
             if (!CanHeal || !Wallet.TrySpend(HealCost))
@@ -317,6 +322,7 @@ namespace ShadowStrike.Core
             _wasSpotted = false;
             _wasHurt = false;
             _healsUsed = 0;
+            _pickups = 0;
             _runTime = 0f;
         }
 
@@ -338,6 +344,10 @@ namespace ShadowStrike.Core
             if ((newStars & LevelProgress.StarClear) != 0) coins += ClearReward;
             if ((newStars & LevelProgress.StarAllGuards) != 0) coins += BonusStarReward;
             if ((newStars & LevelProgress.StarGhost) != 0) coins += BonusStarReward;
+            for (int unclaimed = LevelProgress.ClaimPickups(currentLevelNumber, _pickups); unclaimed != 0; unclaimed &= unclaimed - 1)
+            {
+                coins += CoinPickup.Value;
+            }
             Wallet.Add(coins);
 
             bool isNewBest = LevelProgress.SubmitTime(currentLevelNumber, _runTime);

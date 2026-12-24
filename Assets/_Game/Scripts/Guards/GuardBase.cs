@@ -407,7 +407,7 @@ namespace ShadowStrike.Guards
             }
 
             float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
-            return dot <= BackArcDotThreshold && Sensor.HasLineOfSight(Player.transform.position);
+            return dot <= BackArcDotThreshold && Sensor.HasClearStrike(Player.transform.position);
         }
 
         private void EvaluateAutoKill()

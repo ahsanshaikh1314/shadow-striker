@@ -10,7 +10,7 @@ When a guard begins its kill wind-up, it calls `PlayKillStrike`. The player face
 
 ## Healing and coins
 
-`GameManager.TryHeal` restores 1 HP for coins while playing and below max HP. The price starts at 50 and doubles with each use in the same attempt. `Wallet` (PlayerPrefs) starts at 50 coins; coins are earned only the first time each star is earned (clear +20, every guard +15, unseen and unhurt +15), so 10 levels give 550 coins in total. Spent coins are not refunded on restart. "Reset progress" resets stars, best times and the wallet. Healing is an addition to the original design doc, which specified joystick-only input and no monetization; coins cannot be bought.
+`GameManager.TryHeal` restores 1 HP for coins while playing and below max HP. The price starts at 50 and doubles with each use in the same attempt. `Wallet` (PlayerPrefs) starts at 50 coins; coins are earned only the first time each star is earned (clear +15, every guard +10, unseen and unhurt +10); with floor coins the 15 levels hold 665 coins in total. Spent coins are not refunded on restart. "Reset progress" resets stars, best times and the wallet. Healing is an addition to the original design doc, which specified joystick-only input and no monetization; coins cannot be bought.
 
 ## Stars and feedback
 

@@ -7,6 +7,7 @@ namespace ShadowStrike.Level
     /// </summary>
     public static class LevelProgress
     {
+        public const int LevelCount = 15;
         public const int StarClear = 1;
         public const int StarAllGuards = 2;
         public const int StarGhost = 4;
@@ -15,6 +16,35 @@ namespace ShadowStrike.Level
         private const string StarsKey = "ShadowStrike_Stars_";
         private const string BestTimeKey = "ShadowStrike_BestTime_";
         private const int MaxStoredLevels = 50;
+        private const string PickupsKey = "ShadowStrike_Pickups_";
+        private const string SaveVersionKey = "ShadowStrike_SaveVersion";
+        private const int SaveVersion = 2; // 2: the fifteen room-based levels
+
+        /// <summary>Clears progress saved against an older set of levels.</summary>
+        public static void EnsureSaveVersion()
+        {
+            if (PlayerPrefs.GetInt(SaveVersionKey, 0) != SaveVersion)
+            {
+                ResetProgress();
+                PlayerPrefs.SetInt(SaveVersionKey, SaveVersion);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static int GetPickups(int levelNumber) => PlayerPrefs.GetInt(PickupsKey + levelNumber, 0);
+
+        /// <summary>Banks collected floor coins and returns only the ones banked for the first time.</summary>
+        public static int ClaimPickups(int levelNumber, int mask)
+        {
+            int previous = GetPickups(levelNumber);
+            int newlyClaimed = mask & ~previous;
+            if (newlyClaimed != 0)
+            {
+                PlayerPrefs.SetInt(PickupsKey + levelNumber, previous | mask);
+                PlayerPrefs.Save();
+            }
+            return newlyClaimed;
+        }
 
         public static int GetUnlockedLevel()
         {
@@ -79,6 +109,7 @@ namespace ShadowStrike.Level
             {
                 PlayerPrefs.DeleteKey(StarsKey + level);
                 PlayerPrefs.DeleteKey(BestTimeKey + level);
+                PlayerPrefs.DeleteKey(PickupsKey + level);
             }
             Wallet.Reset();
         }

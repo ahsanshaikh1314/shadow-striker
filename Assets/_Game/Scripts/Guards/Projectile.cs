@@ -168,6 +168,8 @@ namespace ShadowStrike.Guards
                 }
             }
 
+            obstacleLayerMask |= LayerMask.GetMask(GameTagsAndLayers.LayerGlass);
+
             int guardLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerGuard);
             _guardLayerMask = guardLayer >= 0 ? (1 << guardLayer) : 0;
 

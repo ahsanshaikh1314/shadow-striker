@@ -15,5 +15,7 @@ namespace ShadowStrike.Core
         public const string LayerPlayer = "Player";
         public const string LayerGuard = "Guard";
         public const string LayerProjectile = "Projectile";
+        /// <summary>Windows: stop movement, bullets and kills, but not sight.</summary>
+        public const string LayerGlass = "Glass";
     }
 }

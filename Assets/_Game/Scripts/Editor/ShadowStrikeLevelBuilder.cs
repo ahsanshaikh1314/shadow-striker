@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
@@ -18,7 +18,7 @@ using UnityEngine.SceneManagement;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// Builds MainMenu and hand-crafted Levels 01-10 following Section 7's difficulty curve,
+    /// Builds MainMenu and the campaign levels from the floor plans in LevelPlans,
     /// and registers all scenes in EditorBuildSettings.
     /// </summary>
     public static class ShadowStrikeLevelBuilder
@@ -42,12 +42,11 @@ namespace ShadowStrike.Editor
             public GameObject OscillatingLaserPrefab;
             public GameObject HidingSpotPrefab;
             public int ObstacleLayer;
-            public float HalfWidth;
-            public float Length;
-            public float LastGateZ;
+            public int GlassLayer;
+            public Material GlassMat;
         }
 
-        [MenuItem("Shadow Strike/3. Build MainMenu & Levels 01-10", false, 22)]
+        [MenuItem("Shadow Strike/3. Build MainMenu & Levels", false, 22)]
         public static void BuildAllScenes()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -64,10 +63,10 @@ namespace ShadowStrike.Editor
             BuildMainMenuScene(menuPath, registry);
             buildScenes.Add(new EditorBuildSettingsScene(menuPath, true));
 
-            for (int level = 1; level <= 10; level++)
+            foreach (LevelPlan plan in LevelPlans.Load())
             {
-                string levelPath = $"{ScenesRoot}/Level_{level:D2}.unity";
-                BuildLevelScene(level, levelPath, registry);
+                string levelPath = $"{ScenesRoot}/Level_{plan.Number:D2}.unity";
+                BuildLevelScene(plan, levelPath, registry);
                 buildScenes.Add(new EditorBuildSettingsScene(levelPath, true));
             }
 
@@ -81,7 +80,7 @@ namespace ShadowStrike.Editor
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[Shadow Strike] Built MainMenu + Levels 01-10 and updated EditorBuildSettings.");
+            Debug.Log("[Shadow Strike] Built MainMenu + the campaign levels and updated EditorBuildSettings.");
         }
 
         /// <summary>Adds the gameplay music and sound effects to a scene's GameManager.</summary>
@@ -134,7 +133,7 @@ namespace ShadowStrike.Editor
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
-        private static void BuildLevelScene(int levelNumber, string scenePath, LevelRegistry registry)
+        private static void BuildLevelScene(LevelPlan plan, string scenePath, LevelRegistry registry)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -154,7 +153,9 @@ namespace ShadowStrike.Editor
                 StaticLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Static.prefab"),
                 OscillatingLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Oscillating.prefab"),
                 HidingSpotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/HidingSpot.prefab"),
-                ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle)
+                ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle),
+                GlassLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerGlass),
+                GlassMat = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Glass.mat", new Color(0.55f, 0.85f, 1f, 0.28f), transparent: true)
             };
 
             // Lighting (no real-time shadows per Section 9)
@@ -170,8 +171,8 @@ namespace ShadowStrike.Editor
             GameObject gmObj = new GameObject("GameManager", typeof(GameManager), typeof(AudioManager));
             GameManager gm = gmObj.GetComponent<GameManager>();
             SerializedObject gmSo = new SerializedObject(gm);
-            gmSo.FindProperty("currentLevelNumber").intValue = levelNumber;
-            gmSo.FindProperty("totalLevels").intValue = 10;
+            gmSo.FindProperty("currentLevelNumber").intValue = plan.Number;
+            gmSo.FindProperty("totalLevels").intValue = LevelProgress.LevelCount;
             // Opening a new scene unloads unused assets, so the reference passed in may be dead by now.
             gmSo.FindProperty("levelRegistry").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<LevelRegistry>($"{ShadowStrikeAssetBuilder.DataRoot}/LevelRegistry.asset");
@@ -188,7 +189,7 @@ namespace ShadowStrike.Editor
             // Spawn Player
             GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Player.prefab");
             GameObject playerObj = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-            playerObj.transform.position = new Vector3(0f, 0f, 2f);
+            playerObj.transform.position = new Vector3(plan.SpawnX, 0f, plan.SpawnZ);
             SerializedObject playerSo = new SerializedObject(playerObj.GetComponent<PlayerController>());
             playerSo.FindProperty("joystick").objectReferenceValue = joystick;
             playerSo.ApplyModifiedPropertiesWithoutUndo();
@@ -206,368 +207,232 @@ namespace ShadowStrike.Editor
             camSo.ApplyModifiedPropertiesWithoutUndo();
             camFollow.SnapToTarget();
 
-            PopulateLevelLayout(levelNumber, ctx);
+            PopulateLevelLayout(plan, ctx);
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
-        private static void PopulateLevelLayout(int level, LevelContext ctx)
+        private static void PopulateLevelLayout(LevelPlan plan, LevelContext ctx)
         {
-            // Every level is a floor plan 11 m wide: rooms with offset doorways, split lanes, corners and
-            // pillars. AcrossWall runs left to right, AlongWall runs toward the far end. Gates are the
-            // full-width room dividers, and every boss needs a timed approach.
-            switch (level)
+            foreach (string problem in LevelValidator.Check(plan))
             {
-                case 1: // Movement and the back-arc kill: one doorway at a time
-                    BuildCorridorBounds(ctx, 11f, 22f);
-                    AcrossWall(ctx, 5.5f, -5.5f, 1f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 3f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 9f, -5.5f, -3f);
-                    AlongWall(ctx, -1f, 9f, 11.5f);
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(2f, 0f, 10.5f), 0f, 0f, 180f);
-                    AcrossWall(ctx, 9f, 4f, 5.5f);
-                    AddGate(ctx, 14f, -2.5f, 3f);
-                    AlongWall(ctx, 1.5f, 16f, 19f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 16f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.BossSentinelPrefab, ctx, new Vector3(-1.5f, 0f, 19f), 0f, 0f, 180f);
-                    break;
+                Debug.LogError($"[Shadow Strike] Level {plan.Number}: {problem}");
+            }
 
-                case 2: // Patrol timing: a screened entry and two lanes
-                    BuildCorridorBounds(ctx, 11f, 27f);
-                    AcrossWall(ctx, 5.5f, -2.5f, 2.5f);
-                    AlongWall(ctx, 2.5f, 3.5f, 5.5f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 7f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 9.5f), 90f,
-                        new Vector3(-4f, 0f, 9.5f), new Vector3(4f, 0f, 9.5f));
-                    AcrossWall(ctx, 12f, -1.5f, 1.5f);
-                    AddGate(ctx, 14f, 2.5f, 3f);
-                    AlongWall(ctx, 0f, 16.5f, 21f);
-                    AcrossWall(ctx, 18.5f, -5.5f, -4f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-2.2f, 0f, 16f), 0f,
-                        new Vector3(-2.2f, 0f, 16f), new Vector3(-2.2f, 0f, 21f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 19f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(2.8f, 0f, 20.5f), 180f, 0f, -90f);
-                    AddGate(ctx, 23f, -2.5f, 3f);
-                    AlongWall(ctx, -0.5f, 23f, 24.5f);
-                    AddCrate(ctx, new Vector3(4f, 0.9f, 24.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.BossSentinelPrefab, ctx, new Vector3(1.5f, 0f, 25.5f), 180f, 0f, -90f, 180f, 90f);
-                    break;
+            BuildGeometry(plan, ctx);
 
-                case 3: // Static lasers in the doorways
-                    BuildCorridorBounds(ctx, 11f, 29f);
-                    AcrossWall(ctx, 5f, -5.5f, -2f);
-                    AlongWall(ctx, -2f, 3.5f, 5f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 8f, 0f, 5f);
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(0.9f, 0f, 8f), 3.2f);
-                    AlongWall(ctx, 1f, 10f, 13f);
-                    AcrossWall(ctx, 13f, 1f, 3f);
-                    AddCrate(ctx, new Vector3(-3.5f, 0.9f, 11.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 15.5f, -5.5f, -2.5f);
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(3.8f, 0f, 13f), -90f, 0f, 180f);
-                    AlongWall(ctx, -0.5f, 15f, 16.5f);
-                    AddGate(ctx, 18f, 0f, 5f);
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(-0.9f, 0f, 18f), 3.2f);
-                    AlongWall(ctx, -2f, 19.5f, 22.5f);
-                    AcrossWall(ctx, 22.5f, 1.5f, 5.5f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 20.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(-3.5f, 0f, 25f), 90f,
-                        new Vector3(-3.5f, 0f, 25f), new Vector3(3.5f, 0f, 25f));
-                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 27.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 27.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    break;
-
-                case 4: // Sweeping lasers between rooms
-                    BuildCorridorBounds(ctx, 11f, 31f);
-                    AcrossWall(ctx, 5f, 2f, 5.5f);
-                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 4.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 8f, 0f, 4.5f);
-                    SpawnSweeper(ctx, new Vector3(0f, 0f, 8f), 2.6f, 0.95f, 3f, 0f);
-                    AlongWall(ctx, -2f, 11f, 17f);
-                    AcrossWall(ctx, 14f, -2f, 0.5f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-3.8f, 0f, 11f), 0f,
-                        new Vector3(-3.8f, 0f, 11f), new Vector3(-3.8f, 0f, 17f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 13f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 16.5f, 2.5f, 5.5f);
-                    AddGate(ctx, 20f, 0f, 4.5f);
-                    SpawnSweeper(ctx, new Vector3(0f, 0f, 20f), 2.6f, 0.95f, 2.6f, 1.3f);
-                    AlongWall(ctx, 0.5f, 22f, 25f);
-                    AcrossWall(ctx, 25f, -5.5f, -2.5f);
-                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 22.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(3.8f, 0f, 23f), -90f, 0f, 180f);
-                    SpawnLookout(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 27.5f), 180f, 0f, 120f, -120f);
-                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 29f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 29f), new Vector3(1.2f, 1.8f, 1.2f));
-                    break;
-
-                case 5: // First Gunner: break its sight with corners, then flank
-                    BuildCorridorBounds(ctx, 11f, 30f);
-                    AcrossWall(ctx, 6f, -3f, 2f);
-                    AlongWall(ctx, -3f, 6f, 9f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 10f, 2f, 5.5f);
-                    AlongWall(ctx, 0f, 9.5f, 11f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 12f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(0f, 0f, 13.5f), 180f, 0f, 90f, 180f, -90f);
-                    AcrossWall(ctx, 15f, -5.5f, -3.5f);
-                    AddGate(ctx, 17f, -2f, 3f);
-                    AlongWall(ctx, 1.5f, 17f, 21f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 23f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 20.5f), 90f,
-                        new Vector3(-4f, 0f, 20.5f), new Vector3(-0.5f, 0f, 20.5f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 19.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 23.5f, 0f, 3f);
-                    AddCrate(ctx, new Vector3(4.2f, 0.9f, 25f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 26.5f), 180f, 0f, 90f, 180f, -90f);
-                    break;
-
-                case 6: // First Hunter: alcoves to vanish into
-                    BuildCorridorBounds(ctx, 11f, 31f);
-                    AcrossWall(ctx, 5.5f, -5.5f, -3f);
-                    AlongWall(ctx, -3f, 5.5f, 7.5f);
-                    SpawnHidingSpot(ctx, new Vector3(-4.4f, 0f, 6.8f));
-                    AcrossWall(ctx, 7.5f, 0f, 3f);
-                    AlongWall(ctx, 0f, 7.5f, 9.5f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4.4f, 0f, 9.5f), 0f,
-                        new Vector3(-4.4f, 0f, 9.5f), new Vector3(-4.4f, 0f, 14.5f));
-                    AlongWall(ctx, -2.8f, 10.5f, 14.5f);
-                    AcrossWall(ctx, 11.5f, 3f, 5.5f);
-                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(2.5f, 0f, 13.5f), 180f, 0f, -90f);
-                    AddCrate(ctx, new Vector3(-0.5f, 0.9f, 14.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 17f, 1.5f, 3f);
-                    AlongWall(ctx, -1.5f, 19f, 23f);
-                    AcrossWall(ctx, 23f, -1.5f, 1f);
-                    AlongWall(ctx, 3f, 18.5f, 21f);
-                    SpawnHidingSpot(ctx, new Vector3(4.4f, 0f, 19.5f));
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3.5f, 0f, 21f), 90f, 0f, 90f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 23.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 25f, -2.5f, 3f);
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(-3.5f, 0f, 28.5f), 90f,
-                        new Vector3(-3.5f, 0f, 28.5f), new Vector3(3.5f, 0f, 28.5f));
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 26.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(0f, 0.9f, 26.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(4f, 0.9f, 26.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    break;
-
-                case 7: // Crossfire: a split hall with a Gunner on each side
-                    BuildCorridorBounds(ctx, 11f, 33f);
-                    AcrossWall(ctx, 6f, -2.5f, 2.5f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AlongWall(ctx, -3.8f, 8f, 11f);
-                    SpawnHidingSpot(ctx, new Vector3(-4.7f, 0f, 9.5f));
-                    AcrossWall(ctx, 10.5f, 2.5f, 5.5f);
-                    AlongWall(ctx, 0f, 9f, 16f);
-                    AcrossWall(ctx, 9f, -1.5f, 1.5f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3.5f, 0f, 14f), 180f, 0f, -90f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(3.5f, 0f, 14f), 90f, 0f, 90f);
-                    AddCrate(ctx, new Vector3(3f, 0.9f, 12f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 19f, 0f, 3f);
-                    AlongWall(ctx, -2.5f, 20.5f, 23f);
-                    AcrossWall(ctx, 23f, -5.5f, -2.5f);
-                    AlongWall(ctx, 2f, 20.5f, 22f);
-                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(3.8f, 0f, 23.5f), -90f, 0f, -90f);
-                    AddCrate(ctx, new Vector3(-1f, 0.9f, 24.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 26f, 2.5f, 3f);
-                    AlongWall(ctx, -1.5f, 28f, 30f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 29f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(4f, 0.9f, 31f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 30f), 180f, 0f, -90f, 180f, 90f);
-                    break;
-
-                case 8: // Laser gauntlet: a zigzag of rooms
-                    BuildCorridorBounds(ctx, 11f, 36f);
-                    AddCrate(ctx, new Vector3(-3.8f, 0.9f, 4.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 5f, 2f, 5.5f);
-                    AddGate(ctx, 7.5f, 0f, 4.5f);
-                    SpawnSweeper(ctx, new Vector3(0f, 0f, 7.5f), 2.6f, 0.95f, 2.6f, 0f);
-                    SpawnHidingSpot(ctx, new Vector3(-4.6f, 0f, 11f));
-                    AlongWall(ctx, -2.8f, 9.5f, 12f);
-                    AcrossWall(ctx, 11f, 0f, 3f);
-                    AlongWall(ctx, 3f, 11f, 13f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 14.5f), 90f,
-                        new Vector3(-4f, 0f, 14.5f), new Vector3(4f, 0f, 14.5f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 10f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 17f, -1.5f, 4.5f);
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(-0.7f, 0f, 17f), 2.9f);
-                    AlongWall(ctx, 1f, 18.5f, 24f);
-                    AcrossWall(ctx, 21f, -5.5f, -3f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 19.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(3.5f, 0f, 22.5f), 180f, 0f, 90f, 180f, -90f);
-                    AcrossWall(ctx, 24.5f, -2f, 1f);
-                    AddGate(ctx, 27f, 1f, 4.5f);
-                    SpawnSweeper(ctx, new Vector3(1f, 0f, 27f), 2.6f, 0.95f, 2.4f, 0.6f);
-                    AlongWall(ctx, -2.5f, 28.5f, 31f);
-                    SpawnLookout(ctx.SentinelPrefab, ctx, new Vector3(-4.2f, 0f, 30f), 90f, 0f, 90f);
-                    AddCrate(ctx, new Vector3(2.5f, 0.9f, 30f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AcrossWall(ctx, 32f, 2.5f, 5.5f);
-                    SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 32.5f), 180f, 0f, 90f, -90f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 33.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    break;
-
-                case 9: // Inner sanctum: courtyard with side chambers
-                    BuildCorridorBounds(ctx, 11f, 38f);
-                    AcrossWall(ctx, 6f, -5.5f, -1.5f);
-                    AlongWall(ctx, -1.5f, 6f, 8f);
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 6f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 10.5f), 90f,
-                        new Vector3(-4f, 0f, 10.5f), new Vector3(4f, 0f, 10.5f));
-                    AcrossWall(ctx, 12.5f, -1f, 1.5f);
-                    AddGate(ctx, 15f, 2.2f, 3f);
-                    AlongWall(ctx, -2.5f, 17f, 23f);
-                    AcrossWall(ctx, 20f, -5.5f, -4f);
-                    AddCrate(ctx, new Vector3(0.5f, 0.9f, 17.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(0.5f, 0.9f, 22.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AlongWall(ctx, 2.5f, 18.5f, 21.5f);
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-4f, 0f, 21.5f), 90f, 0f, 90f, 180f, 90f);
-                    SpawnHidingSpot(ctx, new Vector3(4.6f, 0f, 21f));
-                    AddGate(ctx, 25f, -1.5f, 4.5f);
-                    SpawnSweeper(ctx, new Vector3(-1.5f, 0f, 25f), 2.6f, 0.95f, 2.6f, 0f);
-                    AlongWall(ctx, 1.5f, 26.5f, 29f);
-                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(4f, 0f, 29f), -90f, 0f, -90f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 30.5f), 90f,
-                        new Vector3(-4f, 0f, 30.5f), new Vector3(0f, 0f, 30.5f));
-                    AcrossWall(ctx, 28f, -5.5f, -3.5f);
-                    AddGate(ctx, 32f, 0f, 3f);
-                    AlongWall(ctx, -2.5f, 33.5f, 35.5f);
-                    AlongWall(ctx, 2.5f, 33.5f, 35.5f);
-                    AddCrate(ctx, new Vector3(-4.2f, 0.9f, 33.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 35.5f), 180f, 0f, 90f, 180f, -90f);
-                    break;
-
-                case 10: // Finale: every trick, then a pillared throne room
-                    BuildCorridorBounds(ctx, 11f, 42f);
-                    SpawnHidingSpot(ctx, new Vector3(-4.6f, 0f, 6.8f));
-                    AcrossWall(ctx, 5.5f, -3.5f, -0.5f);
-                    AlongWall(ctx, -3.5f, 5.5f, 8f);
-                    AcrossWall(ctx, 7.5f, 1f, 4f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(4f, 0f, 10.5f), -90f,
-                        new Vector3(4f, 0f, 10.5f), new Vector3(-4f, 0f, 10.5f));
-                    AddCrate(ctx, new Vector3(3.8f, 0.9f, 5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 14f, 0f, 4.5f);
-                    SpawnSweeper(ctx, new Vector3(0f, 0f, 14f), 2.6f, 0.95f, 2.4f, 0f);
-                    AlongWall(ctx, 0f, 17f, 23.5f);
-                    AcrossWall(ctx, 19f, -5.5f, -3.5f);
-                    AcrossWall(ctx, 19f, 3.5f, 5.5f);
-                    AddCrate(ctx, new Vector3(-2f, 0.9f, 17f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(2f, 0.9f, 17f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.GunnerPrefab, ctx, new Vector3(-3.5f, 0f, 22f), 180f, 0f, -90f);
-                    SpawnLookout(ctx.HunterPrefab, ctx, new Vector3(3.5f, 0f, 22f), 90f, 0f, 90f);
-                    AddGate(ctx, 26f, -2f, 3f);
-                    AlongWall(ctx, 2f, 27.5f, 31f);
-                    SpawnHidingSpot(ctx, new Vector3(4.6f, 0f, 29f));
-                    AcrossWall(ctx, 28f, -1.5f, 0.5f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-4f, 0f, 30.5f), 90f,
-                        new Vector3(-4f, 0f, 30.5f), new Vector3(0f, 0f, 30.5f));
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 27.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddGate(ctx, 33.5f, 0f, 5f);
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(0.9f, 0f, 33.5f), 3.2f);
-                    AlongWall(ctx, -2f, 36f, 37.5f);
-                    AlongWall(ctx, 2f, 36f, 37.5f);
-                    AddCrate(ctx, new Vector3(-4f, 0.9f, 39.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    AddCrate(ctx, new Vector3(4f, 0.9f, 39.5f), new Vector3(1.2f, 1.8f, 1.2f));
-                    SpawnLookout(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 39f), 180f, 0f, 90f, -90f);
-                    break;
+            foreach (LevelPlan.Box box in plan.Boxes)
+            {
+                AddCrate(ctx, new Vector3(box.X, 0.9f, box.Z), new Vector3(box.SizeX, 1.8f, box.SizeZ));
+            }
+            foreach (LevelPlan.Guard guard in plan.Guards)
+            {
+                SpawnPlannedGuard(guard, plan, ctx);
+            }
+            foreach (LevelPlan.Laser laser in plan.Lasers)
+            {
+                Vector3 at = new Vector3(laser.X, 0f, laser.Z);
+                if (laser.Sweeps) SpawnSweeper(ctx, at, laser.Length, 0.95f, laser.Period, laser.Phase);
+                else SpawnLaser(ctx.StaticLaserPrefab, ctx, at, laser.Length);
+            }
+            foreach (LevelPlan.Item spot in plan.HidingSpots)
+            {
+                SpawnHidingSpot(ctx, new Vector3(spot.X, 0f, spot.Z));
+            }
+            foreach (LevelPlan.Item key in plan.Keys)
+            {
+                SpawnKey(ctx, key);
+            }
+            for (int i = 0; i < plan.Coins.Count; i++)
+            {
+                SpawnCoin(ctx, plan.Coins[i], i);
             }
         }
 
-        private static void BuildCorridorBounds(LevelContext ctx, float width, float length)
+        private static void BuildGeometry(LevelPlan plan, LevelContext ctx)
         {
-            float halfW = width * 0.5f;
-            ctx.HalfWidth = halfW;
-            ctx.Length = length;
-
+            plan.Bounds(out float minX, out float maxX, out float minZ, out float maxZ);
             GameObject nav = new GameObject("NavGrid", typeof(NavGrid));
             nav.transform.SetParent(ctx.EnvironmentRoot, false);
             SerializedObject navSo = new SerializedObject(nav.GetComponent<NavGrid>());
-            navSo.FindProperty("width").floatValue = width;
-            navSo.FindProperty("length").floatValue = length;
+            navSo.FindProperty("width").floatValue = maxX - minX;
+            navSo.FindProperty("length").floatValue = maxZ - minZ;
+            navSo.FindProperty("origin").vector2Value = new Vector2(minX, minZ);
             navSo.ApplyModifiedPropertiesWithoutUndo();
-            float centerZ = length * 0.5f;
 
-            // Floor
-            GameObject floor = new GameObject("Floor", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            floor.transform.SetParent(ctx.EnvironmentRoot, false);
-            floor.transform.position = new Vector3(0f, -0.25f, centerZ);
-            floor.transform.localScale = new Vector3(width + 1f, 0.5f, length + 1f);
-            floor.GetComponent<MeshFilter>().sharedMesh = ctx.FloorMesh;
-            MeshRenderer mr = floor.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = ctx.SharedMat;
+            foreach (LevelPlan.Room room in plan.Rooms)
+            {
+                AddBlock(ctx, "Floor", ctx.FloorMesh, ctx.SharedMat, 0,
+                    new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f),
+                    new Vector3(room.X1 - room.X0, 0.5f, room.Z1 - room.Z0));
+            }
+
+            foreach (LevelPlan.Wall wall in plan.Walls)
+            {
+                Vector3 position = new Vector3((wall.X0 + wall.X1) * 0.5f, wall.Height * 0.5f, (wall.Z0 + wall.Z1) * 0.5f);
+                Vector3 size = new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0);
+                if (wall.Glass)
+                {
+                    AddBlock(ctx, "Window", ctx.WallMesh, ctx.GlassMat, ctx.GlassLayer, position, size);
+                }
+                else
+                {
+                    AddWall(ctx, "Wall", position, size);
+                }
+            }
+
+            foreach (LevelPlan.LockedDoorway doorway in plan.LockedDoors)
+            {
+                GameObject door = AddBlock(ctx, "LockedDoor", ctx.WallMesh, KeyMaterial(doorway.Colour), ctx.ObstacleLayer,
+                    new Vector3((doorway.X0 + doorway.X1) * 0.5f, LevelPlan.InteriorHeight * 0.5f, (doorway.Z0 + doorway.Z1) * 0.5f),
+                    new Vector3(doorway.X1 - doorway.X0, LevelPlan.InteriorHeight, doorway.Z1 - doorway.Z0));
+                // It opens at runtime, so it must not be baked into a static batch.
+                GameObjectUtility.SetStaticEditorFlags(door, 0);
+                SetString(door.AddComponent<LockedDoor>(), "colour", doorway.Colour);
+            }
+        }
+
+        private static GameObject AddBlock(LevelContext ctx, string name, Mesh mesh, Material material, int layer, Vector3 position, Vector3 scale)
+        {
+            GameObject block = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
+            block.transform.SetParent(ctx.EnvironmentRoot, false);
+            block.transform.position = position;
+            block.transform.localScale = scale;
+            block.layer = layer;
+            block.GetComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = block.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
             mr.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(floor, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            GameObjectUtility.SetStaticEditorFlags(block, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            return block;
+        }
 
-            // Perimeter walls (Obstacle layer)
-            AddWall(ctx, "Wall_Left", new Vector3(-halfW - 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length + 2f));
-            AddWall(ctx, "Wall_Right", new Vector3(halfW + 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length + 2f));
-            // Kept low so the angled camera can still see a player standing against it.
-            AddWall(ctx, "Wall_Back", new Vector3(0f, 0.4f, -0.5f), new Vector3(width + 2f, 0.8f, 1f));
-            AddWall(ctx, "Wall_Front", new Vector3(0f, 1.25f, length + 0.5f), new Vector3(width + 2f, 2.5f, 1f));
+        private static Material KeyMaterial(string colour)
+        {
+            Color tint = colour == "blue" ? new Color(0.2f, 0.5f, 1f, 1f) : new Color(0.9f, 0.18f, 0.22f, 1f);
+            return ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Key_{colour}.mat", tint, transparent: false);
+        }
+
+        // A small spinning shape made of primitives, under a pickup component that stays active.
+        private static GameObject SpawnPickup(LevelContext ctx, string name, LevelPlan.Item item, out GameObject visual)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(ctx.GameplayRoot, false);
+            root.transform.position = new Vector3(item.X, 0f, item.Z);
+            visual = new GameObject("Visual");
+            visual.transform.SetParent(root.transform, false);
+            visual.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+            return root;
+        }
+
+        private static void AddPart(GameObject parent, PrimitiveType type, Material material, Vector3 position, Vector3 euler, Vector3 scale)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(parent.transform, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = Quaternion.Euler(euler);
+            part.transform.localScale = scale;
+            MeshRenderer mr = part.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private static void SpawnKey(LevelContext ctx, LevelPlan.Item item)
+        {
+            GameObject root = SpawnPickup(ctx, $"Key_{item.Colour}", item, out GameObject visual);
+            Material material = KeyMaterial(item.Colour);
+            AddPart(visual, PrimitiveType.Cylinder, material, new Vector3(-0.25f, 0f, 0f), Vector3.zero, new Vector3(0.4f, 0.06f, 0.4f));
+            AddPart(visual, PrimitiveType.Cube, material, new Vector3(0.15f, 0f, 0f), Vector3.zero, new Vector3(0.55f, 0.12f, 0.12f));
+            AddPart(visual, PrimitiveType.Cube, material, new Vector3(0.36f, 0f, -0.14f), Vector3.zero, new Vector3(0.12f, 0.12f, 0.18f));
+            KeyPickup pickup = root.AddComponent<KeyPickup>();
+            SetString(pickup, "colour", item.Colour);
+            SetObject(pickup, "visual", visual);
+        }
+
+        private static void SpawnCoin(LevelContext ctx, LevelPlan.Item item, int index)
+        {
+            GameObject root = SpawnPickup(ctx, $"Coin_{index + 1}", item, out GameObject visual);
+            Material material = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Coin.mat", new Color(1f, 0.8f, 0.2f, 1f), transparent: false);
+            AddPart(visual, PrimitiveType.Cylinder, material, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.45f, 0.04f, 0.45f));
+            CoinPickup pickup = root.AddComponent<CoinPickup>();
+            SerializedObject so = new SerializedObject(pickup);
+            so.FindProperty("index").intValue = index;
+            so.FindProperty("visual").objectReferenceValue = visual;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetString(Object target, string property, string value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            so.FindProperty(property).stringValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetObject(Object target, string property, Object value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            so.FindProperty(property).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SpawnPlannedGuard(LevelPlan.Guard guard, LevelPlan plan, LevelContext ctx)
+        {
+            GameObject prefab = guard.Kind == LevelPlan.GuardKind.Gunner ? ctx.GunnerPrefab
+                : guard.Kind == LevelPlan.GuardKind.Hunter ? ctx.HunterPrefab
+                : guard.Kind == LevelPlan.GuardKind.SentinelBoss ? ctx.BossSentinelPrefab
+                : guard.Kind == LevelPlan.GuardKind.GunnerBoss ? ctx.BossPrefab
+                : ctx.SentinelPrefab;
+            Vector3 position = new Vector3(guard.X, 0f, guard.Z);
+
+            GameObject guardObj;
+            if (guard.Waypoints.Count > 0)
+            {
+                var points = new Vector3[guard.Waypoints.Count];
+                for (int i = 0; i < points.Length; i++)
+                {
+                    points[i] = new Vector3(guard.Waypoints[i][0], 0f, guard.Waypoints[i][1]);
+                }
+                guardObj = SpawnGuard(prefab, ctx, position, guard.Yaw, points);
+            }
+            else
+            {
+                guardObj = SpawnLookout(prefab, ctx, position, guard.Yaw, guard.Headings.ToArray());
+            }
+
+            ConfineBossToRoom(guardObj, plan.Vault);
+        }
+
+        // A chasing boss never leaves the vault.
+        private static void ConfineBossToRoom(GameObject guardObj, LevelPlan.Room vault)
+        {
+            HunterGuard boss = guardObj.GetComponent<HunterGuard>();
+            if (boss == null || !boss.IsBoss)
+            {
+                return;
+            }
+
+            SerializedObject so = new SerializedObject(boss);
+            so.FindProperty("confineToRoom").boolValue = true;
+            so.FindProperty("roomMinX").floatValue = vault.X0 + 0.7f;
+            so.FindProperty("roomMaxX").floatValue = vault.X1 - 0.7f;
+            so.FindProperty("roomMinZ").floatValue = vault.Z0 + 0.7f;
+            so.FindProperty("roomMaxZ").floatValue = vault.Z1 - 0.7f;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void AddWall(LevelContext ctx, string name, Vector3 pos, Vector3 scale)
         {
-            GameObject wall = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            wall.transform.SetParent(ctx.EnvironmentRoot, false);
-            wall.transform.position = pos;
-            wall.transform.localScale = scale;
-            wall.layer = ctx.ObstacleLayer;
-            wall.GetComponent<MeshFilter>().sharedMesh = ctx.WallMesh;
-            MeshRenderer mr = wall.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = ctx.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(wall, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            AddBlock(ctx, name, ctx.WallMesh, ctx.SharedMat, ctx.ObstacleLayer, pos, scale);
         }
 
         private static void AddCrate(LevelContext ctx, Vector3 pos, Vector3 scale)
         {
-            GameObject crate = new GameObject("CoverObstacle", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            crate.transform.SetParent(ctx.EnvironmentRoot, false);
-            crate.transform.position = pos;
-            crate.transform.localScale = scale;
-            crate.layer = ctx.ObstacleLayer;
-            crate.GetComponent<MeshFilter>().sharedMesh = ctx.CrateMesh;
-            MeshRenderer mr = crate.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = ctx.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(crate, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
-        }
-
-        private const float WallThickness = 0.5f;
-        // Lower than the outer walls so the angled camera can see over them.
-        private const float InteriorWallHeight = 1.5f;
-
-        private static void AcrossWall(LevelContext ctx, float z, float fromX, float toX)
-        {
-            AddWall(ctx, "Wall_Across", new Vector3((fromX + toX) * 0.5f, InteriorWallHeight * 0.5f, z),
-                new Vector3(toX - fromX + WallThickness, InteriorWallHeight, WallThickness));
-        }
-
-        private static void AlongWall(LevelContext ctx, float x, float fromZ, float toZ)
-        {
-            AddWall(ctx, "Wall_Along", new Vector3(x, InteriorWallHeight * 0.5f, (fromZ + toZ) * 0.5f),
-                new Vector3(WallThickness, InteriorWallHeight, toZ - fromZ + WallThickness));
-        }
-
-        // A low wall across the corridor with one opening. Low enough to see over, tall enough to block sight.
-        private static void AddGate(LevelContext ctx, float z, float gapCenterX, float gapWidth)
-        {
-            ctx.LastGateZ = Mathf.Max(ctx.LastGateZ, z);
-            float leftEdge = gapCenterX - gapWidth * 0.5f;
-            float rightEdge = gapCenterX + gapWidth * 0.5f;
-            AddGateSegment(ctx, -ctx.HalfWidth, leftEdge, z);
-            AddGateSegment(ctx, rightEdge, ctx.HalfWidth, z);
-        }
-
-        private static void AddGateSegment(LevelContext ctx, float fromX, float toX, float z)
-        {
-            float width = toX - fromX;
-            if (width > 0.01f)
-            {
-                AddWall(ctx, "Wall_Gate", new Vector3((fromX + toX) * 0.5f, 0.8f, z), new Vector3(width, 1.6f, 0.8f));
-            }
+            AddBlock(ctx, "CoverObstacle", ctx.CrateMesh, ctx.SharedMat, ctx.ObstacleLayer, pos, scale);
         }
 
         /// <summary>A stationary guard that cycles through yaw offsets from its spawn heading.</summary>
-        private static void SpawnLookout(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees, params float[] headings)
+        private static GameObject SpawnLookout(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees, params float[] headings)
         {
             GameObject guardObj = SpawnGuard(prefab, ctx, position, yawDegrees);
             SerializedObject so = new SerializedObject(guardObj.GetComponent<GuardBase>());
@@ -578,6 +443,7 @@ namespace ShadowStrike.Editor
                 prop.GetArrayElementAtIndex(i).floatValue = headings[i];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+            return guardObj;
         }
 
         private static GameObject SpawnGuard(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees, params Vector3[] waypointPositions)
@@ -603,24 +469,7 @@ namespace ShadowStrike.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            ConfineBossToRoom(guardObj, ctx);
             return guardObj;
-        }
-
-        // The boss room is everything behind the last gate. Gates are listed before the boss in each level.
-        private static void ConfineBossToRoom(GameObject guardObj, LevelContext ctx)
-        {
-            HunterGuard boss = guardObj.GetComponent<HunterGuard>();
-            if (boss == null || !boss.IsBoss)
-            {
-                return;
-            }
-
-            SerializedObject so = new SerializedObject(boss);
-            so.FindProperty("confineToRoom").boolValue = true;
-            so.FindProperty("roomMinZ").floatValue = ctx.LastGateZ + 1f;
-            so.FindProperty("roomMaxZ").floatValue = ctx.Length - 0.6f;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // The beam runs across the corridor; the prefab is 3.6 m long along its local Z.

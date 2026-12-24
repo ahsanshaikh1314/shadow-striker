@@ -179,7 +179,7 @@ namespace ShadowStrike.Editor
             return mat;
         }
 
-        private static Material CreateUnlitMaterial(string fileName, Color color, bool transparent)
+        internal static Material CreateUnlitMaterial(string fileName, Color color, bool transparent)
         {
             string matPath = $"{MaterialsRoot}/{fileName}";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -352,19 +352,17 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(registry, path);
             }
 
-            var entries = new List<LevelEntry>
+            var entries = new List<LevelEntry>();
+            foreach (LevelPlan plan in LevelPlans.Load())
             {
-                new LevelEntry { levelNumber = 1, sceneName = "Level_01", displayTitle = "First Shadow", hintText = "Strike from behind. Wait for the guard to turn away." },
-                new LevelEntry { levelNumber = 2, sceneName = "Level_02", displayTitle = "Patrol Timing", hintText = "Follow a patrol, then strike its back." },
-                new LevelEntry { levelNumber = 3, sceneName = "Level_03", displayTitle = "Laser Gate", hintText = "Slip through the gap beside each beam." },
-                new LevelEntry { levelNumber = 4, sceneName = "Level_04", displayTitle = "Sweeping Beams", hintText = "Wait for the beam to swing clear." },
-                new LevelEntry { levelNumber = 5, sceneName = "Level_05", displayTitle = "Under Fire", hintText = "Gunners turn slowly. Circle behind them." },
-                new LevelEntry { levelNumber = 6, sceneName = "Level_06", displayTitle = "Vanish", hintText = "Orange Hunters give chase. Outrun their sight." },
-                new LevelEntry { levelNumber = 7, sceneName = "Level_07", displayTitle = "Crossfire", hintText = "Break line of sight to stop the shooting." },
-                new LevelEntry { levelNumber = 8, sceneName = "Level_08", displayTitle = "Laser Gauntlet", hintText = "One room at a time. Watch, then move." },
-                new LevelEntry { levelNumber = 9, sceneName = "Level_09", displayTitle = "Inner Sanctum", hintText = "Clear every guard for an extra star." },
-                new LevelEntry { levelNumber = 10, sceneName = "Level_10", displayTitle = "Shogun Keep", hintText = "Finish the final contract." }
-            };
+                entries.Add(new LevelEntry
+                {
+                    levelNumber = plan.Number,
+                    sceneName = $"Level_{plan.Number:D2}",
+                    displayTitle = plan.Title,
+                    hintText = plan.Hint
+                });
+            }
 
             registry.SetLevels(entries);
             EditorUtility.SetDirty(registry);
