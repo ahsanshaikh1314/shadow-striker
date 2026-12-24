@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Core;
 using UnityEngine;
 
@@ -17,7 +17,22 @@ namespace ShadowStrike.Level
         [SerializeField] private float length = 30f;
         [SerializeField] private Vector2 origin; // world x/z of the grid's south-west corner
 
-        public static NavGrid Instance { get; private set; }
+        private static readonly List<NavGrid> Grids = new List<NavGrid>();
+
+        /// <summary>The grid covering a position: the level's one grid, or an endless chunk's.</summary>
+        public static NavGrid At(Vector3 position)
+        {
+            foreach (NavGrid grid in Grids)
+            {
+                Vector3 local = position - grid.transform.position;
+                if (local.x >= grid.origin.x && local.x <= grid.origin.x + grid.width
+                    && local.z >= grid.origin.y && local.z <= grid.origin.y + grid.length)
+                {
+                    return grid;
+                }
+            }
+            return null;
+        }
 
         private int _columns;
         private int _rows;
@@ -28,18 +43,9 @@ namespace ShadowStrike.Level
         private readonly List<KeyValuePair<float, int>> _open = new List<KeyValuePair<float, int>>();
         private readonly List<Vector3> _raw = new List<Vector3>();
 
-        private void Awake()
-        {
-            Instance = this;
-        }
+        private void OnEnable() => Grids.Add(this);
 
-        private void OnDestroy()
-        {
-            if (Instance == this)
-            {
-                Instance = null;
-            }
-        }
+        private void OnDisable() => Grids.Remove(this);
 
         /// <summary>Fills the path with points from the start (excluded) to the goal. False if unreachable.</summary>
         public bool TryFindPath(Vector3 from, Vector3 to, List<Vector3> path)
@@ -110,6 +116,7 @@ namespace ShadowStrike.Level
             _parent = new int[count];
             _closed = new bool[count];
 
+            Physics.SyncTransforms(); // a chunk may have only just been moved into place
             int mask = ObstacleMask;
             for (int i = 0; i < count; i++)
             {
@@ -138,15 +145,15 @@ namespace ShadowStrike.Level
 
         private Vector3 CellCenter(int cell, float y)
         {
-            float x = origin.x + (cell % _columns + 0.5f) * CellSize;
-            float z = origin.y + (cell / _columns + 0.5f) * CellSize;
+            float x = transform.position.x + origin.x + (cell % _columns + 0.5f) * CellSize;
+            float z = transform.position.z + origin.y + (cell / _columns + 0.5f) * CellSize;
             return new Vector3(x, y, z);
         }
 
         private int CellAt(Vector3 position)
         {
-            int column = Mathf.FloorToInt((position.x - origin.x) / CellSize);
-            int row = Mathf.FloorToInt((position.z - origin.y) / CellSize);
+            int column = Mathf.FloorToInt((position.x - transform.position.x - origin.x) / CellSize);
+            int row = Mathf.FloorToInt((position.z - transform.position.z - origin.y) / CellSize);
             return column < 0 || row < 0 || column >= _columns || row >= _rows ? -1 : row * _columns + column;
         }
 

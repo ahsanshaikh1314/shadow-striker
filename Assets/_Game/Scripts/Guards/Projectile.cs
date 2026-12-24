@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
@@ -21,12 +21,14 @@ namespace ShadowStrike.Guards
         [SerializeField] private WeaponSettings defaultWeaponSettings;
         [SerializeField] private LayerMask obstacleLayerMask;
         [SerializeField] private float fallbackSpeed = 3.5f;
-        [SerializeField] private int fallbackDamage = 1;
+        [SerializeField] private int fallbackDamage = 25;
         [SerializeField] private float fallbackMaxLifetime = 4f;
 
         private Vector3 _moveDirection = Vector3.forward;
         private float _speed;
         private int _damage;
+        private float _poisonPerSecond;
+        private float _poisonSeconds;
         private float _lifetimeRemaining;
         private bool _initialized;
         private EntityId _poolKey;
@@ -246,6 +248,7 @@ namespace ShadowStrike.Guards
                     }
 
                     player.TakeDamage(_damage);
+                    player.ApplyPoison(_poisonPerSecond, _poisonSeconds);
                     Despawn();
                 }
             }
@@ -293,6 +296,8 @@ namespace ShadowStrike.Guards
         {
             _speed = settings != null ? settings.projectileSpeed : fallbackSpeed;
             _damage = settings != null ? settings.damage : fallbackDamage;
+            _poisonPerSecond = settings != null ? settings.poisonPerSecond : 0f;
+            _poisonSeconds = settings != null ? settings.poisonSeconds : 0f;
             _lifetimeRemaining = settings != null ? settings.maxLifetime : fallbackMaxLifetime;
         }
     }

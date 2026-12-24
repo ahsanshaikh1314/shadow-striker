@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
@@ -333,16 +333,12 @@ namespace ShadowStrike.Endless
 
             // Preserve mode toggles & tier multipliers managed by EndlessRunManager
             bool isEndless = mods.IsEndlessMode;
-            bool nonLethalAlert = mods.NonLethalSentinelAlert;
-            bool laserDamage = mods.LaserDamageInsteadOfInstantFail;
             float patrolMult = mods.GuardPatrolSpeedMultiplier;
             float fireMult = mods.GuardFireIntervalMultiplier;
 
             mods.ResetToNeutral();
 
             mods.IsEndlessMode = isEndless;
-            mods.NonLethalSentinelAlert = nonLethalAlert;
-            mods.LaserDamageInsteadOfInstantFail = laserDamage;
             mods.GuardPatrolSpeedMultiplier = patrolMult;
             mods.GuardFireIntervalMultiplier = fireMult;
 

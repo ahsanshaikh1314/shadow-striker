@@ -41,6 +41,12 @@ namespace ShadowStrike.Editor
             public GameObject StaticLaserPrefab;
             public GameObject OscillatingLaserPrefab;
             public GameObject HidingSpotPrefab;
+            public GameObject SniperPrefab;
+            public GameObject LookoutPrefab;
+            public GameObject NinjaPrefab;
+            public GameObject BomberPrefab;
+            public GameObject SpitterPrefab;
+            public GameObject TurretPrefab;
             public int ObstacleLayer;
             public int GlassLayer;
             public Material GlassMat;
@@ -133,6 +139,9 @@ namespace ShadowStrike.Editor
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
+        private static GameObject Prefab(string name) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/{name}.prefab");
+
         private static void BuildLevelScene(LevelPlan plan, string scenePath, LevelRegistry registry)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -154,6 +163,12 @@ namespace ShadowStrike.Editor
                 OscillatingLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Oscillating.prefab"),
                 HidingSpotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/HidingSpot.prefab"),
                 ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle),
+                SniperPrefab = Prefab("Guard_Sniper"),
+                LookoutPrefab = Prefab("Guard_Lookout"),
+                NinjaPrefab = Prefab("Guard_Ninja"),
+                BomberPrefab = Prefab("Guard_Bomber"),
+                SpitterPrefab = Prefab("Guard_Spitter"),
+                TurretPrefab = Prefab("Turret"),
                 GlassLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerGlass),
                 GlassMat = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Glass.mat", new Color(0.55f, 0.85f, 1f, 0.28f), transparent: true)
             };
@@ -232,9 +247,12 @@ namespace ShadowStrike.Editor
             foreach (LevelPlan.Laser laser in plan.Lasers)
             {
                 Vector3 at = new Vector3(laser.X, 0f, laser.Z);
-                if (laser.Sweeps) SpawnSweeper(ctx, at, laser.Length, 0.95f, laser.Period, laser.Phase);
-                else SpawnLaser(ctx.StaticLaserPrefab, ctx, at, laser.Length);
+                GameObject beam = laser.Sweeps
+                    ? SpawnSweeper(ctx, at, laser.Length, 0.95f, laser.Period, laser.Phase)
+                    : SpawnLaser(ctx.StaticLaserPrefab, ctx, at, laser.Length);
+                if (plan.Number >= 9) beam.GetComponent<LaserHazard>().SetAlarm(true);
             }
+            SpawnTurrets(plan, ctx);
             foreach (LevelPlan.Item spot in plan.HidingSpots)
             {
                 SpawnHidingSpot(ctx, new Vector3(spot.X, 0f, spot.Z));
@@ -246,6 +264,27 @@ namespace ShadowStrike.Editor
             for (int i = 0; i < plan.Coins.Count; i++)
             {
                 SpawnCoin(ctx, plan.Coins[i], i);
+            }
+        }
+
+        private static void SpawnTurrets(LevelPlan plan, LevelContext ctx)
+        {
+            var byId = new Dictionary<string, List<TurretHazard>>();
+            foreach (LevelPlan.Turret turret in plan.Turrets)
+            {
+                GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(ctx.TurretPrefab, ctx.GameplayRoot);
+                obj.transform.SetPositionAndRotation(new Vector3(turret.X, 0f, turret.Z), Quaternion.Euler(0f, turret.Yaw, 0f));
+                if (turret.Id == null) continue;
+                if (!byId.TryGetValue(turret.Id, out List<TurretHazard> list)) byId[turret.Id] = list = new List<TurretHazard>();
+                list.Add(obj.GetComponent<TurretHazard>());
+            }
+
+            foreach (LevelPlan.Item item in plan.Switches)
+            {
+                if (byId.TryGetValue(item.Colour, out List<TurretHazard> wired))
+                {
+                    ShadowStrikeAssetBuilder.CreateSwitch(ctx.GameplayRoot, new Vector3(item.X, 0f, item.Z), wired);
+                }
             }
         }
 
@@ -378,7 +417,12 @@ namespace ShadowStrike.Editor
 
         private static void SpawnPlannedGuard(LevelPlan.Guard guard, LevelPlan plan, LevelContext ctx)
         {
-            GameObject prefab = guard.Kind == LevelPlan.GuardKind.Gunner ? ctx.GunnerPrefab
+            GameObject prefab = guard.Kind == LevelPlan.GuardKind.Sniper ? ctx.SniperPrefab
+                : guard.Kind == LevelPlan.GuardKind.Lookout ? ctx.LookoutPrefab
+                : guard.Kind == LevelPlan.GuardKind.Ninja ? ctx.NinjaPrefab
+                : guard.Kind == LevelPlan.GuardKind.Bomber ? ctx.BomberPrefab
+                : guard.Kind == LevelPlan.GuardKind.Spitter ? ctx.SpitterPrefab
+                : guard.Kind == LevelPlan.GuardKind.Gunner ? ctx.GunnerPrefab
                 : guard.Kind == LevelPlan.GuardKind.Hunter ? ctx.HunterPrefab
                 : guard.Kind == LevelPlan.GuardKind.SentinelBoss ? ctx.BossSentinelPrefab
                 : guard.Kind == LevelPlan.GuardKind.GunnerBoss ? ctx.BossPrefab
@@ -397,16 +441,23 @@ namespace ShadowStrike.Editor
             }
             else
             {
-                guardObj = SpawnLookout(prefab, ctx, position, guard.Yaw, guard.Headings.ToArray());
+                float[] headings = guard.Kind == LevelPlan.GuardKind.Sniper && guard.Headings.Count == 0
+                    ? new[] { -LevelPlan.SniperSweep, LevelPlan.SniperSweep }
+                    : guard.Headings.ToArray();
+                guardObj = SpawnLookout(prefab, ctx, position, guard.Yaw, headings);
             }
+
+            // Bosses toughen as the campaign goes on; armoured guards take two strikes.
+            int hits = !guard.IsBoss ? guard.Hits : plan.Number >= 10 ? 3 : plan.Number >= 5 ? 2 : 1;
+            ShadowStrikeAssetBuilder.SetToughness(guardObj, hits, !guard.IsBoss);
 
             ConfineBossToRoom(guardObj, plan.Vault);
         }
 
-        // A chasing boss never leaves the vault.
+        // A boss that moves never leaves the vault.
         private static void ConfineBossToRoom(GameObject guardObj, LevelPlan.Room vault)
         {
-            HunterGuard boss = guardObj.GetComponent<HunterGuard>();
+            GuardBase boss = guardObj.GetComponent<GuardBase>();
             if (boss == null || !boss.IsBoss)
             {
                 return;
@@ -482,7 +533,7 @@ namespace ShadowStrike.Editor
             return laserObj;
         }
 
-        private static void SpawnSweeper(LevelContext ctx, Vector3 position, float length, float amplitude, float period, float phase)
+        private static GameObject SpawnSweeper(LevelContext ctx, Vector3 position, float length, float amplitude, float period, float phase)
         {
             GameObject laserObj = SpawnLaser(ctx.OscillatingLaserPrefab, ctx, position, length);
             SerializedObject so = new SerializedObject(laserObj.GetComponent<LaserHazard>());
@@ -490,6 +541,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("oscillationPeriod").floatValue = period;
             so.FindProperty("phaseOffsetSeconds").floatValue = phase;
             so.ApplyModifiedPropertiesWithoutUndo();
+            return laserObj;
         }
 
         private static void SpawnHidingSpot(LevelContext ctx, Vector3 position)

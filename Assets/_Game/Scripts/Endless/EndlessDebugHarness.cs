@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
@@ -37,11 +37,11 @@ namespace ShadowStrike.Endless
             }
             else if (kb.f3Key.wasPressedThisFrame && player != null)
             {
-                player.TakeDamage(1);
+                player.TakeDamage(25);
             }
             else if (kb.f4Key.wasPressedThisFrame)
             {
-                RunModifiers.OnSentinelSurgeTriggered?.Invoke(this);
+                ShadowStrike.Guards.AlarmNet.Raise(player.transform.position, player.transform.position);
             }
             else if (kb.f5Key.wasPressedThisFrame && streamer != null)
             {

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
@@ -156,6 +156,9 @@ namespace ShadowStrike.Endless
             cameraFollow?.ApplyOriginShift(delta);
             stormController?.ApplyOriginShift(shiftZ);
             Projectile.ApplyOriginShiftToAllActive(delta);
+            Bomb.ShiftOrigin(delta);
+            player.GetComponent<PlayerAbilities>()?.ShiftOrigin(delta);
+            AlarmNet.ShiftOrigin(delta);
 
             for (int i = 0; i < _activeChunks.Count; i++)
             {
@@ -261,6 +264,14 @@ namespace ShadowStrike.Endless
                 return true;
             }
             return false;
+        }
+
+        public void StunTurrets(Vector3 origin, float radius, float seconds)
+        {
+            for (int i = 0; i < _activeChunks.Count; i++)
+            {
+                _activeChunks[i].StunTurrets(origin, radius, seconds);
+            }
         }
 
         public void WarpToNextBossArena()

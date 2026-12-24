@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -99,7 +99,7 @@ namespace ShadowStrike.Endless
 
             if (playerTransform.position.z < StormFrontZ && playerController != null && !playerController.IsDead)
             {
-                int damage = playerTransform.position.z < (StormFrontZ - config.stormLethalDepth) ? 999 : 1;
+                int damage = playerTransform.position.z < (StormFrontZ - config.stormLethalDepth) ? 999 : 25;
                 playerController.TakeDamage(damage);
             }
         }

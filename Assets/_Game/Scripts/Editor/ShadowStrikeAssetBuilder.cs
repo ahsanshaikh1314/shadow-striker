@@ -1,3 +1,4 @@
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using ShadowStrike.Core;
@@ -9,6 +10,7 @@ using ShadowStrike.UI;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 
@@ -75,13 +77,20 @@ namespace ShadowStrike.Editor
             Material orangeConeMat = CreateUnlitMaterial("Mat_VisionCone_Orange.mat", new Color(1f, 0.5f, 0.05f, 0.36f), transparent: true);
             CreateOrUpdateLevelRegistry();
 
+            _telegraphMat = CreateUnlitMaterial("Mat_Telegraph.mat", new Color(1f, 0.15f, 0.12f, 0.45f), transparent: true);
+            Material bombMat = CreateUnlitMaterial("Mat_Bomb.mat", new Color(0.12f, 0.1f, 0.1f, 1f), transparent: false);
+            Material poisonMat = CreateUnlitMaterial("Mat_Poison.mat", new Color(0.35f, 0.95f, 0.25f, 1f), transparent: false);
+
             Projectile projectilePrefab = BuildProjectilePrefab(projectileMat);
-            BuildPlayerPrefab(sharedMat, shadowMat);
+            BuildPlayerPrefab(sharedMat, shadowMat, CreateUnlitMaterial("Mat_Chime.mat", new Color(0.4f, 0.85f, 1f, 0.9f), transparent: true));
             BuildSentinelPrefab("Guard_Sentinel.prefab", sharedMat, yellowConeMat, ringMat, shadowMat, sentinelSettings, isBoss: false);
             BuildSentinelPrefab("Guard_Boss_Sentinel.prefab", sharedMat, yellowConeMat, ringMat, shadowMat, bossSettings, isBoss: true);
             BuildGunnerPrefab("Guard_Gunner.prefab", sharedMat, redConeMat, ringMat, shadowMat, gunnerSettings, weaponSettings, projectilePrefab, isBoss: false);
-            BuildGunnerPrefab("Guard_Boss.prefab", sharedMat, redConeMat, ringMat, shadowMat, bossSettings, weaponSettings, projectilePrefab, isBoss: true);
+            BuildGunnerPrefab("Guard_Boss.prefab", sharedMat, redConeMat, ringMat, shadowMat, bossSettings, KindWeapon("BossWeapon.asset", 30, 3.5f), projectilePrefab, isBoss: true);
             BuildGunnerPrefab("Guard_Hunter.prefab", sharedMat, orangeConeMat, ringMat, shadowMat, hunterSettings, weaponSettings, projectilePrefab, isBoss: false, isHunter: true);
+            BuildSpecialGuards(sharedMat, ringMat, shadowMat, projectilePrefab, bombMat, poisonMat);
+            BuildTurretPrefab(sharedMat, projectilePrefab);
+            _alarmLaserMat = CreateUnlitMaterial("Mat_LaserAlarm.mat", new Color(0.75f, 0.2f, 1f, 1f), transparent: false);
             BuildLaserPrefab("Laser_Static.prefab", sharedMat, laserMat, isOscillating: false);
             BuildLaserPrefab("Laser_Oscillating.prefab", sharedMat, laserMat, isOscillating: true);
             BuildHidingSpotPrefab(sharedMat, ringMat);
@@ -280,8 +289,9 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
 
-            asset.visionRange = isBoss ? 8.5f : 8f;
-            asset.visionHalfAngle = isBoss ? 40f : 35f;
+            LevelPlan.Vision(isBoss ? LevelPlan.GuardKind.GunnerBoss : LevelPlan.GuardKind.Sentinel, out float sightRange, out float sightHalf);
+            asset.visionRange = sightRange;
+            asset.visionHalfAngle = sightHalf;
             asset.eyeHeight = 1.2f;
             asset.visionStaggerInterval = 5;
             asset.patrolMoveSpeed = isBoss ? 1.8f : 2.5f;
@@ -298,12 +308,27 @@ namespace ShadowStrike.Editor
             // Bosses fire a three-bullet fan and chase more heavily than Hunters.
             asset.bulletsPerShot = isBoss ? 3 : 1;
             asset.bulletSpreadDegrees = 14f;
-            asset.chaseMoveSpeed = isBoss ? 1.8f : 2.2f;
+            asset.chaseMoveSpeed = isBoss ? 1.8f : isGunner ? 2.2f : 3.2f;
             asset.roamMoveSpeed = isBoss ? 1.2f : 1.4f;
             asset.chaseStopDistance = isBoss ? 3f : 2.5f;
             asset.roamRadius = isBoss ? 4f : 5f;
             asset.suspiciousTurnSpeedDegPerSec = 60f;
-            asset.aimWindUpTime = 0.25f;
+            asset.aimWindUpTime = 0.45f;
+            asset.aimLockTime = 0.15f;
+            asset.aimLineLength = isGunner ? 6f : 0f;
+            asset.reaimEveryShot = false;
+            asset.meleeRange = 2.6f; // well beyond the 1.5 m a backstab needs
+            asset.meleeWindUp = 0.45f;
+            asset.meleeRecovery = 0.9f;
+            asset.meleeDamage = 30;
+            asset.dashWindUp = 0.6f;
+            asset.dashDistance = 5f;
+            asset.dashSpeed = 11f;
+            asset.dashRecovery = 1.2f;
+            asset.dashDamage = 35;
+            asset.bombRadius = 1.8f;
+            asset.bombFuse = 1.2f;
+            asset.bombDamage = 40;
             asset.fireInterval = isBoss ? 0.9f : 1.0f;
             asset.attackTurnSpeedDegPerSec = isBoss ? 75f : 90f;
 
@@ -315,7 +340,9 @@ namespace ShadowStrike.Editor
         private static GuardSettings CreateOrUpdateHunterSettings(string fileName)
         {
             GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
-            asset.visionRange = 7f;
+            LevelPlan.Vision(LevelPlan.GuardKind.Hunter, out float range, out float halfAngle);
+            asset.visionRange = range;
+            asset.visionHalfAngle = halfAngle;
             asset.fireInterval = 1.4f;
             asset.chaseMoveSpeed = 2.2f;
             asset.roamMoveSpeed = 1.4f;
@@ -336,7 +363,9 @@ namespace ShadowStrike.Editor
             }
 
             asset.projectileSpeed = 3.5f;
-            asset.damage = 1;
+            asset.damage = 25;
+            asset.poisonPerSecond = 0f;
+            asset.poisonSeconds = 0f;
             asset.maxLifetime = 4f;
             EditorUtility.SetDirty(asset);
             return asset;
@@ -369,9 +398,9 @@ namespace ShadowStrike.Editor
             return registry;
         }
 
-        private static Projectile BuildProjectilePrefab(Material projectileMat)
+        private static Projectile BuildProjectilePrefab(Material projectileMat, string prefabName = "Projectile.prefab", WeaponSettings weapon = null)
         {
-            GameObject root = new GameObject("Projectile");
+            GameObject root = new GameObject(Path.GetFileNameWithoutExtension(prefabName));
             root.tag = GameTagsAndLayers.TagProjectile;
             SetLayerRecursive(root, LayerMask.NameToLayer(GameTagsAndLayers.LayerProjectile));
 
@@ -393,18 +422,18 @@ namespace ShadowStrike.Editor
             mr.shadowCastingMode = ShadowCastingMode.Off;
 
             Projectile proj = root.AddComponent<Projectile>();
-            WeaponSettings weaponSettings = AssetDatabase.LoadAssetAtPath<WeaponSettings>($"{DataRoot}/GunnerWeapon.asset");
+            WeaponSettings weaponSettings = weapon != null ? weapon : AssetDatabase.LoadAssetAtPath<WeaponSettings>($"{DataRoot}/GunnerWeapon.asset");
             SerializedObject so = new SerializedObject(proj);
             so.FindProperty("defaultWeaponSettings").objectReferenceValue = weaponSettings;
             so.FindProperty("obstacleLayerMask").intValue = 1 << LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/Projectile.prefab");
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/{prefabName}");
             Object.DestroyImmediate(root);
             return saved.GetComponent<Projectile>();
         }
 
-        private static void BuildPlayerPrefab(Material sharedMat, Material shadowMat)
+        private static void BuildPlayerPrefab(Material sharedMat, Material shadowMat, Material chimeMat)
         {
             GameObject root = new GameObject("Player");
             root.tag = GameTagsAndLayers.TagPlayer;
@@ -441,6 +470,10 @@ namespace ShadowStrike.Editor
             so.FindProperty("visualRoot").objectReferenceValue = visualRoot;
             so.FindProperty("animator").objectReferenceValue = playerAnimator;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject abilities = new SerializedObject(root.AddComponent<PlayerAbilities>());
+            abilities.FindProperty("chimeMaterial").objectReferenceValue = chimeMat;
+            abilities.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursive(root, playerLayer);
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/Player.prefab");
@@ -499,6 +532,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("meterCanvasRoot").objectReferenceValue = canvasObj;
             so.FindProperty("meterFillImage").objectReferenceValue = fillImg;
             so.FindProperty("alertMark").objectReferenceValue = CreateAlertMark(root.transform);
+            AddGuardExtras(so, root.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             canvasObj.SetActive(false);
@@ -548,10 +582,272 @@ namespace ShadowStrike.Editor
             so.FindProperty("projectilePrefab").objectReferenceValue = projectilePrefab;
             so.FindProperty("projectileSpawnPoint").objectReferenceValue = spawnPoint.transform;
             so.FindProperty("alertMark").objectReferenceValue = CreateAlertMark(root.transform);
+            AddGuardExtras(so, root.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursive(root, LayerMask.NameToLayer(GameTagsAndLayers.LayerGuard));
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/{prefabName}");
+            Object.DestroyImmediate(root);
+        }
+
+        private static Material _telegraphMat;
+        private static Material _alarmLaserMat;
+
+        // Attack warnings and the hit-point pips every guard carries.
+        private static void AddGuardExtras(SerializedObject guard, Transform root)
+        {
+            GameObject pips = new GameObject("HitPips", typeof(TextMeshPro));
+            pips.transform.SetParent(root, false);
+            pips.transform.localPosition = new Vector3(0f, 2.55f, 0f);
+            pips.transform.localRotation = Quaternion.Euler(45f, 0f, 0f);
+            TextMeshPro text = pips.GetComponent<TextMeshPro>();
+            text.font = GetOrCreateTmpFont();
+            text.fontSize = 6f;
+            text.fontStyle = FontStyles.Bold;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = new Color(1f, 0.35f, 0.3f, 1f);
+            text.characterSpacing = 30f;
+            text.rectTransform.sizeDelta = new Vector2(2f, 0.8f);
+            pips.SetActive(false);
+
+            guard.FindProperty("hitPips").objectReferenceValue = text;
+            guard.FindProperty("telegraphMaterial").objectReferenceValue = _telegraphMat;
+        }
+
+        private static GuardSettings KindSettings(string fileName, LevelPlan.GuardKind kind, Action<GuardSettings> tune)
+        {
+            GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
+            LevelPlan.Vision(kind, out float range, out float halfAngle);
+            asset.visionRange = range;
+            asset.visionHalfAngle = halfAngle;
+            asset.aimLineLength = 0f;
+            asset.aimLockTime = 0f;
+            tune(asset);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static WeaponSettings KindWeapon(string fileName, int damage, float speed)
+        {
+            WeaponSettings asset = CreateOrUpdateWeaponSettings(fileName);
+            asset.damage = damage;
+            asset.projectileSpeed = speed;
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        // Sniper, Lookout, Spitter and Bomber are Gunners with their own numbers; the Ninja dashes instead.
+        private static void BuildSpecialGuards(Material sharedMat, Material ringMat, Material shadowMat,
+            Projectile projectile, Material bombMat, Material poisonMat)
+        {
+            WeaponSettings pellet = KindWeapon("LookoutWeapon.asset", 20, 4.5f);
+            WeaponSettings rifle = KindWeapon("SniperWeapon.asset", 60, 18f);
+            WeaponSettings dart = KindWeapon("SpitterWeapon.asset", 10, 4f);
+            dart.poisonPerSecond = 6f;
+            dart.poisonSeconds = 4f;
+            EditorUtility.SetDirty(dart);
+            Projectile dartPrefab = BuildProjectilePrefab(poisonMat, "PoisonDart.prefab", dart);
+
+            GuardSettings sniper = KindSettings("SniperSettings.asset", LevelPlan.GuardKind.Sniper, a =>
+            {
+                a.lookTurnSpeedDegPerSec = 25f;
+                a.attackTurnSpeedDegPerSec = 45f;
+                a.aimWindUpTime = 1.35f;
+                a.aimLockTime = 0.35f;
+                a.aimLineLength = 10.4f;
+                a.fireInterval = 2.5f;
+                a.reaimEveryShot = true;
+            });
+            GuardSettings lookout = KindSettings("LookoutSettings.asset", LevelPlan.GuardKind.Lookout, a =>
+            {
+                a.aimWindUpTime = 0.5f;
+                a.fireInterval = 1.6f;
+                a.bulletsPerShot = 3;
+                a.bulletSpreadDegrees = 18f;
+            });
+            GuardSettings spitter = KindSettings("SpitterSettings.asset", LevelPlan.GuardKind.Spitter, a =>
+            {
+                a.aimWindUpTime = 0.6f;
+                a.fireInterval = 2.5f;
+                a.aimLockTime = 0.2f;
+                a.aimLineLength = 6f;
+            });
+            GuardSettings bomber = KindSettings("BomberSettings.asset", LevelPlan.GuardKind.Bomber, a =>
+            {
+                a.aimWindUpTime = 0.7f;
+                a.fireInterval = 3f;
+            });
+            GuardSettings ninja = KindSettings("NinjaSettings.asset", LevelPlan.GuardKind.Ninja, a =>
+            {
+                a.dashWindUp = 0.5f;
+                a.dashRecovery = 1f;
+            });
+
+            BuildSpecialGuard<GunnerGuard>("Guard_Sniper", sniper, rifle, projectile, new Color(0.55f, 0.35f, 1f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<GunnerGuard>("Guard_Lookout", lookout, pellet, projectile, new Color(1f, 0.4f, 0.75f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<GunnerGuard>("Guard_Spitter", spitter, dart, dartPrefab, new Color(0.3f, 0.9f, 0.25f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<BomberGuard>("Guard_Bomber", bomber, null, null, new Color(0.95f, 0.45f, 0.05f), sharedMat, ringMat, shadowMat,
+                so => so.FindProperty("bombMaterial").objectReferenceValue = bombMat);
+            BuildSpecialGuard<LungeGuard>("Guard_Ninja", ninja, null, null, new Color(0.15f, 0.85f, 0.85f), sharedMat, ringMat, shadowMat);
+        }
+
+        // The cone colour is repeated on a marker above the head, so each kind reads at a glance.
+        private static void BuildSpecialGuard<T>(string name, GuardSettings settings, WeaponSettings weapon, Projectile projectile,
+            Color colour, Material sharedMat, Material ringMat, Material shadowMat, Action<SerializedObject> extra = null)
+            where T : GuardBase
+        {
+            Material coneMat = CreateUnlitMaterial($"Mat_Cone_{name}.mat", new Color(colour.r, colour.g, colour.b, 0.32f), transparent: true);
+            Material markerMat = CreateUnlitMaterial($"Mat_Marker_{name}.mat", colour, transparent: false);
+            GameObject root = CreateGuardShell(name, sharedMat, coneMat, ringMat, shadowMat, settings,
+                "Mesh_GunnerBody.asset", BlinkCharacterRole.Gunner, false, out GameObject visualRoot, out Animator guardAnimator,
+                out VisionConeVisual cone, out GameObject targetRing);
+
+            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            marker.name = "KindMarker";
+            Object.DestroyImmediate(marker.GetComponent<Collider>());
+            marker.transform.SetParent(visualRoot.transform, false);
+            marker.transform.localPosition = new Vector3(0f, 2.15f, 0f);
+            marker.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+            marker.transform.localScale = Vector3.one * 0.22f;
+            MeshRenderer markerRenderer = marker.GetComponent<MeshRenderer>();
+            markerRenderer.sharedMaterial = markerMat;
+            markerRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            T guard = root.AddComponent<T>();
+            SerializedObject so = new SerializedObject(guard);
+            so.FindProperty("settings").objectReferenceValue = settings;
+            so.FindProperty("visionConeVisual").objectReferenceValue = cone;
+            so.FindProperty("targetRingIndicator").objectReferenceValue = targetRing;
+            so.FindProperty("visualRoot").objectReferenceValue = visualRoot;
+            so.FindProperty("animator").objectReferenceValue = guardAnimator;
+            so.FindProperty("alertMark").objectReferenceValue = CreateAlertMark(root.transform);
+            AddGuardExtras(so, root.transform);
+            if (guard is GunnerGuard)
+            {
+                GameObject muzzle = new GameObject("ProjectileSpawnPoint");
+                muzzle.transform.SetParent(root.transform, false);
+                muzzle.transform.localPosition = new Vector3(0.32f, 1.0f, 0.9f);
+                so.FindProperty("weaponSettings").objectReferenceValue = weapon;
+                so.FindProperty("projectilePrefab").objectReferenceValue = projectile;
+                so.FindProperty("projectileSpawnPoint").objectReferenceValue = muzzle.transform;
+            }
+            extra?.Invoke(so);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            SetLayerRecursive(root, LayerMask.NameToLayer(GameTagsAndLayers.LayerGuard));
+            PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/{name}.prefab");
+            Object.DestroyImmediate(root);
+        }
+
+        /// <summary>Gives a placed guard extra hit points; armoured guards also stand a little larger.</summary>
+        internal static void SetToughness(GameObject guardObj, int hits, bool enlarge)
+        {
+            if (hits <= 1) return;
+            SerializedObject so = new SerializedObject(guardObj.GetComponent<GuardBase>());
+            so.FindProperty("maxHits").intValue = hits;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            if (enlarge)
+            {
+                Transform visual = guardObj.transform.Find("VisualRoot");
+                if (visual != null) visual.localScale *= 1.15f;
+            }
+        }
+
+        /// <summary>A floor plate wired to turrets, with the wires drawn along the floor.</summary>
+        internal static TurretSwitch CreateSwitch(Transform parent, Vector3 position, System.Collections.Generic.List<TurretHazard> wired)
+        {
+            Material live = CreateUnlitMaterial("Mat_Switch.mat", new Color(0.3f, 0.55f, 1f, 1f), transparent: false);
+            Material used = CreateUnlitMaterial("Mat_SwitchUsed.mat", new Color(0.3f, 0.33f, 0.4f, 1f), transparent: false);
+
+            GameObject root = new GameObject("TurretSwitch");
+            root.transform.SetParent(parent, false);
+            root.transform.position = position;
+
+            Renderer plate = FlatBlock("Plate", root.transform, live, position + Vector3.up * 0.04f, new Vector3(1.1f, 0.08f, 1.1f));
+            foreach (TurretHazard turret in wired)
+            {
+                Vector3 to = turret.transform.position;
+                Vector3 corner = new Vector3(to.x, 0f, position.z);
+                Wire(root.transform, live, position, corner);
+                Wire(root.transform, live, corner, to);
+            }
+
+            TurretSwitch component = root.AddComponent<TurretSwitch>();
+            SerializedObject so = new SerializedObject(component);
+            SerializedProperty list = so.FindProperty("turrets");
+            list.arraySize = wired.Count;
+            for (int i = 0; i < wired.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = wired[i];
+            so.FindProperty("plate").objectReferenceValue = plate;
+            so.FindProperty("liveMaterial").objectReferenceValue = live;
+            so.FindProperty("usedMaterial").objectReferenceValue = used;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return component;
+        }
+
+        private static void Wire(Transform parent, Material material, Vector3 from, Vector3 to)
+        {
+            Vector3 delta = to - from;
+            if (delta.magnitude < 0.05f) return;
+            Renderer wire = FlatBlock("Wire", parent, material, (from + to) * 0.5f + Vector3.up * 0.02f, new Vector3(0.08f, 0.03f, delta.magnitude));
+            wire.transform.rotation = Quaternion.LookRotation(delta);
+        }
+
+        private static Renderer FlatBlock(string name, Transform parent, Material material, Vector3 position, Vector3 size)
+        {
+            GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = name;
+            Object.DestroyImmediate(block.GetComponent<Collider>());
+            block.transform.SetParent(parent, false);
+            block.transform.position = position;
+            block.transform.localScale = size;
+            MeshRenderer renderer = block.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return renderer;
+        }
+
+        private static void BuildTurretPrefab(Material sharedMat, Projectile projectile)
+        {
+            GuardSettings settings = CreateOrUpdateGuardSettings("TurretSettings.asset", isGunner: true, isBoss: false);
+            settings.visionRange = LevelPlan.TurretRange;
+            settings.visionHalfAngle = LevelPlan.TurretHalfAngle;
+            EditorUtility.SetDirty(settings);
+            WeaponSettings weapon = KindWeapon("TurretWeapon.asset", 15, 7f);
+            Material coneMat = CreateUnlitMaterial("Mat_Cone_Turret.mat", new Color(0.3f, 0.55f, 1f, 0.3f), transparent: true);
+            Material lensMat = CreateUnlitMaterial("Mat_TurretLens.mat", new Color(0.3f, 0.55f, 1f, 1f), transparent: false);
+
+            GameObject root = new GameObject("Turret");
+            root.tag = GameTagsAndLayers.TagHazard;
+            VisionSensor sensor = root.AddComponent<VisionSensor>();
+            SerializedObject sensorSo = new SerializedObject(sensor);
+            sensorSo.FindProperty("settings").objectReferenceValue = settings;
+            sensorSo.FindProperty("obstacleLayerMask").intValue = 1 << LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+            sensorSo.ApplyModifiedPropertiesWithoutUndo();
+
+            CreateMeshPart("Post", root.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat, new Vector3(0f, 0.7f, -0.1f), new Vector3(0.18f, 1.4f, 0.18f));
+            CreateMeshPart("Head", root.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat, new Vector3(0f, 1.55f, 0.1f), new Vector3(0.45f, 0.35f, 0.6f));
+            CreateMeshPart("Lens", root.transform, LoadMesh("Mesh_Visor.asset"), lensMat, new Vector3(0f, 1.55f, 0.42f), new Vector3(0.22f, 0.22f, 0.08f));
+            GameObject muzzle = new GameObject("Muzzle");
+            muzzle.transform.SetParent(root.transform, false);
+            muzzle.transform.localPosition = new Vector3(0f, 1f, 0.5f);
+
+            GameObject coneObj = new GameObject("VisionCone", typeof(MeshFilter), typeof(MeshRenderer), typeof(VisionConeVisual));
+            coneObj.transform.SetParent(root.transform, false);
+            coneObj.GetComponent<MeshRenderer>().sharedMaterial = coneMat;
+            VisionConeVisual cone = coneObj.GetComponent<VisionConeVisual>();
+            SerializedObject coneSo = new SerializedObject(cone);
+            coneSo.FindProperty("sensor").objectReferenceValue = sensor;
+            coneSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject so = new SerializedObject(root.AddComponent<TurretHazard>());
+            so.FindProperty("cone").objectReferenceValue = cone;
+            so.FindProperty("projectilePrefab").objectReferenceValue = projectile;
+            so.FindProperty("weapon").objectReferenceValue = weapon;
+            so.FindProperty("muzzle").objectReferenceValue = muzzle.transform;
+            so.FindProperty("telegraphMaterial").objectReferenceValue = _telegraphMat;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/Turret.prefab");
             Object.DestroyImmediate(root);
         }
 
@@ -676,6 +972,8 @@ namespace ShadowStrike.Editor
             so.FindProperty("isOscillating").boolValue = isOscillating;
             so.FindProperty("oscillationOffset").vector3Value = new Vector3(2.2f, 0f, 0f);
             so.FindProperty("oscillationPeriod").floatValue = 2.0f;
+            so.FindProperty("plainMaterial").objectReferenceValue = laserMat;
+            so.FindProperty("alarmMaterial").objectReferenceValue = _alarmLaserMat;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/{prefabName}");

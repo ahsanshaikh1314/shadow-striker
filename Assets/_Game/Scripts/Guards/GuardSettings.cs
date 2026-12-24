@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace ShadowStrike.Guards
 {
@@ -41,6 +41,32 @@ namespace ShadowStrike.Guards
         [Min(0.1f)] public float fireInterval = 1.0f;
         [Tooltip("Turn rate while engaging. Must be slower than a circling player so the back arc can be reached.")]
         [Min(10f)] public float attackTurnSpeedDegPerSec = 90f;
+
+        [Tooltip("Seconds at the end of the aim during which the shooter no longer turns.")]
+        [Min(0f)] public float aimLockTime = 0f;
+        [Tooltip("Length of the aim line drawn on the floor; 0 draws none.")]
+        [Min(0f)] public float aimLineLength = 0f;
+
+        [Tooltip("Aim again, with the warning line, before every shot.")]
+        public bool reaimEveryShot;
+
+        [Header("Melee (Warden)")]
+        [Min(0.5f)] public float meleeRange = 2.6f;
+        [Min(0.05f)] public float meleeWindUp = 0.45f;
+        [Min(0f)] public float meleeRecovery = 0.9f;
+        [Min(0)] public int meleeDamage = 30;
+
+        [Header("Dash (Ninja)")]
+        [Min(0.1f)] public float dashWindUp = 0.6f;
+        [Min(1f)] public float dashDistance = 5f;
+        [Min(1f)] public float dashSpeed = 11f;
+        [Min(0.1f)] public float dashRecovery = 1.2f;
+        [Min(0)] public int dashDamage = 35;
+
+        [Header("Bomb")]
+        [Min(0.5f)] public float bombRadius = 1.8f;
+        [Min(0.2f)] public float bombFuse = 1.2f;
+        [Min(0)] public int bombDamage = 40;
 
         [Header("Volley")]
         [Min(1)] public int bulletsPerShot = 1;

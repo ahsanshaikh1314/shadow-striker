@@ -1,11 +1,10 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace ShadowStrike.Core
 {
     public enum FailReason
     {
-        SentinelAlert,
         LaserContact,
         OutOfHealth
     }
@@ -26,6 +25,9 @@ namespace ShadowStrike.Core
         public static event Action OnPlayerSpotted;
         public static event Action OnPlayerHealed;
         public static event Action<int> OnCoinsChanged;
+        public static event Action OnStealthKill;
+        public static event Action OnAlarmRaised;
+        public static event Action OnAbilitiesChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticEvents()
@@ -41,6 +43,9 @@ namespace ShadowStrike.Core
             OnPlayerSpotted = null;
             OnPlayerHealed = null;
             OnCoinsChanged = null;
+            OnStealthKill = null;
+            OnAlarmRaised = null;
+            OnAbilitiesChanged = null;
         }
 
         public static void RaisePlayerHPChanged(int currentHP, int maxHP) => OnPlayerHPChanged?.Invoke(currentHP, maxHP);
@@ -54,5 +59,8 @@ namespace ShadowStrike.Core
         public static void RaisePlayerSpotted() => OnPlayerSpotted?.Invoke();
         public static void RaisePlayerHealed() => OnPlayerHealed?.Invoke();
         public static void RaiseCoinsChanged(int balance) => OnCoinsChanged?.Invoke(balance);
+        public static void RaiseStealthKill() => OnStealthKill?.Invoke();
+        public static void RaiseAlarmRaised() => OnAlarmRaised?.Invoke();
+        public static void RaiseAbilitiesChanged() => OnAbilitiesChanged?.Invoke();
     }
 }

@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using UnityEngine;
 
 namespace ShadowStrike.Guards
@@ -20,6 +20,8 @@ namespace ShadowStrike.Guards
         private float _aimWindUpTimer;
         private float _fireCooldownTimer;
         private bool _hasCompletedWindUp;
+        private Vector3 _lockedAim;
+        private AttackTelegraph _aimLine;
 
         private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
         private int BulletsPerShot => settings != null ? Mathf.Max(1, settings.bulletsPerShot) : 1;
@@ -53,7 +55,18 @@ namespace ShadowStrike.Guards
             SetAttackAnimator(ShowAttackPose);
 
             Vector3 targetPos = Sensor.PlayerTransform.position;
-            RotateTowardPosition(targetPos, AttackTurnSpeed, deltaTime);
+            float lockTime = settings != null ? settings.aimLockTime : 0f;
+            bool locked = !_hasCompletedWindUp && lockTime > 0f && _aimWindUpTimer <= lockTime;
+            if (locked)
+            {
+                targetPos = _lockedAim; // the shot goes where the line already points
+            }
+            else
+            {
+                _lockedAim = targetPos;
+                RotateTowardPosition(targetPos, AttackTurnSpeed, deltaTime);
+            }
+            ShowAimLine(!_hasCompletedWindUp, targetPos);
 
             if (!_hasCompletedWindUp)
             {
@@ -63,6 +76,11 @@ namespace ShadowStrike.Guards
                     _hasCompletedWindUp = true;
                     FireAt(targetPos);
                     _fireCooldownTimer = FireInterval;
+                    if (settings != null && settings.reaimEveryShot)
+                    {
+                        _hasCompletedWindUp = false;
+                        _aimWindUpTimer = FireInterval;
+                    }
                 }
                 return;
             }
@@ -95,6 +113,35 @@ namespace ShadowStrike.Guards
             UpdatePatrol(deltaTime);
         }
 
+        private void ShowAimLine(bool show, Vector3 target)
+        {
+            float length = settings != null ? settings.aimLineLength : 0f;
+            if (length <= 0f || telegraphMaterial == null) return;
+
+            if (_aimLine == null) _aimLine = AttackTelegraph.Create(name + "_AimLine", telegraphMaterial);
+            if (show) _aimLine.Lane(transform.position, target - transform.position, length, 0.14f);
+            else _aimLine.Hide();
+        }
+
+        private void HideAimLine()
+        {
+            if (_aimLine != null) _aimLine.Hide();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            HideAimLine();
+        }
+
+        protected override void OnStaggered() => ResetCombatTimers();
+
+        protected override void CompleteKill()
+        {
+            HideAimLine();
+            base.CompleteKill();
+        }
+
         /// <summary>Leaves the Attack state, so the next sighting starts a fresh aim wind-up.</summary>
         protected void StandDown()
         {
@@ -111,9 +158,10 @@ namespace ShadowStrike.Guards
             _aimWindUpTimer = AimWindUpTime;
             _fireCooldownTimer = 0f;
             SetAttackAnimator(false);
+            HideAimLine();
         }
 
-        private void FireAt(Vector3 playerWorldPosition)
+        protected virtual void FireAt(Vector3 playerWorldPosition)
         {
             if (projectilePrefab == null)
             {

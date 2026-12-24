@@ -1,4 +1,4 @@
-using ShadowStrike.Guards;
+﻿using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
 using UnityEngine;
 
@@ -9,6 +9,8 @@ namespace ShadowStrike.Endless
         private GuardBase[] _guards;
         private LaserHazard[] _lasers;
         private HidingSpot[] _hidingSpots;
+        private TurretHazard[] _turrets;
+        private TurretSwitch[] _switches;
         private BossArenaController _bossArena;
 
         private Vector3[] _guardLocalPos;
@@ -36,6 +38,8 @@ namespace ShadowStrike.Endless
             _lasers = GetComponentsInChildren<LaserHazard>(true);
             _hidingSpots = GetComponentsInChildren<HidingSpot>(true);
             _bossArena = GetComponentInChildren<BossArenaController>(true);
+            _turrets = GetComponentsInChildren<TurretHazard>(true);
+            _switches = GetComponentsInChildren<TurretSwitch>(true);
 
             _guardLocalPos = new Vector3[_guards.Length];
             _guardLocalRot = new Quaternion[_guards.Length];
@@ -84,6 +88,7 @@ namespace ShadowStrike.Endless
                 laser.gameObject.SetActive(true);
                 Vector3 worldPos = transform.TransformPoint(_laserLocalPos[i]);
                 laser.RebindStartPosition(worldPos);
+                laser.SetAlarm(tier >= 3);
                 laser.ResetState();
             }
 
@@ -94,6 +99,18 @@ namespace ShadowStrike.Endless
 
                 spot.gameObject.SetActive(true);
                 spot.ResetState();
+            }
+
+            foreach (TurretHazard turret in _turrets)
+            {
+                turret.gameObject.SetActive(true);
+                turret.Rebase();
+                turret.ResetState();
+            }
+            foreach (TurretSwitch turretSwitch in _switches)
+            {
+                turretSwitch.gameObject.SetActive(true);
+                turretSwitch.ResetState();
             }
 
             if (_bossArena != null)
@@ -141,6 +158,11 @@ namespace ShadowStrike.Endless
                 }
             }
 
+            foreach (TurretHazard turret in _turrets)
+            {
+                if (turret.transform.position.z < stormFrontZ - 1f) turret.gameObject.SetActive(false);
+            }
+
             for (int i = 0; i < _hidingSpots.Length; i++)
             {
                 HidingSpot spot = _hidingSpots[i];
@@ -171,25 +193,27 @@ namespace ShadowStrike.Endless
         public void ApplyOriginShift(float shiftZ)
         {
             StartZ -= shiftZ;
-            transform.position -= new Vector3(0f, 0f, shiftZ);
+            Vector3 delta = new Vector3(0f, 0f, -shiftZ);
+            transform.position += delta;
 
-            for (int i = 0; i < _guards.Length; i++)
+            foreach (GuardBase guard in _guards)
             {
-                GuardBase guard = _guards[i];
-                if (guard == null || !guard.gameObject.activeSelf) continue;
-
-                Vector3 worldPos = transform.TransformPoint(_guardLocalPos[i]);
-                Quaternion worldRot = transform.rotation * _guardLocalRot[i];
-                guard.RebindSpawnPose(worldPos, worldRot);
+                if (guard != null) guard.ShiftOrigin(delta);
             }
-
-            for (int i = 0; i < _lasers.Length; i++)
+            foreach (LaserHazard laser in _lasers)
             {
-                LaserHazard laser = _lasers[i];
-                if (laser == null || !laser.gameObject.activeSelf) continue;
+                if (laser != null) laser.ShiftOrigin(delta);
+            }
+        }
 
-                Vector3 worldPos = transform.TransformPoint(_laserLocalPos[i]);
-                laser.RebindStartPosition(worldPos);
+        public void StunTurrets(Vector3 origin, float radius, float seconds)
+        {
+            foreach (TurretHazard turret in _turrets)
+            {
+                if (turret.gameObject.activeInHierarchy && (turret.transform.position - origin).sqrMagnitude <= radius * radius)
+                {
+                    turret.PowerDown(seconds);
+                }
             }
         }
     }

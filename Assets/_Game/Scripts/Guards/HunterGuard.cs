@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Level;
 using UnityEngine;
 
@@ -19,20 +19,13 @@ namespace ShadowStrike.Guards
             Roaming
         }
 
-        private const float RepathInterval = 0.4f;
+        private const float HuntRepath = 0.4f;
+        private const float RoamSecondsBeforeHome = 8f;
 
-        [Header("Room (set by the level builder for bosses)")]
-        [SerializeField] private bool confineToRoom;
-        [SerializeField] private float roomMinX;
-        [SerializeField] private float roomMaxX;
-        [SerializeField] private float roomMinZ;
-        [SerializeField] private float roomMaxZ;
-
-        private readonly List<Vector3> _path = new List<Vector3>();
         private Mode _mode = Mode.Posted;
         private Vector3 _lastSeenPosition;
-        private int _pathIndex;
         private float _repathTimer;
+        private float _roamTimer;
         private float _roamPauseTimer;
         private bool _isMoving;
 
@@ -56,6 +49,7 @@ namespace ShadowStrike.Guards
                 return;
             }
 
+            // An alarm can move a Hunter that never saw anyone itself.
             if (_mode == Mode.Posted)
             {
                 base.UpdateGuardBehavior(deltaTime);
@@ -72,10 +66,12 @@ namespace ShadowStrike.Guards
 
             if (_mode == Mode.Searching)
             {
-                if (!FollowPath(RoamSpeed, faceMovement: true, deltaTime))
+                _isMoving = true;
+                if (!FollowPath(RoamSpeed, true, deltaTime))
                 {
                     _mode = Mode.Roaming;
                     _roamPauseTimer = WaypointPauseDuration;
+                    _roamTimer = RoamSecondsBeforeHome;
                 }
                 return;
             }
@@ -87,8 +83,6 @@ namespace ShadowStrike.Guards
         {
             base.OnResetGuard();
             _mode = Mode.Posted;
-            _path.Clear();
-            _pathIndex = 0;
             _repathTimer = 0f;
             _isMoving = false;
         }
@@ -120,15 +114,23 @@ namespace ShadowStrike.Guards
             _repathTimer -= deltaTime;
             if (_repathTimer <= 0f)
             {
-                _repathTimer = RepathInterval;
+                _repathTimer = HuntRepath;
                 PlanPathTo(_lastSeenPosition);
             }
-            FollowPath(ChaseSpeed, faceMovement: false, deltaTime);
+            FollowPath(ChaseSpeed, false, deltaTime);
         }
 
         private void Roam(float deltaTime)
         {
-            if (FollowPath(RoamSpeed, faceMovement: true, deltaTime))
+            _roamTimer -= deltaTime;
+            if (_roamTimer <= 0f)
+            {
+                _mode = Mode.Posted;
+                ReturnToPost();
+                return;
+            }
+
+            if (FollowPath(RoamSpeed, true, deltaTime))
             {
                 return;
             }
@@ -140,62 +142,7 @@ namespace ShadowStrike.Guards
             }
 
             _roamPauseTimer = WaypointPauseDuration;
-            if (NavGrid.Instance != null && NavGrid.Instance.TryGetRandomPath(transform.position, RoamRadius, _path))
-            {
-                _pathIndex = 0;
-                if (!IsInRoom(_path[_path.Count - 1]))
-                {
-                    _path.Clear(); // try another spot after the next pause
-                }
-            }
-        }
-
-        private bool IsInRoom(Vector3 position) => !confineToRoom
-            || (position.x >= roomMinX && position.x <= roomMaxX && position.z >= roomMinZ && position.z <= roomMaxZ);
-
-        private Vector3 ClampToRoom(Vector3 position)
-        {
-            if (confineToRoom)
-            {
-                position.x = Mathf.Clamp(position.x, roomMinX, roomMaxX);
-                position.z = Mathf.Clamp(position.z, roomMinZ, roomMaxZ);
-            }
-            return position;
-        }
-
-        private void PlanPathTo(Vector3 destination)
-        {
-            _pathIndex = 0;
-            if (NavGrid.Instance == null || !NavGrid.Instance.TryFindPath(transform.position, ClampToRoom(destination), _path))
-            {
-                _path.Clear();
-            }
-        }
-
-        /// <summary>Moves along the current path. Returns false once there is nowhere left to go.</summary>
-        private bool FollowPath(float speed, bool faceMovement, float deltaTime)
-        {
-            while (_pathIndex < _path.Count)
-            {
-                Vector3 target = new Vector3(_path[_pathIndex].x, transform.position.y, _path[_pathIndex].z);
-                if ((target - transform.position).sqrMagnitude <= 0.01f)
-                {
-                    _pathIndex++;
-                    continue;
-                }
-
-                if (faceMovement)
-                {
-                    RotateTowardPosition(target, deltaTime);
-                }
-                transform.position = Vector3.MoveTowards(transform.position, target, speed * deltaTime);
-                _isMoving = true;
-                UpdateAnimatorSpeed(1f);
-                return true;
-            }
-
-            UpdateAnimatorSpeed(0f);
-            return false;
+            PlanRandomPath(RoamRadius);
         }
     }
 }

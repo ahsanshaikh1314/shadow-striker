@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Endless;
 using ShadowStrike.Level;
 using TMPro;
@@ -131,6 +131,7 @@ namespace ShadowStrike.UI
             SetResetLabel(false);
             LevelProgress.ResetProgress();
             EndlessProgress.Reset();
+            GetComponent<SuperShopController>()?.Refresh();
             RefreshSummary();
         }
 

@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -17,6 +17,13 @@ namespace ShadowStrike.Hazards
         [SerializeField] private float phaseOffsetSeconds;
         [SerializeField] private bool useCustomCurve;
         [SerializeField] private AnimationCurve oscillationCurve = AnimationCurve.EaseInOut(0f, -1f, 1f, 1f);
+
+        public const int Damage = 35;
+
+        [Header("Alarm lasers (later levels and endless zones)")]
+        [SerializeField] private bool alarm;
+        [SerializeField] private Material plainMaterial;
+        [SerializeField] private Material alarmMaterial;
 
         private Vector3 _startPosition;
         private float _elapsed;
@@ -84,16 +91,29 @@ namespace ShadowStrike.Hazards
 
             if (other.CompareTag(GameTagsAndLayers.TagPlayer))
             {
-                if (RunModifiers.Active.LaserDamageInsteadOfInstantFail)
+                PlayerController player = other.GetComponentInParent<PlayerController>();
+                if (player == null) return;
+                player.TakeDamage(Damage);
+                if (alarm)
                 {
-                    other.GetComponentInParent<PlayerController>()?.TakeDamage(1);
-                }
-                else
-                {
-                    GameManager.Instance?.TriggerFail(FailReason.LaserContact);
+                    ShadowStrike.Guards.AlarmNet.Raise(player.transform.position, player.transform.position);
                 }
             }
         }
+
+        /// <summary>Alarm beams are purple and call the guards when touched.</summary>
+        public void SetAlarm(bool value)
+        {
+            alarm = value;
+            Material material = value ? alarmMaterial : plainMaterial;
+            if (material == null) return;
+            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sharedMaterial == plainMaterial || r.sharedMaterial == alarmMaterial) r.sharedMaterial = material;
+            }
+        }
+
+        public void ShiftOrigin(Vector3 delta) => _startPosition += delta;
 
         public void RebindStartPosition(Vector3 worldPos)
         {

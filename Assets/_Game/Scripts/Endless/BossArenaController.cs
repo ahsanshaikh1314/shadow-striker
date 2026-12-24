@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -98,7 +98,8 @@ namespace ShadowStrike.Endless
 
             if (_player != null)
             {
-                _player.Heal(1);
+                _player.Heal(25);
+                _player.GetComponent<PlayerAbilities>()?.AddCharge();
             }
 
             _runManager?.OnMilestoneBossCleared();

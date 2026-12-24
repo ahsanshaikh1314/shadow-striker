@@ -1,8 +1,9 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using ShadowStrike.Core;
 using ShadowStrike.Endless;
 using ShadowStrike.Guards;
+using ShadowStrike.Hazards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
@@ -45,6 +46,12 @@ namespace ShadowStrike.Editor
             public GameObject StaticLaserPrefab;
             public GameObject OscillatingLaserPrefab;
             public GameObject HidingSpotPrefab;
+            public GameObject SniperPrefab;
+            public GameObject LookoutPrefab;
+            public GameObject NinjaPrefab;
+            public GameObject BomberPrefab;
+            public GameObject SpitterPrefab;
+            public GameObject TurretPrefab;
             public int ObstacleLayer;
         }
 
@@ -100,6 +107,9 @@ namespace ShadowStrike.Editor
             }
         }
 
+        private static GameObject Prefab(string name) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/{name}.prefab");
+
         private static BuilderAssets LoadBuilderAssets()
         {
             return new BuilderAssets
@@ -117,7 +127,13 @@ namespace ShadowStrike.Editor
                 StaticLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Static.prefab"),
                 OscillatingLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Oscillating.prefab"),
                 HidingSpotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/HidingSpot.prefab"),
-                ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle)
+                ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle),
+                SniperPrefab = Prefab("Guard_Sniper"),
+                LookoutPrefab = Prefab("Guard_Lookout"),
+                NinjaPrefab = Prefab("Guard_Ninja"),
+                BomberPrefab = Prefab("Guard_Bomber"),
+                SpitterPrefab = Prefab("Guard_Spitter"),
+                TurretPrefab = Prefab("Turret")
             };
         }
 
@@ -172,9 +188,9 @@ namespace ShadowStrike.Editor
                 {
                     b.moveSpeedAdd = 0.12f;
                 }),
-                CreateBuff("Buff_IronWill", "IRON WILL", "+1 Max HP and heal +1 HP.", BuffRarity.Common, commonCol, 3, 1.0f, b =>
+                CreateBuff("Buff_IronWill", "IRON WILL", "+25 max health and heal 25.", BuffRarity.Common, commonCol, 3, 1.0f, b =>
                 {
-                    b.bonusMaxHP = 1;
+                    b.bonusMaxHP = 25;
                 }),
                 CreateBuff("Buff_SilentFootwork", "SILENT FOOTWORK", "-15% guard vision range and -20% Sentinel alert fill rate.", BuffRarity.Common, commonCol, 3, 1.1f, b =>
                 {
@@ -223,9 +239,9 @@ namespace ShadowStrike.Editor
                     b.specialEffect = BuffEffectType.EmpStep;
                     b.specialValue = 1.5f;
                 }),
-                CreateBuff("Buff_ShogunSoul", "SHOGUN SOUL", "Relic: +1 Max HP, +10% speed, +0.4m kill range, and +25% XP.", BuffRarity.BossRelic, relicCol, 2, 1.0f, b =>
+                CreateBuff("Buff_ShogunSoul", "SHOGUN SOUL", "Relic: +25 max health, +10% speed, +0.4m kill range, and +25% XP.", BuffRarity.BossRelic, relicCol, 2, 1.0f, b =>
                 {
-                    b.bonusMaxHP = 1;
+                    b.bonusMaxHP = 25;
                     b.moveSpeedAdd = 0.10f;
                     b.killRangeAdd = 0.40f;
                     b.xpMultAdd = 0.25f;
@@ -284,9 +300,10 @@ namespace ShadowStrike.Editor
             {
                 BuildStandardChunk("Chunk_01_PatrolHall", EndlessChunkKind.Standard, 1, 1.2f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 9.5f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 17.5f));
                     AddCrate(root, assets, new Vector3(-2.2f, 0.9f, 9f), new Vector3(2.4f, 1.8f, 1.6f));
                     AddCrate(root, assets, new Vector3(2.2f, 0.9f, 16f), new Vector3(2.4f, 1.8f, 1.6f));
-                    SpawnHidingSpot(root, assets, new Vector3(-3.5f, 0f, 5.5f));
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.5f, 0f, 11.5f), 90f,
                         new Vector3(-2.5f, 0f, 11.5f), new Vector3(2.5f, 0f, 11.5f));
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(2.5f, 0f, 19.5f), -90f,
@@ -294,27 +311,31 @@ namespace ShadowStrike.Editor
                 }),
                 BuildStandardChunk("Chunk_02_TwinCrates", EndlessChunkKind.Standard, 1, 1.1f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 10.5f));
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 17.5f));
                     AddCrate(root, assets, new Vector3(0f, 0.9f, 8.5f), new Vector3(2.2f, 1.8f, 2.2f));
                     AddCrate(root, assets, new Vector3(-2.6f, 0.9f, 15.5f), new Vector3(2.2f, 1.8f, 2.0f));
                     AddCrate(root, assets, new Vector3(2.6f, 0.9f, 15.5f), new Vector3(2.2f, 1.8f, 2.0f));
-                    SpawnHidingSpot(root, assets, new Vector3(3.6f, 0f, 7.5f));
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 12.5f), 180f,
                         new Vector3(-3.0f, 0f, 12.5f), new Vector3(3.0f, 0f, 12.5f));
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.6f, 0f, 19.5f), 90f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(2.6f, 0f, 19.5f), -90f);
+                    SpawnGuard(root, assets.LookoutPrefab, new Vector3(2.6f, 0f, 19.5f), -90f);
                 }),
                 BuildStandardChunk("Chunk_03_LaserCorridor", EndlessChunkKind.Standard, 1, 1.0f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 10f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 17f));
                     SpawnLaser(root, assets.StaticLaserPrefab, new Vector3(1.6f, 0f, 7.5f), 90f);
                     SpawnLaser(root, assets.StaticLaserPrefab, new Vector3(-1.6f, 0f, 14.5f), 90f);
                     AddCrate(root, assets, new Vector3(-2.4f, 0.9f, 11f), new Vector3(2.2f, 1.8f, 1.6f));
-                    SpawnHidingSpot(root, assets, new Vector3(3.5f, 0f, 11f));
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 18.5f), 180f,
                         new Vector3(-2.8f, 0f, 18.5f), new Vector3(2.8f, 0f, 18.5f));
                     SpawnGuard(root, assets.GunnerPrefab, new Vector3(0f, 0f, 21.5f), 180f);
                 }),
                 BuildStandardChunk("Chunk_04_SweepingGrid", EndlessChunkKind.LaserSprint, 2, 0.9f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 9.5f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 15.5f));
                     AddCrate(root, assets, new Vector3(-3.2f, 0.9f, 12f), new Vector3(1.8f, 1.8f, 2.0f));
                     AddCrate(root, assets, new Vector3(3.2f, 0.9f, 12f), new Vector3(1.8f, 1.8f, 2.0f));
                     SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 6.5f), 90f, 0f);
@@ -323,9 +344,9 @@ namespace ShadowStrike.Editor
                 }),
                 BuildStandardChunk("Chunk_05_CrossfireWard", EndlessChunkKind.Standard, 2, 1.0f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 11f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18f));
                     AddCrate(root, assets, new Vector3(0f, 0.9f, 9.5f), new Vector3(2.6f, 1.8f, 2.0f));
-                    SpawnHidingSpot(root, assets, new Vector3(-3.8f, 0f, 6.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(3.8f, 0f, 14.5f));
                     SpawnGuard(root, assets.GunnerPrefab, new Vector3(-3.2f, 0f, 15.5f), 165f);
                     SpawnGuard(root, assets.GunnerPrefab, new Vector3(3.2f, 0f, 15.5f), -165f);
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 20.5f), 180f,
@@ -333,34 +354,36 @@ namespace ShadowStrike.Editor
                 }),
                 BuildStandardChunk("Chunk_06_AmbushHall", EndlessChunkKind.AmbushHall, 2, 0.85f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 9.5f));
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 15f));
                     AddCrate(root, assets, new Vector3(-2.5f, 0.9f, 8.5f), new Vector3(2.0f, 1.8f, 2.2f));
                     AddCrate(root, assets, new Vector3(2.5f, 0.9f, 15.5f), new Vector3(2.0f, 1.8f, 2.2f));
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.5f, 0f, 11.5f), 0f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(2.5f, 0f, 12.5f), 180f);
+                    ShadowStrikeAssetBuilder.SetToughness(SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.5f, 0f, 11.5f), 0f), 2, true);
+                    SpawnGuard(root, assets.NinjaPrefab, new Vector3(2.5f, 0f, 12.5f), 180f);
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 17.5f), 180f,
                         new Vector3(-3.0f, 0f, 17.5f), new Vector3(3.0f, 0f, 17.5f));
                     SpawnGuard(root, assets.GunnerPrefab, new Vector3(0f, 0f, 21f), 180f);
                 }),
                 BuildStandardChunk("Chunk_07_LaserGauntlet", EndlessChunkKind.Standard, 3, 1.0f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 11f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18f));
                     SpawnLaser(root, assets.StaticLaserPrefab, new Vector3(0f, 0f, 6.5f), 90f);
-                    SpawnHidingSpot(root, assets, new Vector3(-3.8f, 0f, 9.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(3.8f, 0f, 17.5f));
                     AddCrate(root, assets, new Vector3(0f, 0.9f, 12f), new Vector3(2.4f, 1.8f, 1.8f));
                     SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 15.5f), 90f, 0f);
                     SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 20.5f), 90f, 1.0f);
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.6f, 0f, 13.5f), 90f);
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(-2.8f, 0f, 22f), 170f);
+                    SpawnGuard(root, assets.SpitterPrefab, new Vector3(-2.8f, 0f, 22f), 170f);
                     SpawnGuard(root, assets.GunnerPrefab, new Vector3(2.8f, 0f, 22f), -170f);
                 }),
                 BuildStandardChunk("Chunk_08_ShogunCourtyard", EndlessChunkKind.Standard, 3, 1.0f, assets, root =>
                 {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 9.5f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18.5f));
                     AddCrate(root, assets, new Vector3(-2.8f, 0.9f, 7.5f), new Vector3(2.2f, 1.8f, 1.8f));
                     AddCrate(root, assets, new Vector3(2.8f, 0.9f, 7.5f), new Vector3(2.2f, 1.8f, 1.8f));
                     AddCrate(root, assets, new Vector3(-2.8f, 0.9f, 16.5f), new Vector3(2.2f, 1.8f, 1.8f));
                     AddCrate(root, assets, new Vector3(2.8f, 0.9f, 16.5f), new Vector3(2.2f, 1.8f, 1.8f));
-                    SpawnHidingSpot(root, assets, new Vector3(0f, 0f, 10.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(0f, 0f, 19.5f));
                     SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 13.5f), 90f, 0.5f);
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3.0f, 0f, 11.5f), 90f);
                     SpawnGuard(root, assets.SentinelPrefab, new Vector3(3.0f, 0f, 11.5f), -90f);
@@ -368,6 +391,45 @@ namespace ShadowStrike.Editor
                     SpawnGuard(root, assets.GunnerPrefab, new Vector3(3.2f, 0f, 20.5f), -170f);
                 })
             };
+
+            defs.Add(BuildStandardChunk("Chunk_09_TurretHall", EndlessChunkKind.Standard, 2, 0.9f, assets, root =>
+            {
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 8f));
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 17f));
+                TurretHazard turret = SpawnTurret(root, assets, new Vector3(5.6f, 0f, 15f), 270f);
+                ShadowStrikeAssetBuilder.CreateSwitch(root, new Vector3(-4f, 0f, 7f), new List<TurretHazard> { turret });
+                AddCrate(root, assets, new Vector3(-2.2f, 0.9f, 15f), new Vector3(2f, 1.8f, 1.6f));
+                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3f, 0f, 19f), 90f);
+                SpawnGuard(root, assets.SentinelPrefab, new Vector3(2.5f, 0f, 21f), 180f);
+            }));
+            defs.Add(BuildStandardChunk("Chunk_10_BombYard", EndlessChunkKind.Standard, 3, 0.9f, assets, root =>
+            {
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 12f));
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 18f));
+                AddCrate(root, assets, new Vector3(-2.5f, 0.9f, 9f), new Vector3(2.2f, 1.8f, 1.8f));
+                AddCrate(root, assets, new Vector3(2.5f, 0.9f, 16f), new Vector3(2.2f, 1.8f, 1.8f));
+                SpawnGuard(root, assets.BomberPrefab, new Vector3(0f, 0f, 20f), 180f);
+                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3f, 0f, 14f), 90f);
+            }));
+            defs.Add(BuildStandardChunk("Chunk_11_VenomWalk", EndlessChunkKind.Standard, 3, 0.9f, assets, root =>
+            {
+                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 10f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 15.5f));
+                AddCrate(root, assets, new Vector3(0f, 0.9f, 12f), new Vector3(2.4f, 1.8f, 1.8f));
+                SpawnGuard(root, assets.SpitterPrefab, new Vector3(3f, 0f, 20f), 180f);
+                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3f, 0f, 15f), 90f);
+            }));
+            defs.Add(BuildStandardChunk("Chunk_12_SniperLane", EndlessChunkKind.Standard, 4, 0.8f, assets, root =>
+            {
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 11f));
+                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18f));
+                // One sniper at the far end, with two crates to break its lane.
+                AddCrate(root, assets, new Vector3(0f, 0.9f, 8f), new Vector3(2f, 1.8f, 1.4f));
+                AddCrate(root, assets, new Vector3(0f, 0.9f, 15f), new Vector3(2f, 1.8f, 1.4f));
+                SpawnGuard(root, assets.SniperPrefab, new Vector3(0f, 0f, 22f), 180f);
+                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3.5f, 0f, 18f), 90f);
+                SpawnTurret(root, assets, new Vector3(-5.6f, 0f, 12f), 90f);
+            }));
 
             return defs;
         }
@@ -429,8 +491,8 @@ namespace ShadowStrike.Editor
             AddCrate(root.transform, assets, new Vector3(3.0f, 0.9f, 9f), new Vector3(2.2f, 1.8f, 2.0f));
             AddCrate(root.transform, assets, new Vector3(-3.0f, 0.9f, 19f), new Vector3(2.2f, 1.8f, 2.0f));
             AddCrate(root.transform, assets, new Vector3(3.0f, 0.9f, 19f), new Vector3(2.2f, 1.8f, 2.0f));
-            SpawnHidingSpot(root.transform, assets, new Vector3(-5.0f, 0f, 14f));
-            SpawnHidingSpot(root.transform, assets, new Vector3(5.0f, 0f, 14f));
+            SpawnHidingSpot(root.transform, assets, new Vector3(-6.2f, 0f, 14f));
+            SpawnHidingSpot(root.transform, assets, new Vector3(6.2f, 0f, 14f));
 
             // Rear & Exit Barriers
             GameObject rearBarrier = CreateBarrier(root.transform, assets, "RearBarrier", new Vector3(0f, 1.25f, 0.5f), new Vector3(4.2f, 2.5f, 0.6f));
@@ -869,6 +931,15 @@ namespace ShadowStrike.Editor
 
         private static void BuildChunkCorridorBounds(Transform parent, BuilderAssets assets, float width, float length)
         {
+            // Each chunk paths on its own grid, which travels with it.
+            GameObject nav = new GameObject("NavGrid", typeof(ShadowStrike.Level.NavGrid));
+            nav.transform.SetParent(parent, false);
+            SerializedObject navSo = new SerializedObject(nav.GetComponent<ShadowStrike.Level.NavGrid>());
+            navSo.FindProperty("width").floatValue = width;
+            navSo.FindProperty("length").floatValue = length;
+            navSo.FindProperty("origin").vector2Value = new Vector2(-width * 0.5f, 0f);
+            navSo.ApplyModifiedPropertiesWithoutUndo();
+
             float halfW = width * 0.5f;
             float centerZ = length * 0.5f;
 
@@ -929,11 +1000,21 @@ namespace ShadowStrike.Editor
             return barrier;
         }
 
-        private static void SpawnGuard(Transform parent, GameObject prefab, Vector3 pos, float yawDeg, params Vector3[] waypoints)
+        private static GameObject SpawnGuard(Transform parent, GameObject prefab, Vector3 pos, float yawDeg, params Vector3[] waypoints)
         {
             GameObject guardObj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             guardObj.transform.position = pos;
             guardObj.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+
+            if (prefab.name == "Guard_Sniper")
+            {
+                SerializedObject sweep = new SerializedObject(guardObj.GetComponent<GuardBase>());
+                SerializedProperty headings = sweep.FindProperty("lookHeadings");
+                headings.arraySize = 2;
+                headings.GetArrayElementAtIndex(0).floatValue = -LevelPlan.SniperSweep;
+                headings.GetArrayElementAtIndex(1).floatValue = LevelPlan.SniperSweep;
+                sweep.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             if (waypoints != null && waypoints.Length > 0)
             {
@@ -951,6 +1032,16 @@ namespace ShadowStrike.Editor
                 so.FindProperty("waypointContainer").objectReferenceValue = wpContainer.transform;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
+
+            return guardObj;
+        }
+
+        private static TurretHazard SpawnTurret(Transform parent, BuilderAssets assets, Vector3 pos, float yawDeg)
+        {
+            GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(assets.TurretPrefab, parent);
+            obj.transform.position = pos;
+            obj.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            return obj.GetComponent<TurretHazard>();
         }
 
         private static void SpawnLaser(Transform parent, GameObject prefab, Vector3 pos, float yawDeg, float phaseOffset = 0f)

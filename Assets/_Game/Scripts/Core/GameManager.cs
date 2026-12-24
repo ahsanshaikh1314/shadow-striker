@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Guards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
@@ -33,6 +33,7 @@ namespace ShadowStrike.Core
     {
         private const string TargetFpsPrefsKey = "ShadowStrike_TargetFPS";
         private const int BaseHealCost = 50;
+        private const int HealAmount = 35;
         private const int ClearReward = 15;
         private const int BonusStarReward = 10;
 
@@ -81,6 +82,7 @@ namespace ShadowStrike.Core
 
             Instance = this;
             LevelProgress.EnsureSaveVersion();
+            AlarmNet.Reset();
             ApplyMobilePerformanceBudget();
             CharacterVfxHelper.Prewarm(3, 6);
             CollectSceneResettables();
@@ -97,6 +99,7 @@ namespace ShadowStrike.Core
             if (CurrentState == GameState.Playing)
             {
                 _runTime += Time.deltaTime;
+                if (!_isModalSuspended) AlarmNet.Tick(Time.deltaTime);
             }
         }
 
@@ -226,6 +229,8 @@ namespace ShadowStrike.Core
             }
 
             Projectile.DespawnAllActive();
+            Bomb.DespawnAll();
+            AlarmNet.Reset();
 
             for (int i = _transientObjects.Count - 1; i >= 0; i--)
             {
@@ -262,7 +267,7 @@ namespace ShadowStrike.Core
             }
 
             _healsUsed++;
-            _player.Heal(1);
+            _player.Heal(HealAmount);
             GameEvents.RaisePlayerHealed();
             return true;
         }

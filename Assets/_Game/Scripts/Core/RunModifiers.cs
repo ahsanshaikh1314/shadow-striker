@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace ShadowStrike.Core
@@ -20,8 +20,6 @@ namespace ShadowStrike.Core
 
         // Mode toggles (all false by default for the 10-level campaign)
         public bool IsEndlessMode;
-        public bool NonLethalSentinelAlert;
-        public bool LaserDamageInsteadOfInstantFail;
 
         // Player modifiers
         public float MoveSpeedMultiplier = 1f;
@@ -49,7 +47,6 @@ namespace ShadowStrike.Core
         private readonly float[] _effectValues = new float[7];
 
         // Callbacks hooked by ShadowStrike.Endless without Core referencing Endless
-        public static Action<MonoBehaviour> OnSentinelSurgeTriggered;
         public static Func<Vector3, Vector3, bool> TryConsumeBladeDeflect;
 
         public float EffectiveMoveSpeedMultiplier => Mathf.Max(0.5f, MoveSpeedMultiplier + TempSpeedBonus);
@@ -67,8 +64,6 @@ namespace ShadowStrike.Core
         public void ResetToNeutral()
         {
             IsEndlessMode = false;
-            NonLethalSentinelAlert = false;
-            LaserDamageInsteadOfInstantFail = false;
 
             MoveSpeedMultiplier = 1f;
             TempSpeedBonus = 0f;
@@ -95,7 +90,6 @@ namespace ShadowStrike.Core
         private static void ResetStaticState()
         {
             Active = new RunModifiers();
-            OnSentinelSurgeTriggered = null;
             TryConsumeBladeDeflect = null;
         }
     }

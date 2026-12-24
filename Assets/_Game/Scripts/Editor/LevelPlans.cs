@@ -1,4 +1,4 @@
-namespace ShadowStrike.Editor
+﻿namespace ShadowStrike.Editor
 {
     /// <summary>The 15 campaign floor plans. Notation: see LevelPlan.Parse.</summary>
     public static class LevelPlans
@@ -17,7 +17,7 @@ namespace ShadowStrike.Editor
         {
             // 1: straight bar. The back-arc kill.
             @"title First Shadow
-              hint Strike from behind. Wait for the guard to turn away.
+              hint Strike from behind. A guard who sees you raises the alarm.
               room porch -3 3 0 6
               room hall -4 4 6 13
               room vault -4 4 13 21
@@ -29,7 +29,8 @@ namespace ShadowStrike.Editor
 
             // 2: L shape. Walkers.
             @"title Patrol Timing
-              hint Follow a patrol, then strike its back.
+              hint Unseen kills charge your Super.
+              hide 10 19
               room porch -3 3 0 6
               room a -3 3 6 14
               room gallery -3 11 14 20
@@ -45,7 +46,9 @@ namespace ShadowStrike.Editor
 
             // 3: T shape. A beam guards the short route; the wings go round it.
             @"title Laser Gate
-              hint Slip past the beam, or take the long way round.
+              hint Drag Chime to throw a stone and lure a guard away.
+              hide -4 10
+              hide 2 10
               room porch -3 3 0 6
               room mid -3 3 6 16
               room west -9 -3 6 16
@@ -65,7 +68,9 @@ namespace ShadowStrike.Editor
 
             // 4: ring round an open yard. Sweeper and a loop.
             @"title Sweeping Beams
-              hint Wait for the beam to swing clear.
+              hint Lookouts see wide but not far.
+              hide -6 12
+              hide 6 21.5
               room porch -3 3 0 5
               room south -7 7 5 10
               room west -7 -2 10 20
@@ -82,14 +87,16 @@ namespace ShadowStrike.Editor
               walk S 4.5 22.5 -4.5 22.5 -4.5 8.5 4.5 8.5
               look S -4.5 15 N/W
               look S 4.5 18 N
-              look S 0 23 E/W
+              look W 0 23 E/W
               look SB 0 30 E/W
               box -2 28
               box 2 28",
 
             // 5: Z shape. First Gunners, flanked through the side passage.
             @"title Under Fire
-              hint Gunners turn slowly. Use the side passage.
+              hint Gunners turn slowly. Their boss takes two strikes.
+              hide -7 7
+              hide -5 21
               spawn -5 2
               room porch -8 -2 0 6
               room a -8 0 6 14
@@ -115,6 +122,9 @@ namespace ShadowStrike.Editor
             // 6: comb. First Hunter; side rooms form loops to lose it in.
             @"title Vanish
               hint Orange Hunters give chase. Duck into a side room.
+              hide -3 20
+              hide 1 15
+              hide 3 24
               room porch -3 3 0 5
               room spine -2 2 5 29
               room w1 -7 -2 7 14
@@ -135,9 +145,6 @@ namespace ShadowStrike.Editor
               look S 5 21 N/E
               look H 5 14 W/N
               look B 0 34 E/S/W
-              hide -6 8.5
-              hide -6 15
-              hide 6 23.5
               coin -5.5 20
               coin -3.5 16
               coin 5.5 11
@@ -150,7 +157,10 @@ namespace ShadowStrike.Editor
 
             // 7: H shape. Two Gunners cover each other across the bridge.
             @"title Crossfire
-              hint Two guns watch the bridge. Pick your side.
+              hint The Ninja dashes. Step aside, then strike.
+              hide -8 10
+              hide 4 12
+              hide -8 22
               room porch -3 3 0 5
               room foyer -9 9 5 11
               room lw -9 -3 11 23
@@ -167,7 +177,7 @@ namespace ShadowStrike.Editor
               door rw north 6
               door north vault 0
               walk S -7 9.5 7 9.5
-              look S 0 17.5 N/S
+              look J 0 17.5 N/S
               walk S -7.5 13 -4.5 13
               look G -6 21 S/E
               look G 6 21 S/W
@@ -184,7 +194,9 @@ namespace ShadowStrike.Editor
 
             // 8: plus shape. The first key and locked door.
             @"title Locked Ward
-              hint Find the key to open the locked door.
+              hint Find the key. A floor plate shuts off the turret.
+              hide -6.5 13
+              hide 3 10.5
               room porch -3 3 0 5
               room hub -4 4 5 15
               room west -10 -4 7 14
@@ -202,6 +214,8 @@ namespace ShadowStrike.Editor
               look G 7.5 12.5 E/S
               look H 8 8.5 W/N
               look B 0 21 E/S/W
+              turret 3.6 14.6 S a
+              switch -3 10.5 a
               key 9 13 red
               coin -9 8
               coin -5 13
@@ -214,7 +228,9 @@ namespace ShadowStrike.Editor
 
             // 9: U shape round a glass-walled yard.
             @"title Looking Glass
-              hint You can see through glass, and so can they.
+              hint Purple beams call the guards.
+              hide 8 12
+              hide -8 10
               room porch -3 3 0 5
               room base -9 9 5 11
               room lg -9 -2 11 24
@@ -228,7 +244,7 @@ namespace ShadowStrike.Editor
               glass rg W
               walk S -7 9.5 7 9.5
               walk S -5.5 13 -5.5 21
-              look S -4 22 W/N
+              look W -4 22 W/N
               look S 7 16 N/W
               look G 3.5 19 W/S
               look B 6 29 E/W
@@ -238,7 +254,10 @@ namespace ShadowStrike.Editor
 
             // 10: ring round the vault. Charge the swept front door or fetch the key and flank.
             @"title Shogun's Gate
-              hint Charge the front, or find the key and flank.
+              hint Armoured guards take two strikes.
+              hide -8 24
+              hide -8 12
+              hide 4 21
               room porch -3 3 0 5
               room south -9 9 5 10
               room west -9 -5 10 22
@@ -255,8 +274,8 @@ namespace ShadowStrike.Editor
               sweep 0 10 2.6 0
               walk S -7 24.5 7 24.5
               walk S -7 12 -7 20
-              look S 7 14 N/S
-              look G 7 21 E/S
+              look S 7 14 N/S hp2
+              look G 7 21 E/S hp2
               look G -7 21 W/N
               look H 6.5 25.5 W/N
               look B 0 16 S/S/W
@@ -270,7 +289,10 @@ namespace ShadowStrike.Editor
 
             // 11: serpentine. Each beam's timing has to match a patrol.
             @"title Laser Gauntlet
-              hint Match each beam to the patrol beside it.
+              hint Snipers aim, lock, then fire. Move after the lock.
+              hide 8 14
+              hide -8 7.5
+              hide 2 21.5
               spawn -6 2
               room porch -9 -3 0 5
               room a -9 3 5 12
@@ -288,9 +310,8 @@ namespace ShadowStrike.Editor
               walk S -1 15.5 7 15.5
               look H 7 17.5 E/S
               look S -6 23 N/W
-              look G 1.5 24 W/S
+              look N 0 25 S
               look B 1 31 E/S/W
-              hide 8 13
               box -1.5 29
               box 3.5 29
               box -1.5 33
@@ -299,6 +320,9 @@ namespace ShadowStrike.Editor
             // 12: cell block. Loot against speed, no guns.
             @"title Treasury
               hint Grab what you dare. Coins count only if you win.
+              hide -2 22
+              hide -8 10
+              hide 4 10
               room porch -3 3 0 5
               room hall -3 3 5 23
               room l1 -9 -3 5 11
@@ -324,10 +348,8 @@ namespace ShadowStrike.Editor
               look S 6 14 E
               look S -6 20 N/W
               look S 6 20 N/E
-              walk S 0 15 0 21
+              walk S 0 15 0 21 hp2
               look SB 0 28 W/S/E
-              hide -8 15.5
-              hide 8 6.5
               coin -8 6.5
               coin -5 9.5
               coin -8 12.5
@@ -343,7 +365,10 @@ namespace ShadowStrike.Editor
 
             // 13: a glass cage in the middle holds the key.
             @"title Glass Cage
-              hint The key is in the cage. Go round.
+              hint Get out of the red circle before the bomb lands.
+              hide -4 13
+              hide 7 9
+              hide -2 20
               room porch -3 3 0 5
               room south -8 8 5 11
               room west -8 -3 11 21
@@ -363,7 +388,7 @@ namespace ShadowStrike.Editor
               glass cage E
               walk S -6 9.5 6 9.5
               walk S -5.5 12.5 -5.5 17
-              look G -5.5 19 E/S
+              look M -5.5 19 E/S
               look G 5.5 13 W/N
               look S 0 15 E/S/W
               look H -6 25 E/S
@@ -376,7 +401,10 @@ namespace ShadowStrike.Editor
 
             // 14: stair. Two keys.
             @"title Inner Sanctum
-              hint Red first, then blue.
+              hint Poison darts: hide or heal to cure.
+              hide -3 14
+              hide 3 23
+              hide 5 17
               room porch -3 3 0 5
               room a -4 4 5 13
               room west -10 -4 5 13
@@ -398,7 +426,7 @@ namespace ShadowStrike.Editor
               look H -6 12 E/S
               walk S 2 15.5 -2 15.5 -2 20 2 20
               look S 6 15 N/E
-              look G 8.5 20 S/W
+              look P 8.5 20 S/W
               walk S -2.5 25 2.5 25
               look H 3 26.5 W/S
               look B 0 34 E/S/W
@@ -407,7 +435,6 @@ namespace ShadowStrike.Editor
               coin -9 6
               coin -5 6
               coin 9 14
-              hide -3 23
               box 0 17.5
               box -3 31
               box 3 31
@@ -416,7 +443,11 @@ namespace ShadowStrike.Editor
 
             // 15: double ring finale.
             @"title Shogun Keep
-              hint Everything you have learned.
+              hint This turret has no switch. Time your run.
+              hide 3 18
+              hide -8 8
+              hide -8 23.5
+              hide -3 20
               room porch -3 3 0 5
               room fore -9 9 5 11
               room gw -9 -4 11 25
@@ -448,10 +479,9 @@ namespace ShadowStrike.Editor
               look H 2 23.5 S/E
               look G 7.5 23 S
               look H 7.5 27.5 W
+              turret -8.6 29.6 E
               look B 0 36 E/S/W
               key 0 20.5 red
-              hide -8 27.5
-              hide -3 20
               box 0 15
               box -3 34
               box 3 34

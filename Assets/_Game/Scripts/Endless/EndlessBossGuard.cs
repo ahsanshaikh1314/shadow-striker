@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using UnityEngine;
 
@@ -19,9 +19,9 @@ namespace ShadowStrike.Endless
             EndlessEvents.RaiseBossMilestoneUpdated(true, RemainingPips, MaxPips);
         }
 
-        protected override void CompleteKill()
+        public override void TakeHit(int damage)
         {
-            RemainingPips--;
+            RemainingPips -= Mathf.Max(1, damage);
 
             if (RemainingPips > 0)
             {
@@ -57,7 +57,8 @@ namespace ShadowStrike.Endless
             }
 
             EndlessEvents.RaiseBossMilestoneUpdated(false, 0, MaxPips);
-            base.CompleteKill();
+            RemainingPips = 0;
+            CompleteKill();
         }
     }
 }

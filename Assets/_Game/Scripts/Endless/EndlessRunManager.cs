@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -102,8 +102,6 @@ namespace ShadowStrike.Endless
             _metricsTimer = 0f;
 
             RunModifiers.Active.IsEndlessMode = true;
-            RunModifiers.Active.NonLethalSentinelAlert = true;
-            RunModifiers.Active.LaserDamageInsteadOfInstantFail = true;
 
             ApplyTierScaling();
 

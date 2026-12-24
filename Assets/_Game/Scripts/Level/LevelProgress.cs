@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace ShadowStrike.Level
 {
@@ -112,6 +112,7 @@ namespace ShadowStrike.Level
                 PlayerPrefs.DeleteKey(PickupsKey + level);
             }
             Wallet.Reset();
+            SuperShop.Reset();
         }
     }
 }

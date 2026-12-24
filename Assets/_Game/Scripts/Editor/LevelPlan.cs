@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -16,7 +16,7 @@ namespace ShadowStrike.Editor
         public const float SouthExteriorHeight = 0.8f; // low so the angled camera sees over it
         public const float ExteriorHeight = 2.5f;
 
-        public enum GuardKind { Sentinel, Gunner, Hunter, SentinelBoss, GunnerBoss }
+        public enum GuardKind { Sentinel, Gunner, Hunter, SentinelBoss, GunnerBoss, Sniper, Lookout, Ninja, Bomber, Spitter }
 
         public sealed class Room { public string Name; public float X0, X1, Z0, Z1; }
         public sealed class Door { public string A, B, Colour; public float At, Width; }
@@ -24,12 +24,14 @@ namespace ShadowStrike.Editor
         public sealed class LockedDoorway { public string Colour; public float X0, X1, Z0, Z1; }
         public sealed class Box { public float X, Z, SizeX, SizeZ; }
         public sealed class Item { public float X, Z; public string Colour; }
+        public sealed class Turret { public float X, Z, Yaw; public string Id; }
         public sealed class Laser { public float X, Z, Length, Period, Phase; public bool Sweeps; }
 
         public sealed class Guard
         {
             public GuardKind Kind;
             public float X, Z, Yaw;
+            public int Hits = 1;
             public readonly List<float> Headings = new List<float>(); // offsets from Yaw; empty = never turns
             public readonly List<float[]> Waypoints = new List<float[]>();
             public bool IsBoss => Kind == GuardKind.SentinelBoss || Kind == GuardKind.GunnerBoss;
@@ -48,10 +50,34 @@ namespace ShadowStrike.Editor
         public readonly List<Item> HidingSpots = new List<Item>();
         public readonly List<Item> Keys = new List<Item>();
         public readonly List<Item> Coins = new List<Item>();
+        public readonly List<Turret> Turrets = new List<Turret>();
+        public readonly List<Item> Switches = new List<Item>(); // Colour holds the turret id
         public readonly List<Wall> Walls = new List<Wall>();
         public readonly List<LockedDoorway> LockedDoors = new List<LockedDoorway>();
 
         private readonly HashSet<string> _glassSides = new HashSet<string>();
+
+        /// <summary>Sight range and half-angle in degrees, shared with the prefabs' settings.</summary>
+        public static void Vision(GuardKind kind, out float range, out float halfAngle)
+        {
+            switch (kind)
+            {
+                case GuardKind.Sniper: range = 10.4f; halfAngle = 9f; break;
+                case GuardKind.Lookout: range = 3.6f; halfAngle = 63f; break;
+                case GuardKind.Ninja: range = 4.8f; halfAngle = 45f; break;
+                case GuardKind.Bomber: range = 6.4f; halfAngle = 40.5f; break;
+                case GuardKind.Spitter: range = 6.4f; halfAngle = 27f; break;
+                case GuardKind.Hunter: range = 5.6f; halfAngle = 31.5f; break;
+                case GuardKind.SentinelBoss:
+                case GuardKind.GunnerBoss: range = 8.5f; halfAngle = 40f; break;
+                default: range = 6.4f; halfAngle = 31.5f; break; // Warden and Gunner
+            }
+        }
+
+        public const float TurretRange = 6.5f;
+        public const float TurretHalfAngle = 22f;
+        public const float TurretSweep = 45f;
+        public const float SniperSweep = 35f;
 
         /// <summary>The boss room, which every plan names "vault".</summary>
         public Room Vault => FindRoom("vault");
@@ -78,7 +104,9 @@ namespace ShadowStrike.Editor
         /// room name x0 x1 z0 z1 / door a b at [width] [colour] / glass room N|S|E|W /
         /// box x z [sizeX sizeZ] / look KIND x z N/E/.. / walk KIND x z x z .. / laser x z length /
         /// sweep x z period phase / hide x z / key x z colour / coin x z / spawn x z / title .. / hint ..
-        /// KIND is S (sentinel), G (gunner), H (hunter), SB (sentinel boss) or B (gunner boss).
+        /// turret x z facing [id] / switch x z id. look and walk may end in hp2 (armoured).
+        /// KIND is S (warden), G (gunner), H (hunter), N (sniper), W (lookout), J (ninja), M (bomber),
+        /// P (spitter), SB (warden boss) or B (gunner boss).
         /// </summary>
         public static LevelPlan Parse(int number, string text)
         {
@@ -92,6 +120,12 @@ namespace ShadowStrike.Editor
                 }
 
                 string[] a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                int hits = 1;
+                if ((a[0] == "look" || a[0] == "walk") && a[a.Length - 1].StartsWith("hp"))
+                {
+                    hits = (int)F(a[a.Length - 1].Substring(2));
+                    Array.Resize(ref a, a.Length - 1);
+                }
                 switch (a[0])
                 {
                     case "title": plan.Title = line.Substring(6).Trim(); break;
@@ -112,7 +146,7 @@ namespace ShadowStrike.Editor
                         plan.Boxes.Add(new Box { X = F(a[1]), Z = F(a[2]), SizeX = a.Length > 3 ? F(a[3]) : 1.2f, SizeZ = a.Length > 4 ? F(a[4]) : 1.2f });
                         break;
                     case "look":
-                        var lookout = new Guard { Kind = Kind(a[1]), X = F(a[2]), Z = F(a[3]) };
+                        var lookout = new Guard { Kind = Kind(a[1]), X = F(a[2]), Z = F(a[3]), Hits = hits };
                         string[] facings = a[4].Split('/');
                         lookout.Yaw = Yaw(facings[0]);
                         if (facings.Length > 1)
@@ -122,7 +156,7 @@ namespace ShadowStrike.Editor
                         plan.Guards.Add(lookout);
                         break;
                     case "walk":
-                        var walker = new Guard { Kind = Kind(a[1]), X = F(a[2]), Z = F(a[3]) };
+                        var walker = new Guard { Kind = Kind(a[1]), X = F(a[2]), Z = F(a[3]), Hits = hits };
                         for (int i = 2; i + 1 < a.Length; i += 2) walker.Waypoints.Add(new[] { F(a[i]), F(a[i + 1]) });
                         float dx = walker.Waypoints[1][0] - walker.X, dz = walker.Waypoints[1][1] - walker.Z;
                         walker.Yaw = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
@@ -132,6 +166,8 @@ namespace ShadowStrike.Editor
                     case "sweep": plan.Lasers.Add(new Laser { X = F(a[1]), Z = F(a[2]), Length = 2.6f, Period = F(a[3]), Phase = F(a[4]), Sweeps = true }); break;
                     case "hide": plan.HidingSpots.Add(new Item { X = F(a[1]), Z = F(a[2]) }); break;
                     case "key": plan.Keys.Add(new Item { X = F(a[1]), Z = F(a[2]), Colour = a[3] }); break;
+                    case "turret": plan.Turrets.Add(new Turret { X = F(a[1]), Z = F(a[2]), Yaw = Yaw(a[3]), Id = a.Length > 4 ? a[4] : null }); break;
+                    case "switch": plan.Switches.Add(new Item { X = F(a[1]), Z = F(a[2]), Colour = a[3] }); break;
                     case "coin": plan.Coins.Add(new Item { X = F(a[1]), Z = F(a[2]) }); break;
                     default: throw new FormatException($"Level {number}: unknown line '{line}'");
                 }
@@ -164,6 +200,11 @@ namespace ShadowStrike.Editor
                 case "H": return GuardKind.Hunter;
                 case "SB": return GuardKind.SentinelBoss;
                 case "B": return GuardKind.GunnerBoss;
+                case "N": return GuardKind.Sniper;
+                case "W": return GuardKind.Lookout;
+                case "J": return GuardKind.Ninja;
+                case "M": return GuardKind.Bomber;
+                case "P": return GuardKind.Spitter;
                 default: throw new FormatException("Unknown guard kind " + s);
             }
         }

@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -50,9 +50,10 @@ namespace ShadowStrike.Level
             _collider.enabled = shut;
             _renderer.enabled = shut;
             Physics.SyncTransforms();
-            if (NavGrid.Instance != null)
+            NavGrid grid = NavGrid.At(transform.position);
+            if (grid != null)
             {
-                NavGrid.Instance.Rebuild();
+                grid.Rebuild();
             }
         }
     }

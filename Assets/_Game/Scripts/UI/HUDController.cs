@@ -1,6 +1,8 @@
-using System.Collections;
+﻿using System.Collections;
 using ShadowStrike.Core;
+using ShadowStrike.Guards;
 using ShadowStrike.Level;
+using ShadowStrike.Player;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,9 +19,21 @@ namespace ShadowStrike.UI
         [SerializeField] private TMP_Text levelLabel;
         [SerializeField] private TMP_Text levelTitleLabel;
         [SerializeField] private HintToast hintToast;
-        [SerializeField] private Image[] hpPips;
+        [SerializeField] private RectTransform hpFill;
+        [SerializeField] private RectTransform hpTrail;
+        [SerializeField] private RectTransform hpPoison;
+        [SerializeField] private TMP_Text hpLabel;
         [SerializeField] private GameObject hiddenBadge;
         [SerializeField] private Button pauseButton;
+
+        [Header("Abilities")]
+        [SerializeField] private Button chimeButton;
+        [SerializeField] private TMP_Text chimeLabel;
+        [SerializeField] private Button superButton;
+        [SerializeField] private TMP_Text superLabel;
+        [SerializeField] private RectTransform superFill;
+        [SerializeField] private GameObject alarmBar;
+        [SerializeField] private RectTransform alarmFill;
 
         [Header("Coins")]
         [SerializeField] private Button healButton;
@@ -61,6 +75,10 @@ namespace ShadowStrike.UI
         };
 
         private Coroutine _pendingPanel;
+        private PlayerAbilities _abilities;
+        private PlayerController _player;
+        private float _trail = 1f;
+        private float _abilityCheck;
 
         private void Awake()
         {
@@ -68,8 +86,56 @@ namespace ShadowStrike.UI
             HideAllOverlays();
         }
 
+        private void Start()
+        {
+            _abilities = FindAnyObjectByType<PlayerAbilities>();
+            _player = FindAnyObjectByType<PlayerController>();
+        }
+
+        private void Update()
+        {
+            if (_player == null) return;
+
+            float max = Mathf.Max(1, _player.MaxHP);
+            float health = _player.CurrentHP / max;
+            _trail = Mathf.Max(health, Mathf.MoveTowards(_trail, health, 0.5f * Time.deltaTime));
+            SetFill(hpFill, health - _player.PoisonPending / max);
+            SetFill(hpPoison, _player.PoisonPending > 0 ? health : 0f);
+            SetFill(hpTrail, _trail);
+
+            if (alarmBar != null)
+            {
+                if (alarmBar.activeSelf != AlarmNet.Active) alarmBar.SetActive(AlarmNet.Active);
+                SetFill(alarmFill, AlarmNet.Remaining01);
+            }
+
+            _abilityCheck -= Time.unscaledDeltaTime;
+            if (_abilityCheck <= 0f)
+            {
+                _abilityCheck = 0.2f;
+                RefreshAbilities();
+            }
+        }
+
+        private static void SetFill(RectTransform fill, float fraction)
+        {
+            if (fill != null) fill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
+        }
+
+        private void RefreshAbilities()
+        {
+            if (_abilities == null) return;
+            if (chimeLabel != null) chimeLabel.text = $"CHIME\n{_abilities.Charges}";
+            if (chimeButton != null) chimeButton.interactable = _abilities.CanThrow;
+            bool full = _abilities.Meter >= PlayerAbilities.MeterFull;
+            if (superLabel != null) superLabel.text = full ? "SUPER\nREADY" : $"SUPER\n{_abilities.Meter}/{PlayerAbilities.MeterFull}";
+            if (superButton != null) superButton.interactable = _abilities.CanCast;
+            SetFill(superFill, (float)_abilities.Meter / PlayerAbilities.MeterFull);
+        }
+
         private void OnEnable()
         {
+            GameEvents.OnAbilitiesChanged += RefreshAbilities;
             GameEvents.OnPlayerHPChanged += HandleHPChanged;
             GameEvents.OnPlayerHiddenChanged += HandleHiddenChanged;
             GameEvents.OnLevelStarted += HandleLevelStarted;
@@ -81,6 +147,7 @@ namespace ShadowStrike.UI
 
         private void OnDisable()
         {
+            GameEvents.OnAbilitiesChanged -= RefreshAbilities;
             GameEvents.OnPlayerHPChanged -= HandleHPChanged;
             GameEvents.OnPlayerHiddenChanged -= HandleHiddenChanged;
             GameEvents.OnLevelStarted -= HandleLevelStarted;
@@ -92,6 +159,7 @@ namespace ShadowStrike.UI
 
         private void BindButtons()
         {
+            Bind(superButton, () => _abilities?.CastSuper());
             Bind(healButton, () => GameManager.Instance?.TryHeal());
             Bind(pauseButton, () => GameManager.Instance?.PauseGame());
             Bind(resumeButton, () => GameManager.Instance?.ResumeGame());
@@ -132,19 +200,7 @@ namespace ShadowStrike.UI
 
         private void HandleHPChanged(int currentHP, int maxHP)
         {
-            if (hpPips != null)
-            {
-                for (int i = 0; i < hpPips.Length; i++)
-                {
-                    if (hpPips[i] == null)
-                    {
-                        continue;
-                    }
-                    hpPips[i].color = i < currentHP ? UITheme.Crimson : UITheme.Empty;
-                    hpPips[i].gameObject.SetActive(i < maxHP);
-                }
-            }
-
+            if (hpLabel != null) hpLabel.text = $"{currentHP} / {maxHP}";
             RefreshHealUI();
         }
 
@@ -227,7 +283,6 @@ namespace ShadowStrike.UI
 
             (string title, string detail) = reason switch
             {
-                FailReason.SentinelAlert => ("DETECTED", "A Sentinel raised the alarm"),
                 FailReason.LaserContact => ("TRIPPED", "You touched a laser"),
                 FailReason.OutOfHealth => ("TAKEN DOWN", "You ran out of health"),
                 _ => ("MISSION FAILED", string.Empty)

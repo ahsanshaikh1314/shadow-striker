@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using ShadowStrike.Level;
@@ -36,12 +36,15 @@ namespace ShadowStrike.Editor
             TMP_Text level = Label(levelChip.transform, "LevelLabel", "LEVEL 01", 40, UITheme.Text, new Vector2(0f, 20f), new Vector2(300f, 48f));
             TMP_Text levelTitle = Label(levelChip.transform, "TitleLabel", "First Shadow", 28, UITheme.Muted, new Vector2(0f, -26f), new Vector2(310f, 36f));
 
-            Image heartChip = Pill("Hearts", safe, UITheme.HudChip, top, new Vector2(36f, -34f), new Vector2(264f, 96f));
-            var hearts = new Object[3];
-            for (int i = 0; i < 3; i++)
-            {
-                hearts[i] = Icon($"Heart_{i + 1}", heartChip.transform, _heart, UITheme.Crimson, new Vector2((i - 1) * 74f, 0f), 62f);
-            }
+            Image healthChip = Pill("Health", safe, UITheme.HudChip, top, new Vector2(36f, -40f), new Vector2(380f, 72f));
+            RectTransform track = Stretch("Track", healthChip.transform);
+            track.offsetMin = new Vector2(14f, 14f);
+            track.offsetMax = new Vector2(-14f, -14f);
+            track.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+            RectTransform trail = Fill("Trail", track, new Color(1f, 0.85f, 0.85f, 0.8f));
+            RectTransform poison = Fill("Poison", track, new Color(0.35f, 0.85f, 0.3f, 1f));
+            RectTransform health = Fill("Health", track, UITheme.Crimson);
+            TMP_Text healthLabel = Label(track, "HealthLabel", "100 / 100", 32, UITheme.Text, Vector2.zero, new Vector2(340f, 44f));
 
             Button pause = CircleButton("PauseButton", safe, UITheme.HudChip, topRight, new Vector2(-24f, -28f), 108f);
             Icon("Icon", pause.transform, _pause, UITheme.Text, Vector2.zero, 48f);
@@ -71,9 +74,34 @@ namespace ShadowStrike.Editor
             Button heal = PillButton("HealButton", safe, UITheme.Teal, aboveZone, new Vector2(-24f, 24f), new Vector2(290f, 112f));
             ((RectTransform)heal.transform).pivot = new Vector2(1f, 0f);
             Icon("Heart", heal.transform, _heart, UITheme.Text, new Vector2(-88f, 0f), 54f);
-            Label(heal.transform, "Amount", "+1", 40, UITheme.Text, new Vector2(-30f, 0f), new Vector2(70f, 56f));
+            Label(heal.transform, "Amount", "+35", 34, UITheme.Text, new Vector2(-30f, 0f), new Vector2(70f, 56f));
             Icon("Coin", heal.transform, _coin, UITheme.Gold, new Vector2(34f, 0f), 40f);
             TMP_Text price = Label(heal.transform, "PriceLabel", "50", 38, UITheme.Text, new Vector2(92f, 0f), new Vector2(76f, 56f));
+
+            // Abilities, above the coins on the thumb side
+            Button chime = CircleButton("ChimeButton", safe, UITheme.PanelRaised, aboveZone, new Vector2(-24f, 252f), 170f);
+            ((RectTransform)chime.transform).pivot = new Vector2(1f, 0f);
+            TMP_Text chimeLabel = Label(chime.transform, "Label", "CHIME\n2", 34, UITheme.Text, Vector2.zero, new Vector2(150f, 100f));
+            Image chimeKnob = Icon("Knob", chime.transform, _circle, new Color(0.4f, 0.85f, 1f, 0.75f), Vector2.zero, 90f);
+            chimeKnob.gameObject.SetActive(false);
+            Set(chime.gameObject.AddComponent<ChimeStick>(), "knob", chimeKnob.rectTransform);
+            Button super = CircleButton("SuperButton", safe, UITheme.Teal, aboveZone, new Vector2(-24f, 446f), 190f);
+            ((RectTransform)super.transform).pivot = new Vector2(1f, 0f);
+            TMP_Text superLabel = Label(super.transform, "Label", "SUPER\n0/3", 36, UITheme.Text, new Vector2(0f, 8f), new Vector2(170f, 100f));
+            RectTransform superTrack = Stretch("Charge", super.transform);
+            superTrack.anchorMin = new Vector2(0.18f, 0.12f);
+            superTrack.anchorMax = new Vector2(0.82f, 0.19f);
+            superTrack.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.5f);
+            RectTransform superFill = Fill("Fill", superTrack, UITheme.Gold);
+
+            Image alarm = Pill("AlarmBar", safe, UITheme.HudChip, top, new Vector2(0f, -385f), new Vector2(520f, 72f));
+            alarm.raycastTarget = false;
+            RectTransform alarmTrack = Stretch("Track", alarm.transform);
+            alarmTrack.offsetMin = new Vector2(16f, 16f);
+            alarmTrack.offsetMax = new Vector2(-16f, -16f);
+            RectTransform alarmFill = Fill("Fill", alarmTrack, UITheme.Crimson);
+            Label(alarm.transform, "Label", "ALARM", 34, UITheme.Text, Vector2.zero, new Vector2(300f, 50f));
+            alarm.gameObject.SetActive(false);
 
             // Pause
             GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(760f, 700f), out Transform pauseCard);
@@ -129,7 +157,17 @@ namespace ShadowStrike.Editor
             Set(hud, "levelLabel", level);
             Set(hud, "levelTitleLabel", levelTitle);
             Set(hud, "hintToast", toast);
-            Set(hud, "hpPips", hearts);
+            Set(hud, "hpFill", health);
+            Set(hud, "hpTrail", trail);
+            Set(hud, "hpPoison", poison);
+            Set(hud, "hpLabel", healthLabel);
+            Set(hud, "chimeButton", chime);
+            Set(hud, "chimeLabel", chimeLabel);
+            Set(hud, "superButton", super);
+            Set(hud, "superLabel", superLabel);
+            Set(hud, "superFill", superFill);
+            Set(hud, "alarmBar", alarm.gameObject);
+            Set(hud, "alarmFill", alarmFill);
             Set(hud, "hiddenBadge", hidden.gameObject);
             Set(hud, "pauseButton", pause);
             Set(hud, "healButton", heal);
@@ -204,6 +242,10 @@ namespace ShadowStrike.Editor
             Label(endless.transform, "Label", "ENDLESS MODE", 48, UITheme.Text, new Vector2(0f, 24f), new Vector2(700f, 64f));
             TMP_Text endlessDetail = Label(endless.transform, "Detail", "Outrun the Shadow Storm", 30, UITheme.Muted, new Vector2(0f, -40f), new Vector2(700f, 42f));
 
+            Button supers = RoundButton("SupersButton", main, UITheme.PanelRaised, Center, new Vector2(0f, -668f), new Vector2(760f, 168f));
+            Label(supers.transform, "Label", "SUPERS", 48, UITheme.Text, new Vector2(0f, 24f), new Vector2(700f, 64f));
+            TMP_Text supersDetail = Label(supers.transform, "Detail", "Shadow Dash equipped", 30, UITheme.Muted, new Vector2(0f, -40f), new Vector2(700f, 42f));
+
             Button fps = PillButton("FpsToggleButton", main, UITheme.Panel, bottom, new Vector2(-200f, 56f), new Vector2(360f, 96f));
             TMP_Text fpsLabel = Label(fps.transform, "Label", "30 FPS", 32, UITheme.Muted, Vector2.zero, new Vector2(340f, 60f));
             Button reset = PillButton("ResetProgressButton", main, UITheme.Panel, bottom, new Vector2(200f, 56f), new Vector2(360f, 96f));
@@ -261,7 +303,46 @@ namespace ShadowStrike.Editor
             Set(controller, "levelButtonContainer", grid);
             Set(controller, "levelCardTemplate", template);
 
+            BuildSuperShop(canvas, safe, main, supers, supersDetail);
             select.gameObject.SetActive(false);
+        }
+
+        private static void BuildSuperShop(GameObject canvas, RectTransform safe, RectTransform main, Button open, TMP_Text openDetail)
+        {
+            Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f);
+            RectTransform shop = Screen("SuperShopPanel", safe);
+            Button back = CircleButton("BackButton", shop, UITheme.PanelRaised, topLeft, new Vector2(32f, -32f), 108f);
+            Icon("Icon", back.transform, _chevron, UITheme.Text, Vector2.zero, 56f);
+            TMP_Text title = Label(shop, "Title", "SUPERS", 64, UITheme.Text, Vector2.zero, new Vector2(500f, 90f));
+            Pin(title.rectTransform, top, new Vector2(0f, -86f));
+            Image coinChip = Pill("Coins", shop, UITheme.HudChip, topRight, new Vector2(-32f, -44f), new Vector2(230f, 84f));
+            Icon("Icon", coinChip.transform, _coin, UITheme.Gold, new Vector2(-64f, 0f), 52f);
+            TMP_Text coins = Label(coinChip.transform, "CoinsLabel", "50", 40, UITheme.Gold, new Vector2(30f, 0f), new Vector2(120f, 60f));
+
+            var buttons = new Object[SuperShop.Names.Length];
+            var states = new Object[SuperShop.Names.Length];
+            var backgrounds = new Object[SuperShop.Names.Length];
+            for (int i = 0; i < SuperShop.Names.Length; i++)
+            {
+                Button card = RoundButton($"SuperCard_{i + 1}", shop, UITheme.PanelRaised, Center, new Vector2(0f, 420f - i * 370f), new Vector2(940f, 330f));
+                Label(card.transform, "Name", SuperShop.Names[i], 58, UITheme.Text, new Vector2(0f, 95f), new Vector2(880f, 76f));
+                Label(card.transform, "Description", SuperShop.Descriptions[i], 34, UITheme.Text, new Vector2(0f, 0f), new Vector2(860f, 100f));
+                states[i] = Label(card.transform, "State", "", 40, UITheme.Text, new Vector2(0f, -102f), new Vector2(860f, 60f));
+                buttons[i] = card;
+                backgrounds[i] = card.GetComponent<Image>();
+            }
+
+            SuperShopController controller = canvas.AddComponent<SuperShopController>();
+            Set(controller, "mainPanel", main.gameObject);
+            Set(controller, "shopPanel", shop.gameObject);
+            Set(controller, "openButton", open);
+            Set(controller, "openDetailLabel", openDetail);
+            Set(controller, "backButton", back);
+            Set(controller, "coinsLabel", coins);
+            Set(controller, "cardButtons", buttons);
+            Set(controller, "cardStates", states);
+            Set(controller, "cardBackgrounds", backgrounds);
+            shop.gameObject.SetActive(false);
         }
 
         private static LevelCard BuildLevelCard(Transform parent)
@@ -294,6 +375,16 @@ namespace ShadowStrike.Editor
             Set(card, "lockIcon", lockIcon.gameObject);
             button.gameObject.SetActive(false);
             return card;
+        }
+
+        // A bar segment whose right anchor is the filled fraction.
+        private static RectTransform Fill(string name, Transform parent, Color color)
+        {
+            RectTransform rect = Stretch(name, parent);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
         }
 
         private static void BuildJoystick(Transform safe)

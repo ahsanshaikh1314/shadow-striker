@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
 using ShadowStrike.Player;
@@ -45,7 +45,7 @@ namespace ShadowStrike.Endless
             GameEvents.OnGuardKilled += HandleGuardKilled;
             GameEvents.OnPlayerHiddenChanged += HandlePlayerHiddenChanged;
             RunModifiers.TryConsumeBladeDeflect = HandleTryConsumeBladeDeflect;
-            RunModifiers.OnSentinelSurgeTriggered = HandleSentinelSurge;
+            GameEvents.OnAlarmRaised += HandleAlarm;
         }
 
         private void OnDisable()
@@ -56,10 +56,7 @@ namespace ShadowStrike.Endless
             {
                 RunModifiers.TryConsumeBladeDeflect = null;
             }
-            if (RunModifiers.OnSentinelSurgeTriggered == HandleSentinelSurge)
-            {
-                RunModifiers.OnSentinelSurgeTriggered = null;
-            }
+            GameEvents.OnAlarmRaised -= HandleAlarm;
         }
 
         private void Update()
@@ -111,6 +108,7 @@ namespace ShadowStrike.Endless
                 {
                     _empCheckTimer = 0.2f;
                     float duration = RunModifiers.Active.GetEffectValue(BuffEffectType.EmpStep);
+                    streamer.StunTurrets(player.transform.position, 4f, 1.5f);
                     if (streamer.TryEmpNearestLaser(player.transform.position, 2.2f, Mathf.Max(1.0f, duration)))
                     {
                         _empCooldown = Mathf.Max(3.0f, 8.0f - 1.5f * (empStacks - 1));
@@ -264,21 +262,19 @@ namespace ShadowStrike.Endless
             if (player != null && streamer != null)
             {
                 streamer.ReduceNearbySentinelAwareness(player.transform.position, 10f, 0.5f);
+                ShadowStrike.Guards.AlarmNet.Shorten(2f);
             }
             EndlessEvents.RaiseStatusBanner("SHADOW SURGE!");
         }
 
-        private void HandleSentinelSurge(MonoBehaviour guard)
+        // Every alarm costs ground: the storm surges forward.
+        private void HandleAlarm()
         {
-            if (player != null && !player.IsDead)
-            {
-                player.TakeDamage(1);
-            }
             if (storm != null && config != null)
             {
                 storm.LurchForward(config.sentinelSurgeStormLurch);
             }
-            EndlessEvents.RaiseStatusBanner("SECURITY SURGE! STORM CLOSING IN");
+            EndlessEvents.RaiseStatusBanner("ALARM! STORM CLOSING IN");
         }
     }
 }

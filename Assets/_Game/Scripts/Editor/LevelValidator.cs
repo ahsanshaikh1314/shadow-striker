@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -120,6 +120,16 @@ namespace ShadowStrike.Editor
             foreach (LevelPlan.Item k in plan.Keys) Require(seen, k.X, k.Z, k.Colour + " key", problems);
             foreach (LevelPlan.Item c in plan.Coins) Require(seen, c.X, c.Z, "coin", problems);
             foreach (LevelPlan.Item h in plan.HidingSpots) Require(seen, h.X, h.Z, "hiding spot", problems);
+            foreach (LevelPlan.Item s in plan.Switches)
+            {
+                Require(seen, s.X, s.Z, "switch", problems);
+                if (!plan.Turrets.Exists(t => t.Id == s.Colour)) problems.Add($"switch {s.Colour} has no turret");
+            }
+            foreach (LevelPlan.Turret t in plan.Turrets)
+            {
+                if (plan.RoomAt(t.X, t.Z) == null) problems.Add($"turret at ({t.X}, {t.Z}) is outside the rooms");
+                if (t.Id != null && !plan.Switches.Exists(s => s.Colour == t.Id)) problems.Add($"turret {t.Id} has no switch");
+            }
         }
 
         private static void Require(HashSet<long> seen, float x, float z, string what, List<string> problems)
@@ -184,19 +194,32 @@ namespace ShadowStrike.Editor
                     foreach (float heading in g.Headings) poses.Add(new[] { g.X, g.Z, g.Yaw + heading });
                 }
 
-                float range = g.IsBoss ? 8.5f : g.Kind == LevelPlan.GuardKind.Hunter ? 7f : 8f;
-                double half = g.IsBoss ? 40.0 : 35.0;
+                LevelPlan.Vision(g.Kind, out float range, out float half);
+                if (g.Kind == LevelPlan.GuardKind.Sniper && g.Headings.Count == 0) half += LevelPlan.SniperSweep;
                 foreach (float[] p in poses)
                 {
-                    double dx = plan.SpawnX - p[0], dz = plan.SpawnZ - p[1], distance = Math.Sqrt(dx * dx + dz * dz);
-                    double off = Math.Abs(Math.IEEERemainder(Math.Atan2(dx, dz) * 180.0 / Math.PI - p[2], 360.0));
-                    if (distance <= range && off <= half && LineOfSight(plan, p[0], p[1], plan.SpawnX, plan.SpawnZ))
+                    if (Sees(plan, p[0], p[1], p[2], range, half))
                     {
                         problems.Add($"{g.Kind} at ({g.X}, {g.Z}) can see the spawn point");
                         break;
                     }
                 }
             }
+
+            foreach (LevelPlan.Turret t in plan.Turrets)
+            {
+                if (Sees(plan, t.X, t.Z, t.Yaw, LevelPlan.TurretRange, LevelPlan.TurretHalfAngle + LevelPlan.TurretSweep))
+                {
+                    problems.Add($"turret at ({t.X}, {t.Z}) can see the spawn point");
+                }
+            }
+        }
+
+        private static bool Sees(LevelPlan plan, float x, float z, float yaw, float range, float half)
+        {
+            double dx = plan.SpawnX - x, dz = plan.SpawnZ - z, distance = Math.Sqrt(dx * dx + dz * dz);
+            double off = Math.Abs(Math.IEEERemainder(Math.Atan2(dx, dz) * 180.0 / Math.PI - yaw, 360.0));
+            return distance <= range && off <= half && LineOfSight(plan, x, z, plan.SpawnX, plan.SpawnZ);
         }
 
         private static bool LineOfSight(LevelPlan plan, float ax, float az, float bx, float bz)
@@ -236,7 +259,7 @@ namespace ShadowStrike.Editor
                     }
                     foreach (LevelPlan.Guard g in plan.Guards)
                     {
-                        if (Math.Abs(x - g.X) < 0.3f && Math.Abs(z - g.Z) < 0.6f) c = g.IsBoss ? 'B' : g.Kind.ToString()[0];
+                        if (Math.Abs(x - g.X) < 0.3f && Math.Abs(z - g.Z) < 0.6f) c = g.IsBoss ? 'B' : "SGH??NWJMP"[(int)g.Kind];
                     }
                     map.Append(c);
                 }

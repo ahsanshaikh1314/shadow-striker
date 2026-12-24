@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.UI;
 using UnityEngine;
 
@@ -26,8 +26,8 @@ namespace ShadowStrike.Player
         [SerializeField] [Min(0.01f)] private float turnSmoothTime = 0.06f;
 
         [Header("Health (Section 13.3)")]
-        [SerializeField] [Min(1)] private int maxHP = 3;
-        [SerializeField] [Min(0f)] private float hitInvincibilityTime = 1.0f;
+        [SerializeField] [Min(1)] private int maxHP = 100;
+        [SerializeField] [Min(0f)] private float hitInvincibilityTime = 0.6f;
 
         [Header("References")]
         [SerializeField] private VirtualJoystick joystick;
@@ -40,6 +40,9 @@ namespace ShadowStrike.Player
         private Vector2 _moveInput;
         private float _turnVelocity;
         private float _invincibilityTimer;
+        private float _poisonTimer;
+        private float _poisonRate;
+        private float _poisonCarry;
         private int _currentHP;
         private int _baseMaxHP;
         private int _hidingOverlapCount;
@@ -51,6 +54,8 @@ namespace ShadowStrike.Player
         public int CurrentHP => _currentHP;
         public int MaxHP => maxHP;
         public bool IsHidden => _isHidden;
+        /// <summary>Health the poison has still to take.</summary>
+        public int PoisonPending => _poisonTimer > 0f ? Mathf.CeilToInt(_poisonTimer * _poisonRate) : 0;
         public bool IsInvincible => _invincibilityTimer > 0f;
         public bool IsDead => _currentHP <= 0;
         public bool IsMoving => _rb != null && _rb.linearVelocity.sqrMagnitude > 0.04f;
@@ -112,6 +117,7 @@ namespace ShadowStrike.Player
             }
 
             _moveInput = joystick != null ? joystick.Direction : Vector2.zero;
+            TickPoison(Time.deltaTime);
 
             if (_invincibilityTimer > 0f)
             {
@@ -158,8 +164,40 @@ namespace ShadowStrike.Player
             joystick = newJoystick;
         }
 
+        public void GrantInvincibility(float seconds) => _invincibilityTimer = Mathf.Max(_invincibilityTimer, seconds);
+
+        /// <summary>Damage over time. A new dose refreshes the old one; it never kills on its own.</summary>
+        public void ApplyPoison(float perSecond, float seconds)
+        {
+            if (perSecond <= 0f || seconds <= 0f || IsDead) return;
+            _poisonRate = perSecond;
+            _poisonTimer = seconds;
+        }
+
+        private void CurePoison()
+        {
+            _poisonTimer = 0f;
+            _poisonCarry = 0f;
+        }
+
+        private void TickPoison(float deltaTime)
+        {
+            if (_poisonTimer <= 0f) return;
+            _poisonTimer -= deltaTime;
+            _poisonCarry += _poisonRate * deltaTime;
+            int damage = Mathf.FloorToInt(_poisonCarry);
+            if (damage <= 0) return;
+
+            _poisonCarry -= damage;
+            int left = Mathf.Max(1, _currentHP - damage);
+            if (left == _currentHP) return;
+            _currentHP = left;
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
         public void EnterHidingSpot()
         {
+            CurePoison();
             _hidingOverlapCount++;
             UpdateHiddenState();
         }
@@ -214,6 +252,7 @@ namespace ShadowStrike.Player
                 return;
             }
 
+            CurePoison();
             _currentHP = Mathf.Min(maxHP, _currentHP + amount);
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.25f, 0.9f, 0.5f, 1f), 6, 0.35f);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
@@ -286,6 +325,7 @@ namespace ShadowStrike.Player
             maxHP = _baseMaxHP;
             _currentHP = maxHP;
             _invincibilityTimer = 0f;
+            CurePoison();
             _hidingOverlapCount = 0;
             _moveInput = Vector2.zero;
             _turnVelocity = 0f;
@@ -332,25 +372,9 @@ namespace ShadowStrike.Player
 
         private void HandleLevelFailed(FailReason reason)
         {
-            _moveInput = Vector2.zero;
-            if (_rb != null)
-            {
-                _rb.linearVelocity = Vector3.zero;
-            }
-            ClearHitFlash();
-            SetVisualVisible(true);
-
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, 0f);
-                if (reason == FailReason.SentinelAlert)
-                {
-                    animator.SetBool(AnimCaughtHash, true);
-                }
-                else
-                {
-                    animator.SetBool(AnimDeadHash, true);
-                }
+                animator.SetBool(AnimDeadHash, true);
             }
         }
 

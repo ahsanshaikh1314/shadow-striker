@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -260,6 +260,9 @@ namespace ShadowStrike.Editor
             AddExitTransition(atkSlash, locomotion, 0.82f, 0.1f);
             AddExitTransition(atkSpin, locomotion, 0.78f, 0.12f);
             AddExitTransition(atkRoll, locomotion, 0.85f, 0.1f);
+            AddMoveInterrupt(atkSlash, locomotion, 0.35f);
+            AddMoveInterrupt(atkSpin, locomotion, 0.25f);
+            AddMoveInterrupt(atkRoll, locomotion, 0.45f);
 
             // 4. Hit Stagger
             AnimatorState getHit = sm.AddState("GetHit");
@@ -275,6 +278,7 @@ namespace ShadowStrike.Editor
             hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Caught");
             hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Victory");
             AddExitTransition(getHit, locomotion, 0.85f, 0.1f);
+            AddMoveInterrupt(getHit, locomotion, 0.3f);
 
             // 5. Caught by Sentinel (StunnedLoop), Death, and Level Victory (Buff)
             AnimatorState caught = sm.AddState("Caught");
@@ -325,6 +329,9 @@ namespace ShadowStrike.Editor
             alertShout.motion = LoadBlinkClip("Combat/Buff.fbx", "Buff");
             alertShout.speed = 1.35f;
             AddAnyStateTrigger(sm, alertShout, "Alert", 0.06f);
+            AddExitTransition(alertShout, suspicious, 0.7f, 0.12f);
+            AddMoveInterrupt(alertShout, suspicious, 0.3f);
+            AddStrike(controller, sm, suspicious);
 
             AddGuardHitAndDeath(sm, patrol);
             EditorUtility.SetDirty(controller);
@@ -361,6 +368,8 @@ namespace ShadowStrike.Editor
 
             AddAnyStateTrigger(sm, fireShot, "Fire", 0.04f);
             AddExitTransition(fireShot, aimReady, 0.85f, 0.08f);
+            AddMoveInterrupt(fireShot, patrol, 0.2f);
+            AddStrike(controller, sm, patrol);
 
             AddGuardHitAndDeath(sm, patrol);
             EditorUtility.SetDirty(controller);
@@ -400,6 +409,11 @@ namespace ShadowStrike.Editor
 
             AddBoolTransition(patrol, combatStance, "IsAttacking", true, 0.08f);
             AddBoolTransition(patrol, combatStance, "IsSuspicious", true, 0.1f);
+            // Only stand in the stance while standing, or a running boss would flicker between the two.
+            foreach (AnimatorStateTransition enter in patrol.transitions)
+            {
+                enter.AddCondition(AnimatorConditionMode.Less, 0.5f, "Speed");
+            }
 
             AnimatorStateTransition backToPatrol = combatStance.AddTransition(patrol);
             backToPatrol.hasExitTime = false;
@@ -411,6 +425,11 @@ namespace ShadowStrike.Editor
             AddExitTransition(bossFire, combatStance, 0.8f, 0.1f);
 
             AddAnyStateTrigger(sm, bossAlert, "Alert", 0.06f);
+            AddExitTransition(bossAlert, combatStance, 0.7f, 0.12f);
+            AddMoveInterrupt(bossAlert, patrol, 0.3f);
+            AddMoveInterrupt(bossFire, patrol, 0.2f);
+            AddMoveInterrupt(combatStance, patrol, 0f);
+            AddStrike(controller, sm, patrol);
 
             AddGuardHitAndDeath(sm, patrol, deathSpeed: 0.85f);
             EditorUtility.SetDirty(controller);
@@ -423,11 +442,33 @@ namespace ShadowStrike.Editor
             hitState.speed = 1.4f;
             AddAnyStateTrigger(sm, hitState, "Hit", 0.04f);
             AddExitTransition(hitState, returnState, 0.88f, 0.1f);
+            AddMoveInterrupt(hitState, returnState, 0.3f);
 
             AnimatorState deathState = sm.AddState("Death");
             deathState.motion = LoadBlinkClip("Combat/Death.fbx", "Death");
             deathState.speed = deathSpeed;
             AddAnyStateTrigger(sm, deathState, "Dead", 0.06f);
+        }
+
+        // Once the body is moving, the legs must run: leave the pose after this much of it.
+        private static void AddMoveInterrupt(AnimatorState from, AnimatorState to, float earliest)
+        {
+            AnimatorStateTransition tr = from.AddTransition(to);
+            tr.hasExitTime = earliest > 0f;
+            tr.exitTime = earliest;
+            tr.duration = 0.1f;
+            tr.AddCondition(AnimatorConditionMode.Greater, 0.5f, "Speed");
+        }
+
+        // A melee blow: the Warden's halberd and the Ninja's dash.
+        private static void AddStrike(AnimatorController controller, AnimatorStateMachine sm, AnimatorState returnState)
+        {
+            controller.AddParameter("Strike", AnimatorControllerParameterType.Trigger);
+            AnimatorState strike = sm.AddState("Strike");
+            strike.motion = LoadBlinkClip("Combat/MeleeAttack_OneHanded.fbx", "MeleeAttack_OneHanded");
+            strike.speed = 1.2f;
+            AddAnyStateTrigger(sm, strike, "Strike", 0.05f);
+            AddExitTransition(strike, returnState, 0.85f, 0.1f);
         }
 
         private static void AddAttackVariant(AnimatorStateMachine sm, AnimatorState targetState, int index)
