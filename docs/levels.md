@@ -1,8 +1,8 @@
 # Levels
 
-Layouts live in the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Every corridor is 11 m wide; the camera shows about 10 m at the player's depth. Every room has boxes for cover (keep them clear of patrol routes).
+Layouts live in the `PopulateLevelLayout` switch in `ShadowStrikeLevelBuilder`. Every corridor is 11 m wide; the camera shows about 10 m at the player's depth. Each level is a floor plan of rooms with offset doorways, split lanes, corners and pillars (keep walls and boxes clear of patrol routes).
 
-Helpers: `AddGate` (low wall with one opening), `AddCrate`, `SpawnGuard` (patrol waypoints), `SpawnLookout` (turning on the spot), `SpawnLaser` (static beam of a given length), `SpawnSweeper`, `SpawnHidingSpot`.
+Helpers: `AcrossWall` (runs left to right), `AlongWall` (runs toward the far end), `AddGate` (full-width room divider with one opening), `AddCrate`, `SpawnGuard` (patrol waypoints), `SpawnLookout` (turning on the spot), `SpawnLaser` (static beam of a given length), `SpawnSweeper`, `SpawnHidingSpot`.
 
 ## Design rules
 
@@ -10,6 +10,8 @@ Helpers: `AddGate` (low wall with one opening), `AddCrate`, `SpawnGuard` (patrol
 - Every boss needs a timed approach; walking straight at it must fail.
 - Every level must be clearable, with every guard killed, without being seen.
 - Leave a gap of at least 1.2 m beside a static beam (the player is 0.8 m wide).
+- Make doorways at least 2 m wide so chasing guards can path through them.
+- Interior walls are 1.5 m tall, lower than the outer walls, so the camera sees over them.
 
 | Level | Title | Teaches |
 |---:|---|---|
