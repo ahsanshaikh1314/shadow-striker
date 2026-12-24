@@ -12,6 +12,14 @@ namespace ShadowStrike.Endless
         public static int BestKills => PlayerPrefs.GetInt(BestKillsKey, 0);
         public static int BestBosses => PlayerPrefs.GetInt(BestBossesKey, 0);
 
+        public static void Reset()
+        {
+            PlayerPrefs.DeleteKey(BestDistanceKey);
+            PlayerPrefs.DeleteKey(BestKillsKey);
+            PlayerPrefs.DeleteKey(BestBossesKey);
+            PlayerPrefs.Save();
+        }
+
         public static bool RecordRun(int distance, int kills, int bosses)
         {
             bool newRecord = false;

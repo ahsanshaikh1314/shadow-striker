@@ -21,10 +21,12 @@ namespace ShadowStrike.Guards
 
         private float _awarenessMeter;
         private float _surgeCooldownTimer;
+        private Vector3 _lastSeenPosition;
         private Camera _mainCamera;
 
         private float FillRate => (settings != null ? settings.meterFillRate : 0.5f) * RunModifiers.Active.SentinelFillRateMultiplier;
         private float DecayRate => settings != null ? settings.meterDecayRate : 1.0f;
+        private float SuspiciousTurnSpeed => settings != null ? settings.suspiciousTurnSpeedDegPerSec : 60f;
 
         public float AwarenessMeter => _awarenessMeter;
 
@@ -51,14 +53,18 @@ namespace ShadowStrike.Guards
 
         protected override void UpdateGuardBehavior(float deltaTime)
         {
-            UpdatePatrol(deltaTime);
+            bool detecting = Sensor.IsDetectingPlayer;
+            if (detecting && Sensor.PlayerTransform != null)
+            {
+                _lastSeenPosition = Sensor.PlayerTransform.position;
+            }
 
             if (_surgeCooldownTimer > 0f)
             {
                 _surgeCooldownTimer -= deltaTime;
             }
 
-            if (Sensor.IsDetectingPlayer)
+            if (detecting)
             {
                 _awarenessMeter = Mathf.Clamp01(_awarenessMeter + FillRate * deltaTime);
             }
@@ -67,7 +73,23 @@ namespace ShadowStrike.Guards
                 _awarenessMeter = Mathf.Clamp01(_awarenessMeter - DecayRate * deltaTime);
             }
 
+            bool wasSuspicious = CurrentState == GuardState.Suspicious;
             CurrentState = _awarenessMeter > 0f ? GuardState.Suspicious : GuardState.Patrol;
+            if (!wasSuspicious && CurrentState == GuardState.Suspicious)
+            {
+                NotifySpotted();
+            }
+
+            // A suspicious Sentinel stops and watches the last place it saw the player.
+            if (CurrentState == GuardState.Suspicious)
+            {
+                UpdateAnimatorSpeed(0f);
+                RotateTowardPosition(_lastSeenPosition, SuspiciousTurnSpeed, deltaTime);
+            }
+            else
+            {
+                UpdatePatrol(deltaTime);
+            }
             if (CharacterAnimator != null)
             {
                 CharacterAnimator.SetBool(AnimSuspiciousHash, _awarenessMeter > 0.001f);

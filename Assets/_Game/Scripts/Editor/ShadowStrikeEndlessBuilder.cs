@@ -28,7 +28,7 @@ namespace ShadowStrike.Editor
     {
         private const string EndlessDataRoot = "Assets/_Game/Data/Endless";
         private const string EndlessPrefabsRoot = "Assets/_Game/Prefabs/Endless";
-        private const string EndlessScenePath = "Assets/_Game/Scenes/EndlessMode.unity";
+        public const string EndlessScenePath = "Assets/_Game/Scenes/EndlessMode.unity";
 
         private class BuilderAssets
         {
@@ -67,7 +67,7 @@ namespace ShadowStrike.Editor
             GameObject stormPrefab = CreateStormWallPrefab(assets);
 
             EndlessModeConfig config = CreateOrUpdateModeConfig(buffs, chunks, bossChunk);
-            BuildEndlessScene(config, stormPrefab);
+            BuildEndlessScene();
             RegisterSceneInBuildSettings();
 
             AssetDatabase.SaveAssets();
@@ -461,9 +461,11 @@ namespace ShadowStrike.Editor
             bossObj.transform.position = new Vector3(0f, 0f, 22f);
             bossObj.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
+            // The campaign boss prefab uses HunterGuard, so copy the shared fields only and
+            // leave the script reference alone.
             GunnerGuard oldGunner = bossObj.GetComponent<GunnerGuard>();
             EndlessBossGuard endlessBoss = bossObj.AddComponent<EndlessBossGuard>();
-            EditorUtility.CopySerialized(oldGunner, endlessBoss);
+            CopySharedFields(oldGunner, endlessBoss);
             Object.DestroyImmediate(oldGunner);
 
             // EntryTrigger + BossArenaController
@@ -507,6 +509,21 @@ namespace ShadowStrike.Editor
             def.prefab = prefabObj.GetComponent<EndlessChunkInstance>();
             EditorUtility.SetDirty(def);
             return def;
+        }
+
+        private static void CopySharedFields(Object source, Object destination)
+        {
+            SerializedObject from = new SerializedObject(source);
+            SerializedObject to = new SerializedObject(destination);
+            SerializedProperty property = from.GetIterator();
+            for (bool enter = true; property.NextVisible(enter); enter = false)
+            {
+                if (property.name != "m_Script" && to.FindProperty(property.propertyPath) != null)
+                {
+                    to.CopyFromSerializedProperty(property);
+                }
+            }
+            to.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameObject CreateStormWallPrefab(BuilderAssets assets)
@@ -561,9 +578,14 @@ namespace ShadowStrike.Editor
             return config;
         }
 
-        private static void BuildEndlessScene(EndlessModeConfig config, GameObject stormPrefab)
+        private static void BuildEndlessScene()
         {
+            AssetDatabase.SaveAssets();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Opening a new scene unloads unused assets, so load these afterwards.
+            EndlessModeConfig config = AssetDatabase.LoadAssetAtPath<EndlessModeConfig>($"{EndlessDataRoot}/EndlessModeConfig.asset");
+            GameObject stormPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{EndlessPrefabsRoot}/StormWall.prefab");
 
             // Lighting (zero real-time shadows)
             GameObject lightObj = new GameObject("Directional Light", typeof(Light), typeof(UniversalAdditionalLightData));
@@ -586,11 +608,7 @@ namespace ShadowStrike.Editor
             gmSo.FindProperty("winOnBossKill").boolValue = false;
             gmSo.ApplyModifiedPropertiesWithoutUndo();
 
-            AudioSource sfx = gmObj.AddComponent<AudioSource>();
-            sfx.playOnAwake = false;
-            SerializedObject audioSo = new SerializedObject(gmObj.GetComponent<AudioManager>());
-            audioSo.FindProperty("sfxSource").objectReferenceValue = sfx;
-            audioSo.ApplyModifiedPropertiesWithoutUndo();
+            ShadowStrikeLevelBuilder.WireGameAudio(gmObj);
 
             // GameHUD + EventSystem
             GameObject hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/GameHUD.prefab");
@@ -771,7 +789,7 @@ namespace ShadowStrike.Editor
             Image modalBg = modalObj.AddComponent<Image>();
             modalBg.color = new Color(0f, 0f, 0f, 0.80f);
 
-            CreateHudText("DraftHeader", modalObj.transform, font, "CHOOSE SHADOW TECHNIQUE", 44, new Vector2(0.05f, 0.84f), new Vector2(0.95f, 0.93f), TextAlignmentOptions.Center, Color.white);
+            CreateHudText("DraftHeader", modalObj.transform, font, "CHOOSE SHADOW TECHNIQUE", 44, new Vector2(0.05f, 0.802f), new Vector2(0.95f, 0.838f), TextAlignmentOptions.Center, Color.white);
 
             Button[] cardBtns = new Button[3];
             Image[] cardAccents = new Image[3];
@@ -800,8 +818,8 @@ namespace ShadowStrike.Editor
                 cardDescs[i].textWrappingMode = TextWrappingModes.Normal;
             }
 
-            // Run Summary Strip (above Fail panel Restart button)
-            GameObject summaryObj = CreateRect("RunSummaryStrip", safe.transform, new Vector2(0.08f, 0.22f), new Vector2(0.92f, 0.36f));
+            // Run Summary Strip (clear of the Fail panel, which fills the middle of the screen)
+            GameObject summaryObj = CreateRect("RunSummaryStrip", safe.transform, new Vector2(0.08f, 0.69f), new Vector2(0.92f, 0.79f));
             Image summaryBg = summaryObj.AddComponent<Image>();
             summaryBg.color = new Color(0.10f, 0.13f, 0.18f, 0.92f);
             summaryBg.raycastTarget = false;

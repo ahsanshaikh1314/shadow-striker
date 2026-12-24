@@ -22,14 +22,17 @@ namespace ShadowStrike.Guards
         private bool _hasCompletedWindUp;
 
         private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
+        private int BulletsPerShot => settings != null ? Mathf.Max(1, settings.bulletsPerShot) : 1;
+        private float BulletSpread => settings != null ? settings.bulletSpreadDegrees : 0f;
         private float FireInterval => (settings != null ? settings.fireInterval : 1.0f) * Mathf.Max(0.35f, RunModifiers.Active.GuardFireIntervalMultiplier);
+        private float AttackTurnSpeed => settings != null ? settings.attackTurnSpeedDegPerSec : 90f;
 
         protected override void Start()
         {
             base.Start();
             if (projectilePrefab != null)
             {
-                Projectile.Prewarm(projectilePrefab, 6);
+                Projectile.Prewarm(projectilePrefab, 6 * BulletsPerShot);
             }
         }
 
@@ -41,12 +44,16 @@ namespace ShadowStrike.Guards
                 return;
             }
 
+            if (CurrentState != GuardState.Attack)
+            {
+                NotifySpotted();
+            }
             CurrentState = GuardState.Attack;
             UpdateAnimatorSpeed(0f);
-            SetAttackAnimator(true);
+            SetAttackAnimator(ShowAttackPose);
 
             Vector3 targetPos = Sensor.PlayerTransform.position;
-            RotateTowardPosition(targetPos, deltaTime);
+            RotateTowardPosition(targetPos, AttackTurnSpeed, deltaTime);
 
             if (!_hasCompletedWindUp)
             {
@@ -68,6 +75,9 @@ namespace ShadowStrike.Guards
             }
         }
 
+        /// <summary>False while a subclass is on the move and should keep its walk animation.</summary>
+        protected virtual bool ShowAttackPose => true;
+
         protected override bool CanBeAutoKilled()
         {
             // Per Sections 3.2 and 13.4, a firing Gunner is still killable from its back arc.
@@ -81,13 +91,18 @@ namespace ShadowStrike.Guards
 
         private void ReturnToPatrol(float deltaTime)
         {
+            StandDown();
+            UpdatePatrol(deltaTime);
+        }
+
+        /// <summary>Leaves the Attack state, so the next sighting starts a fresh aim wind-up.</summary>
+        protected void StandDown()
+        {
             if (CurrentState == GuardState.Attack)
             {
                 ResetCombatTimers();
             }
-
             CurrentState = GuardState.Patrol;
-            UpdatePatrol(deltaTime);
         }
 
         private void ResetCombatTimers()
@@ -116,9 +131,15 @@ namespace ShadowStrike.Guards
                 aimDir = transform.forward;
             }
 
-            Projectile.Spawn(projectilePrefab, spawnPos, aimDir, weaponSettings);
+            // Several bullets fan out evenly around the aim direction.
+            int count = BulletsPerShot;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (i - (count - 1) * 0.5f) * BulletSpread;
+                Projectile.Spawn(projectilePrefab, spawnPos, Quaternion.Euler(0f, angle, 0f) * aimDir, weaponSettings);
+            }
 
-            if (CharacterAnimator != null)
+            if (CharacterAnimator != null && ShowAttackPose)
             {
                 CharacterAnimator.SetTrigger(AnimFireHash);
             }

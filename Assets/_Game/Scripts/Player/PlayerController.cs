@@ -61,6 +61,7 @@ namespace ShadowStrike.Player
             _rb = GetComponent<Rigidbody>();
             _rb.useGravity = false;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
+            _rb.sleepThreshold = 0f; // Stay awake so triggers fire while standing still.
             _rb.constraints = RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionY;
 
             _spawnPosition = transform.position;
@@ -206,6 +207,18 @@ namespace ShadowStrike.Player
             }
         }
 
+        public void Heal(int amount)
+        {
+            if (amount <= 0 || IsDead)
+            {
+                return;
+            }
+
+            _currentHP = Mathf.Min(maxHP, _currentHP + amount);
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.25f, 0.9f, 0.5f, 1f), 6, 0.35f);
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
         public void PlayKillStrike(Vector3 targetPosition)
         {
             Vector3 toTarget = targetPosition - transform.position;
@@ -245,16 +258,6 @@ namespace ShadowStrike.Player
             {
                 _currentHP = Mathf.Min(_currentHP, maxHP);
             }
-            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
-        }
-
-        public void Heal(int amount)
-        {
-            if (amount <= 0 || IsDead)
-            {
-                return;
-            }
-            _currentHP = Mathf.Min(maxHP, _currentHP + amount);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
         }
 

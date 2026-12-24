@@ -1,3 +1,13 @@
 - 2026-XX-XX: <short bullet>
 - 2026-12-23: Add asset-generation reference for palette, role assembly, animation, fallback meshes, and prefab hierarchy.
 - 2026-12-23: Document Blink as an input library and generated animation assets in project guidance.
+- 2026-12-23: Make Gunners flankable and bullets dodgeable; Sentinels react; stationary guards look around.
+- 2026-12-23: Add hit-stop, camera shake, vibration, spotted mark and generated audio.
+- 2026-12-23: Add 3-star scoring, best times, coins and paid mid-level healing.
+- 2026-12-23: Redesign all 10 levels around gates, turning guards and unavoidable lasers.
+- 2026-12-23: Fix Git LFS patterns in .gitattributes.
+- 2026-12-23: Widen levels to 11 m, add cover boxes, and add chasing Hunter guards with grid pathfinding.
+- 2026-12-23: Lower the camera pitch from 60 to 48 degrees and lower the back wall.
+- 2026-12-23: Move the camera closer (13 m) and put all camera tuning in CameraConfig.
+- 2026-12-24: UI overhaul: themed HUD, menus, level cards and result screens with generated icons and animations.
+- 2026-12-24: Gunner bosses fire three bullets and chase within their room; fix level titles and hints not showing.

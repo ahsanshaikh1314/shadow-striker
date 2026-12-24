@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ShadowStrike.Player
 {
     /// <summary>
-    /// Fixed angled top-down follow camera (55-65 deg pitch) tuned for tall portrait levels.
+    /// Fixed angled follow camera for tall portrait levels. Tune it in CameraConfig.
     /// </summary>
     public class TopDownCameraFollow : MonoBehaviour, IResettable
     {
@@ -12,15 +12,15 @@ namespace ShadowStrike.Player
         [SerializeField] private Transform target;
         [SerializeField] private Vector3 targetLookOffset = new Vector3(0f, 0.8f, 1.2f);
 
-        [Header("Framing (Section 2)")]
-        [Range(55f, 65f)] [SerializeField] private float pitchAngle = 60f;
-        [Min(5f)] [SerializeField] private float followDistance = 15f;
-        [Min(0f)] [SerializeField] private float followSmoothTime = 0.07f;
-        [SerializeField] private float baseVerticalFov = 50f;
+        // Angle, distance and field of view live in CameraConfig.
         [SerializeField] private float referenceAspect = 9f / 16f;
 
         private Vector3 _smoothVelocity;
         private Camera _camera;
+        private Vector3 _basePosition;
+        private float _shakeAmplitude;
+        private float _shakeDuration;
+        private float _shakeRemaining;
 
         private void Awake()
         {
@@ -51,11 +51,12 @@ namespace ShadowStrike.Player
             }
 
             Vector3 desiredPosition = ComputeDesiredPosition();
-            transform.position = followSmoothTime > 0f
-                ? Vector3.SmoothDamp(transform.position, desiredPosition, ref _smoothVelocity, followSmoothTime)
+            _basePosition = CameraConfig.FollowSmoothTime > 0f
+                ? Vector3.SmoothDamp(_basePosition, desiredPosition, ref _smoothVelocity, CameraConfig.FollowSmoothTime)
                 : desiredPosition;
+            transform.position = _basePosition + ComputeShakeOffset();
 
-            transform.rotation = Quaternion.Euler(pitchAngle, 0f, 0f);
+            transform.rotation = Quaternion.Euler(CameraConfig.PitchAngle, 0f, 0f);
         }
 
         public void SetTarget(Transform newTarget)
@@ -74,6 +75,13 @@ namespace ShadowStrike.Player
             SnapToTarget();
         }
 
+        public void Shake(float amplitude, float duration)
+        {
+            _shakeAmplitude = amplitude;
+            _shakeDuration = duration;
+            _shakeRemaining = duration;
+        }
+
         public void SnapToTarget()
         {
             ApplyResponsiveFov();
@@ -83,8 +91,10 @@ namespace ShadowStrike.Player
             }
 
             _smoothVelocity = Vector3.zero;
-            transform.position = ComputeDesiredPosition();
-            transform.rotation = Quaternion.Euler(pitchAngle, 0f, 0f);
+            _shakeRemaining = 0f;
+            _basePosition = ComputeDesiredPosition();
+            transform.position = _basePosition;
+            transform.rotation = Quaternion.Euler(CameraConfig.PitchAngle, 0f, 0f);
         }
 
         private void ApplyResponsiveFov()
@@ -97,24 +107,38 @@ namespace ShadowStrike.Player
             // Preserve horizontal framing on narrow portrait phones (e.g. 20:9)
             if (_camera.aspect < referenceAspect)
             {
-                float refHalfRad = baseVerticalFov * 0.5f * Mathf.Deg2Rad;
+                float refHalfRad = CameraConfig.FieldOfView * 0.5f * Mathf.Deg2Rad;
                 float targetHorizHalfTan = Mathf.Tan(refHalfRad) * referenceAspect;
                 float adjustedVertRad = 2f * Mathf.Atan(targetHorizHalfTan / _camera.aspect);
-                _camera.fieldOfView = Mathf.Clamp(adjustedVertRad * Mathf.Rad2Deg, baseVerticalFov, 72f);
+                _camera.fieldOfView = Mathf.Clamp(adjustedVertRad * Mathf.Rad2Deg, CameraConfig.FieldOfView, 72f);
             }
             else
             {
-                _camera.fieldOfView = baseVerticalFov;
+                _camera.fieldOfView = CameraConfig.FieldOfView;
             }
+        }
+
+        private Vector3 ComputeShakeOffset()
+        {
+            if (_shakeRemaining <= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            // Unscaled so the shake still plays during hit-stop.
+            _shakeRemaining -= Time.unscaledDeltaTime;
+            float strength = _shakeAmplitude * Mathf.Clamp01(_shakeRemaining / _shakeDuration);
+            Vector2 jitter = Random.insideUnitCircle * strength;
+            return transform.right * jitter.x + transform.up * jitter.y;
         }
 
         private Vector3 ComputeDesiredPosition()
         {
-            float rad = pitchAngle * Mathf.Deg2Rad;
+            float rad = CameraConfig.PitchAngle * Mathf.Deg2Rad;
             Vector3 offset = new Vector3(
                 0f,
-                Mathf.Sin(rad) * followDistance,
-                -Mathf.Cos(rad) * followDistance);
+                Mathf.Sin(rad) * CameraConfig.FollowDistance,
+                -Mathf.Cos(rad) * CameraConfig.FollowDistance);
 
             return target.position + targetLookOffset + offset;
         }

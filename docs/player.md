@@ -7,3 +7,11 @@ Health defaults to 3 HP. `TakeDamage` ignores non-positive damage, dead players,
 Hiding uses an overlap counter rather than a single boolean input: entering a hiding-spot trigger increments it and exiting decrements it, clamped at zero. The player is hidden while the count is greater than zero, which updates the `IsHidden` animator parameter and raises `OnPlayerHiddenChanged`. Vision checks and guard auto-kills both reject a hidden player.
 
 When a guard begins its kill wind-up, it calls `PlayKillStrike`. The player faces the target, writes the current value to Animator integer `AttackIndex`, and triggers `Attack`; the index cycles through 0, 1, and 2. A slash arc is also spawned. This trigger occurs at the start of the guard's wind-up, before the guard is marked dead.
+
+## Healing and coins
+
+`GameManager.TryHeal` restores 1 HP for coins while playing and below max HP. The price starts at 50 and doubles with each use in the same attempt. `Wallet` (PlayerPrefs) starts at 50 coins; coins are earned only the first time each star is earned (clear +20, every guard +15, unseen and unhurt +15), so 10 levels give 550 coins in total. Spent coins are not refunded on restart. "Reset progress" resets stars, best times and the wallet. Healing is an addition to the original design doc, which specified joystick-only input and no monetization; coins cannot be bought.
+
+## Stars and feedback
+
+`GameManager` scores each clear and stores stars and best time through `LevelProgress`. `GameFeel` adds hit-stop, camera shake and vibration. Win and fail panels appear after 0.8 s.

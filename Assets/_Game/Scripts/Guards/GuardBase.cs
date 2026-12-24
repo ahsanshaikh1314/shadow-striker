@@ -31,18 +31,23 @@ namespace ShadowStrike.Guards
         [Header("Patrol")]
         [SerializeField] private Transform waypointContainer;
         [SerializeField] private List<Transform> waypoints = new List<Transform>();
+        [Tooltip("Yaw offsets from the spawn heading that a stationary guard cycles through. Empty = never turns.")]
+        [SerializeField] private float[] lookHeadings = new float[0];
 
         [Header("Visuals & Indicators")]
         [SerializeField] protected VisionConeVisual visionConeVisual;
         [SerializeField] private GameObject targetRingIndicator;
         [SerializeField] private GameObject visualRoot;
         [SerializeField] private Animator animator;
+        [SerializeField] private AlertMarkVisual alertMark;
 
         protected VisionSensor Sensor { get; private set; }
         protected PlayerController Player { get; private set; }
         protected Animator CharacterAnimator => animator;
         public GuardState CurrentState { get; protected set; } = GuardState.Patrol;
         public bool IsBoss => isBoss;
+        /// <summary>True once the guard is dead or its kill wind-up has started.</summary>
+        public bool IsKilledOrDying => _isDying || CurrentState == GuardState.Dead;
 
         private Collider _mainCollider;
         private Vector3 _spawnPosition;
@@ -51,6 +56,8 @@ namespace ShadowStrike.Guards
         private float _pauseTimer;
         private bool _isDying;
         private float _killWindUpTimer;
+        private int _lookIndex;
+        private float _lookPauseTimer;
 
         protected float PatrolMoveSpeed => (settings != null ? settings.patrolMoveSpeed : 2.5f) * RunModifiers.Active.GuardPatrolSpeedMultiplier;
         protected float TurnSpeedDegPerSec => settings != null ? settings.turnSpeedDegPerSec : 360f;
@@ -59,6 +66,8 @@ namespace ShadowStrike.Guards
         protected float KillRange => (settings != null ? settings.killRange : 1.5f) + RunModifiers.Active.KillRangeBonus;
         protected float BackArcDotThreshold => Mathf.Clamp((settings != null ? settings.backArcDotThreshold : -0.3f) + RunModifiers.Active.BackArcDotBonus, -0.95f, 0.85f);
         protected float KillWindUpDuration => Mathf.Max(0.05f, (settings != null ? settings.killWindUpDuration : 0.18f) * RunModifiers.Active.KillWindUpMultiplier);
+        protected float LookTurnSpeed => settings != null ? settings.lookTurnSpeedDegPerSec : 90f;
+        protected float LookPauseDuration => settings != null ? settings.lookPauseDuration : 1.6f;
 
         protected virtual void Awake()
         {
@@ -164,6 +173,7 @@ namespace ShadowStrike.Guards
             _isDying = false;
             CurrentState = GuardState.Dead;
             SetTargetRingActive(false);
+            HideAlertMark();
 
             if (_mainCollider != null)
             {
@@ -223,6 +233,8 @@ namespace ShadowStrike.Guards
             _killWindUpTimer = 0f;
             _currentWaypointIndex = 0;
             _pauseTimer = 0f;
+            _lookIndex = 0;
+            _lookPauseTimer = LookPauseDuration;
 
             transform.SetPositionAndRotation(_spawnPosition, _spawnRotation);
 
@@ -246,6 +258,7 @@ namespace ShadowStrike.Guards
             }
 
             SetTargetRingActive(false);
+            HideAlertMark();
             Sensor.ResetSensor();
             if (animator != null)
             {
@@ -260,8 +273,7 @@ namespace ShadowStrike.Guards
         {
             if (waypoints == null || waypoints.Count == 0)
             {
-                RotateToward(_spawnRotation, deltaTime);
-                UpdateAnimatorSpeed(0f);
+                UpdateLookAround(deltaTime);
                 return;
             }
 
@@ -270,7 +282,7 @@ namespace ShadowStrike.Guards
                 MoveTowardPoint(waypoints[0].position, deltaTime, out bool arrived);
                 if (arrived)
                 {
-                    RotateToward(_spawnRotation, deltaTime);
+                    UpdateLookAround(deltaTime);
                 }
                 return;
             }
@@ -297,14 +309,62 @@ namespace ShadowStrike.Guards
             }
         }
 
+        /// <summary>Call once when the guard first notices the player.</summary>
+        protected void NotifySpotted()
+        {
+            if (alertMark != null)
+            {
+                alertMark.Show();
+            }
+            GameEvents.RaisePlayerSpotted();
+        }
+
+        private void HideAlertMark()
+        {
+            if (alertMark != null)
+            {
+                alertMark.gameObject.SetActive(false);
+            }
+        }
+
+        private void UpdateLookAround(float deltaTime)
+        {
+            UpdateAnimatorSpeed(0f);
+
+            if (lookHeadings == null || lookHeadings.Length == 0)
+            {
+                RotateToward(_spawnRotation, LookTurnSpeed, deltaTime);
+                return;
+            }
+
+            Quaternion target = _spawnRotation * Quaternion.Euler(0f, lookHeadings[_lookIndex], 0f);
+            if (Quaternion.Angle(transform.rotation, target) > 0.5f)
+            {
+                RotateToward(target, LookTurnSpeed, deltaTime);
+                return;
+            }
+
+            _lookPauseTimer -= deltaTime;
+            if (_lookPauseTimer <= 0f)
+            {
+                _lookIndex = (_lookIndex + 1) % lookHeadings.Length;
+                _lookPauseTimer = LookPauseDuration;
+            }
+        }
+
         protected void RotateTowardPosition(Vector3 worldPosition, float deltaTime)
+        {
+            RotateTowardPosition(worldPosition, TurnSpeedDegPerSec, deltaTime);
+        }
+
+        protected void RotateTowardPosition(Vector3 worldPosition, float degreesPerSecond, float deltaTime)
         {
             Vector3 dir = worldPosition - transform.position;
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.0001f)
             {
                 Quaternion targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
-                RotateToward(targetRot, deltaTime);
+                RotateToward(targetRot, degreesPerSecond, deltaTime);
             }
         }
 
@@ -347,7 +407,7 @@ namespace ShadowStrike.Guards
             }
 
             float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
-            return dot <= BackArcDotThreshold;
+            return dot <= BackArcDotThreshold && Sensor.HasLineOfSight(Player.transform.position);
         }
 
         private void EvaluateAutoKill()
@@ -365,6 +425,7 @@ namespace ShadowStrike.Guards
         {
             _isDying = true;
             _killWindUpTimer = KillWindUpDuration;
+            HideAlertMark();
             UpdateAnimatorSpeed(0f, instant: true);
 
             if (animator != null)
@@ -394,6 +455,7 @@ namespace ShadowStrike.Guards
             _isDying = false;
             CurrentState = GuardState.Dead;
             SetTargetRingActive(false);
+            HideAlertMark();
 
             if (_mainCollider != null)
             {
@@ -448,15 +510,15 @@ namespace ShadowStrike.Guards
             reached = false;
             Vector3 dir = toTarget.normalized;
             Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
-            RotateToward(targetRot, deltaTime);
+            RotateToward(targetRot, TurnSpeedDegPerSec, deltaTime);
 
             transform.position = Vector3.MoveTowards(transform.position, targetPos, PatrolMoveSpeed * deltaTime);
             UpdateAnimatorSpeed(1f);
         }
 
-        private void RotateToward(Quaternion targetRotation, float deltaTime)
+        private void RotateToward(Quaternion targetRotation, float degreesPerSecond, float deltaTime)
         {
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, TurnSpeedDegPerSec * deltaTime);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, degreesPerSecond * deltaTime);
         }
 
         private void AdvanceWaypoint()

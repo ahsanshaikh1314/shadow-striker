@@ -60,7 +60,12 @@ namespace ShadowStrike.Endless
 
         private void Start()
         {
+            // Restart resets these through GameManager; the first run has to set them up here.
+            progression?.ResetState();
             ResetState();
+            storm?.ResetState();
+            specialEffects?.ResetState();
+            streamer?.ResetState();
         }
 
         private void Update()

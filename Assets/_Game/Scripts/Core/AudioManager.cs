@@ -18,6 +18,8 @@ namespace ShadowStrike.Core
         [SerializeField] private AudioClip hitClip;
         [SerializeField] private AudioClip winClip;
         [SerializeField] private AudioClip failClip;
+        [SerializeField] private AudioClip spottedClip;
+        [SerializeField] private AudioClip healClip;
 
         private void Awake()
         {
@@ -32,6 +34,8 @@ namespace ShadowStrike.Core
         private void OnEnable()
         {
             GameEvents.OnGuardKilled += HandleGuardKilled;
+            GameEvents.OnPlayerSpotted += HandlePlayerSpotted;
+            GameEvents.OnPlayerHealed += HandlePlayerHealed;
             GameEvents.OnPlayerHit += HandlePlayerHit;
             GameEvents.OnLevelCleared += HandleLevelCleared;
             GameEvents.OnLevelFailed += HandleLevelFailed;
@@ -40,12 +44,16 @@ namespace ShadowStrike.Core
         private void OnDisable()
         {
             GameEvents.OnGuardKilled -= HandleGuardKilled;
+            GameEvents.OnPlayerSpotted -= HandlePlayerSpotted;
+            GameEvents.OnPlayerHealed -= HandlePlayerHealed;
             GameEvents.OnPlayerHit -= HandlePlayerHit;
             GameEvents.OnLevelCleared -= HandleLevelCleared;
             GameEvents.OnLevelFailed -= HandleLevelFailed;
         }
 
         private void HandleGuardKilled(bool isBoss) => PlaySfx(killClip);
+        private void HandlePlayerSpotted() => PlaySfx(spottedClip);
+        private void HandlePlayerHealed() => PlaySfx(healClip);
         private void HandlePlayerHit(int damage) => PlaySfx(hitClip);
         private void HandleLevelCleared(int levelNumber) => PlaySfx(winClip);
         private void HandleLevelFailed(FailReason reason) => PlaySfx(failClip);

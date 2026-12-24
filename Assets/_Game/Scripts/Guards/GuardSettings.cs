@@ -21,6 +21,10 @@ namespace ShadowStrike.Guards
         [Min(0f)] public float waypointPauseDuration = 1.0f;
         [Min(0.05f)] public float waypointReachThreshold = 0.15f;
 
+        [Header("Look Around (stationary guards)")]
+        [Min(10f)] public float lookTurnSpeedDegPerSec = 90f;
+        [Min(0f)] public float lookPauseDuration = 1.6f;
+
         [Header("Auto-Kill")]
         [Min(0.5f)] public float killRange = 1.5f;
         [Range(-1f, 0f)] public float backArcDotThreshold = -0.3f;
@@ -29,9 +33,25 @@ namespace ShadowStrike.Guards
         [Header("Sentinel Awareness")]
         [Min(0.05f)] public float meterFillRate = 0.5f;
         [Min(0.05f)] public float meterDecayRate = 1.0f;
+        [Tooltip("How fast a suspicious Sentinel turns toward the player. Keep low enough to be out-circled up close.")]
+        [Min(10f)] public float suspiciousTurnSpeedDegPerSec = 60f;
 
         [Header("Gunner Combat")]
         [Min(0f)] public float aimWindUpTime = 0.25f;
         [Min(0.1f)] public float fireInterval = 1.0f;
+        [Tooltip("Turn rate while engaging. Must be slower than a circling player so the back arc can be reached.")]
+        [Min(10f)] public float attackTurnSpeedDegPerSec = 90f;
+
+        [Header("Volley")]
+        [Min(1)] public int bulletsPerShot = 1;
+        [Tooltip("Degrees between neighbouring bullets in a volley.")]
+        [Range(0f, 45f)] public float bulletSpreadDegrees = 14f;
+
+        [Header("Hunter (chasing guards)")]
+        [Tooltip("Keep well below the player's speed so it can be outrun.")]
+        [Min(0.1f)] public float chaseMoveSpeed = 2.2f;
+        [Min(0.1f)] public float roamMoveSpeed = 1.4f;
+        [Min(1f)] public float chaseStopDistance = 2.5f;
+        [Min(1f)] public float roamRadius = 5f;
     }
 }
