@@ -130,6 +130,17 @@ namespace ShadowStrike.Endless
             UpdateVisuals();
         }
 
+        /// <summary>Brings the storm up to ground that has just been removed.</summary>
+        public void AdvanceTo(float z)
+        {
+            if (_pausedForBoss) z = Mathf.Min(z, _bossClampMaxZ);
+            if (z > StormFrontZ)
+            {
+                StormFrontZ = z;
+                UpdateVisuals();
+            }
+        }
+
         public void ApplyStall(float seconds)
         {
             _stallTimer = Mathf.Max(_stallTimer, seconds);

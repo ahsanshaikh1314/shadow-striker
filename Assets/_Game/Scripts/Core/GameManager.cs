@@ -56,7 +56,7 @@ namespace ShadowStrike.Core
         private bool _wasSpotted;
         private bool _wasHurt;
         private int _healsUsed;
-        private int _pickups;
+        private int _pickupCoins;
         private float _runTime;
 
         public RunResult LastResult { get; private set; }
@@ -256,8 +256,16 @@ namespace ShadowStrike.Core
             GameEvents.RaiseLevelStarted(currentLevelNumber);
         }
 
-        /// <summary>Remembers a floor coin until the level is cleared.</summary>
-        public void CollectPickup(int index) => _pickups |= 1 << index;
+        /// <summary>A floor coin pays the moment it is picked up, and only once ever.</summary>
+        public void CollectPickup(int index)
+        {
+            if (LevelProgress.ClaimPickups(currentLevelNumber, 1 << index) == 0)
+            {
+                return;
+            }
+            _pickupCoins += CoinPickup.Value;
+            Wallet.Add(CoinPickup.Value);
+        }
 
         public bool TryHeal()
         {
@@ -327,7 +335,7 @@ namespace ShadowStrike.Core
             _wasSpotted = false;
             _wasHurt = false;
             _healsUsed = 0;
-            _pickups = 0;
+            _pickupCoins = 0;
             _runTime = 0f;
         }
 
@@ -349,17 +357,13 @@ namespace ShadowStrike.Core
             if ((newStars & LevelProgress.StarClear) != 0) coins += ClearReward;
             if ((newStars & LevelProgress.StarAllGuards) != 0) coins += BonusStarReward;
             if ((newStars & LevelProgress.StarGhost) != 0) coins += BonusStarReward;
-            for (int unclaimed = LevelProgress.ClaimPickups(currentLevelNumber, _pickups); unclaimed != 0; unclaimed &= unclaimed - 1)
-            {
-                coins += CoinPickup.Value;
-            }
             Wallet.Add(coins);
 
             bool isNewBest = LevelProgress.SubmitTime(currentLevelNumber, _runTime);
             return new RunResult
             {
                 Stars = stars,
-                CoinsEarned = coins,
+                CoinsEarned = coins + _pickupCoins, // floor coins were paid as they were picked up
                 Time = _runTime,
                 BestTime = LevelProgress.GetBestTime(currentLevelNumber),
                 IsNewBest = isNewBest

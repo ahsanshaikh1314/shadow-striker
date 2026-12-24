@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace ShadowStrike.Guards
@@ -11,8 +11,24 @@ namespace ShadowStrike.Guards
         private const float Height = 0.08f;
         private const int Segments = 24;
 
+        private static readonly int[] LaneTriangles = { 0, 1, 2, 0, 2, 3 };
+        private static readonly int[] FanTriangles = BuildFanTriangles();
+
+        private readonly Vector3[] _lane = new Vector3[4];
+        private readonly Vector3[] _fan = new Vector3[Segments + 2];
         private Mesh _mesh;
         private MeshRenderer _renderer;
+
+        private static int[] BuildFanTriangles()
+        {
+            var triangles = new int[Segments * 3];
+            for (int i = 0; i < Segments; i++)
+            {
+                triangles[i * 3 + 1] = i + 1;
+                triangles[i * 3 + 2] = i + 2;
+            }
+            return triangles;
+        }
 
         public static AttackTelegraph Create(string name, Material material)
         {
@@ -35,33 +51,26 @@ namespace ShadowStrike.Guards
         public void Lane(Vector3 origin, Vector3 direction, float length, float width)
         {
             float half = width * 0.5f;
+            _lane[0] = new Vector3(-half, 0f, 0f);
+            _lane[1] = new Vector3(-half, 0f, length);
+            _lane[2] = new Vector3(half, 0f, length);
+            _lane[3] = new Vector3(half, 0f, 0f);
             _mesh.Clear();
-            _mesh.vertices = new[]
-            {
-                new Vector3(-half, 0f, 0f), new Vector3(-half, 0f, length),
-                new Vector3(half, 0f, length), new Vector3(half, 0f, 0f)
-            };
-            _mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            _mesh.vertices = _lane;
+            _mesh.triangles = LaneTriangles;
             Show(origin, direction);
         }
 
         public void Wedge(Vector3 origin, Vector3 direction, float radius, float halfAngle)
         {
-            var vertices = new Vector3[Segments + 2];
-            var triangles = new int[Segments * 3];
             for (int i = 0; i <= Segments; i++)
             {
                 float angle = Mathf.Lerp(-halfAngle, halfAngle, (float)i / Segments) * Mathf.Deg2Rad;
-                vertices[i + 1] = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
-            }
-            for (int i = 0; i < Segments; i++)
-            {
-                triangles[i * 3 + 1] = i + 1;
-                triangles[i * 3 + 2] = i + 2;
+                _fan[i + 1] = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
             }
             _mesh.Clear();
-            _mesh.vertices = vertices;
-            _mesh.triangles = triangles;
+            _mesh.vertices = _fan;
+            _mesh.triangles = FanTriangles;
             Show(origin, direction);
         }
 

@@ -20,7 +20,7 @@ After editing a plan, run **Shadow Strike > Build Everything**.
 |---|---|
 | Key and locked door | Walking over the key lets its door open on approach. Shut doors block sight, bullets and paths |
 | Glass (`Glass` layer) | Blocks movement, bullets and kills, but not sight |
-| Floor coin | 5 coins, paid only on clearing the level and only once ever |
+| Floor coin | 5 coins, paid as it is picked up and only once ever |
 | Hiding spot, static beam, sweeper | As before |
 
 | Level | Title | Shape | Teaches |

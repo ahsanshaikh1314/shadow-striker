@@ -54,6 +54,10 @@ namespace ShadowStrike.Player
         public int CurrentHP => _currentHP;
         public int MaxHP => maxHP;
         public bool IsHidden => _isHidden;
+        /// <summary>The character model, turned by itself for a spin attack.</summary>
+        public Transform Visual => visualRoot != null ? visualRoot.transform : null;
+        public bool IsSpinning { get; private set; }
+
         /// <summary>Health the poison has still to take.</summary>
         public int PoisonPending => _poisonTimer > 0f ? Mathf.CeilToInt(_poisonTimer * _poisonRate) : 0;
         public bool IsInvincible => _invincibilityTimer > 0f;
@@ -162,6 +166,19 @@ namespace ShadowStrike.Player
         public void SetJoystick(VirtualJoystick newJoystick)
         {
             joystick = newJoystick;
+        }
+
+        /// <summary>Holds a two-handed swing and stills the legs while the body spins.</summary>
+        public void SetSpinning(bool spinning)
+        {
+            IsSpinning = spinning;
+            if (!spinning && visualRoot != null) visualRoot.transform.localRotation = Quaternion.identity;
+            if (spinning && animator != null)
+            {
+                animator.SetFloat(AnimSpeedHash, 0f);
+                animator.SetInteger(AnimAttackIndexHash, 1);
+                animator.SetTrigger(AnimAttackHash);
+            }
         }
 
         public void GrantInvincibility(float seconds) => _invincibilityTimer = Mathf.Max(_invincibilityTimer, seconds);
@@ -322,6 +339,7 @@ namespace ShadowStrike.Player
 
         public void ResetState()
         {
+            SetSpinning(false);
             maxHP = _baseMaxHP;
             _currentHP = maxHP;
             _invincibilityTimer = 0f;
@@ -454,7 +472,7 @@ namespace ShadowStrike.Player
         {
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, normalizedSpeed, 0.05f, Time.deltaTime);
+                animator.SetFloat(AnimSpeedHash, IsSpinning ? 0f : normalizedSpeed, 0.05f, Time.deltaTime);
             }
         }
     }

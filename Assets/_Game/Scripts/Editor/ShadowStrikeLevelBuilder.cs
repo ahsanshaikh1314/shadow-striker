@@ -398,7 +398,23 @@ namespace ShadowStrike.Editor
             SerializedObject so = new SerializedObject(pickup);
             so.FindProperty("index").intValue = index;
             so.FindProperty("visual").objectReferenceValue = visual;
+            so.FindProperty("popup").objectReferenceValue = CreateCoinPopup(root.transform);
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static TMPro.TextMeshPro CreateCoinPopup(Transform parent)
+        {
+            var obj = new GameObject("Popup", typeof(TMPro.TextMeshPro));
+            obj.transform.SetParent(parent, false);
+            var text = obj.GetComponent<TMPro.TextMeshPro>();
+            text.font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
+            text.fontSize = 7f;
+            text.fontStyle = TMPro.FontStyles.Bold;
+            text.alignment = TMPro.TextAlignmentOptions.Center;
+            text.color = new Color(1f, 0.82f, 0.2f, 1f);
+            text.rectTransform.sizeDelta = new Vector2(2.5f, 1f);
+            obj.SetActive(false);
+            return text;
         }
 
         private static void SetString(Object target, string property, string value)

@@ -319,7 +319,7 @@
 
             // 12: cell block. Loot against speed, no guns.
             @"title Treasury
-              hint Grab what you dare. Coins count only if you win.
+              hint Grab what you dare. Each coin pays once.
               hide -2 22
               hide -8 10
               hide 4 10

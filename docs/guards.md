@@ -32,6 +32,6 @@ A shout recruits up to 4 guards within 10 m. They path to the last place anyone 
 
 Ordinary guards see 6.4 m with a 31.5 degree half-angle (`LevelPlan.Vision` holds every kind); bosses and turrets are unchanged. Hiding spots go against walls and corners beside patrol routes and doorways, never in a doorway or a beam, and every level from 2 on has at least one.
 
-## Struck guards, Ninja and walking
+## Struck guards, bodies, Ninja and walking
 
-A hit that does not kill staggers the guard for 0.6 s; it then goes to where the attacker stood, looks all round for about 3 s and walks home. The Ninja stalks into dash range, leads a moving target, cannot be hurt mid-dash, and keeps track of the player within 7 m for 4 s after losing sight of them. The walk animation is driven by how far a guard actually moved each frame (`GuardBase.LateUpdate`), so movement code does not set it.
+A hit that does not kill throws the guard back up to 2.8 m and leaves it untouchable for 1.2 s; it spins to face the attacker, then fights or searches. A guard that sees a fallen comrade goes to investigate (once per body), and a Warden on such a search raises the alarm the instant it sees the player. From a hiding spot the player strikes from any side with 0.3 m extra reach, except guards already wounded. The Ninja stalks into dash range, leads a moving target, cannot be hurt mid-dash, and keeps track of the player within 7 m for 4 s after losing sight of them. The walk animation is driven by how far a guard actually moved each frame (`GuardBase.LateUpdate`), so movement code does not set it.

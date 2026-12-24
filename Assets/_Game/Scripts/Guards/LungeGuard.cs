@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using UnityEngine;
 
 namespace ShadowStrike.Guards
@@ -32,7 +32,7 @@ namespace ShadowStrike.Guards
         private AttackTelegraph _lane;
         private Rigidbody _playerBody;
 
-        public override bool IsInvulnerable => _phase == Phase.Dash;
+        public override bool IsInvulnerable => _phase == Phase.Dash || base.IsInvulnerable;
         protected override bool IsBusy => _phase != Phase.Watch;
         protected override bool IsOpenFromAnySide => _phase == Phase.Recover;
 

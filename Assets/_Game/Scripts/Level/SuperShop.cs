@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace ShadowStrike.Level
 {
@@ -14,7 +14,7 @@ namespace ShadowStrike.Level
         public static readonly string[] Descriptions =
         {
             "Dash to the nearest enemy and strike it.",
-            "Strike every enemy close around you.",
+            "Spin like a top and strike everyone you whirl past.",
             "Chain through four enemies with a killing blow each."
         };
         public static readonly int[] Prices = { 0, 150, 300 };

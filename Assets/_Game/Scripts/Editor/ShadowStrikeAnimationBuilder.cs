@@ -131,7 +131,10 @@ namespace ShadowStrike.Editor
 
             animator.runtimeAnimatorController = GetControllerForRole(role);
             animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            // Off-screen guards keep their state but skip posing the skeleton.
+            animator.cullingMode = role == BlinkCharacterRole.Player
+                ? AnimatorCullingMode.AlwaysAnimate
+                : AnimatorCullingMode.CullUpdateTransforms;
             animator.updateMode = AnimatorUpdateMode.Normal;
 
             Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);

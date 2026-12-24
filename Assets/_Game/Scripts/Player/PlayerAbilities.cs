@@ -28,6 +28,9 @@ namespace ShadowStrike.Player
         private const float WhirlRange = 3.5f;
         private const float FlurryRange = 7f;
         private const int FlurryTargets = 4;
+        private const float SpinSeconds = 0.9f;
+        private const int SpinTurns = 5;
+        private const float SpinTilt = 14f;
 
         [SerializeField] private Material chimeMaterial;
 
@@ -40,6 +43,7 @@ namespace ShadowStrike.Player
         private Vector3 _landing;
         private Vector3 _shift;
         private readonly List<GuardBase> _targets = new List<GuardBase>();
+        private readonly List<GuardBase> _swept = new List<GuardBase>();
 
         public int Charges { get; private set; } = ChargesPerLevel;
         public int Meter { get; private set; }
@@ -249,9 +253,7 @@ namespace ShadowStrike.Player
 
             if (type == SuperType.Whirlwind)
             {
-                CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, flash, WhirlRange);
-                CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation * Quaternion.Euler(0f, 180f, 0f), flash, WhirlRange);
-                foreach (GuardBase guard in targets) guard.ForceInstantBackstabKill(null, 1);
+                yield return Spin(flash);
             }
             else
             {
@@ -272,6 +274,41 @@ namespace ShadowStrike.Player
             Casting = false;
         }
 
+        // A spinning top: the body whirls with a wobble, trailing blades, and hits each guard it
+        // sweeps past once. The player can still steer.
+        private IEnumerator Spin(Color flash)
+        {
+            _player.GrantInvincibility(SpinSeconds + 0.3f);
+            _player.SetSpinning(true);
+            Transform body = _player.Visual;
+            var struck = new HashSet<GuardBase>();
+            float nextArc = 0f;
+
+            for (float time = 0f; time < SpinSeconds; time += Time.deltaTime)
+            {
+                float u = time / SpinSeconds;
+                float angle = 360f * SpinTurns * Mathf.SmoothStep(0f, 1f, u);
+                if (body != null)
+                {
+                    body.localRotation = Quaternion.AngleAxis(angle, Vector3.up) * Quaternion.Euler(SpinTilt * Mathf.Sin(u * Mathf.PI), 0f, 0f);
+                }
+                if (time >= nextArc)
+                {
+                    nextArc += 0.07f;
+                    CharacterVfxHelper.SpawnSlashArc(transform.position, Quaternion.Euler(0f, angle, 0f), flash, WhirlRange * 0.7f);
+                }
+
+                _swept.Clear();
+                _swept.AddRange(FindTargets());
+                foreach (GuardBase guard in _swept)
+                {
+                    if (struck.Add(guard)) guard.ForceInstantBackstabKill(null);
+                }
+                yield return null;
+            }
+            _player.SetSpinning(false);
+        }
+
         // Beside the target on the side we came from, or behind it if that spot is blocked.
         private Vector3 BlinkSpot(Transform target)
         {
@@ -290,6 +327,7 @@ namespace ShadowStrike.Player
         public void ResetState()
         {
             StopAllCoroutines();
+            _player.SetSpinning(false);
             Casting = false;
             Charges = ChargesPerLevel;
             Meter = 0;

@@ -9,6 +9,9 @@ namespace ShadowStrike.Endless
 {
     public class EndlessWorldStreamer : MonoBehaviour, IResettable
     {
+        private const float BuildAhead = 48f; // corridor kept ready in front of the player
+        private const float KeepBehind = 30f; // anything further back is taken by the storm and reused
+
         [SerializeField] private EndlessModeConfig config;
         [SerializeField] private PlayerController player;
         [SerializeField] private TopDownCameraFollow cameraFollow;
@@ -62,20 +65,12 @@ namespace ShadowStrike.Endless
 
             float playerZ = player.transform.position.z;
 
-            if (_activeChunks.Count >= 2 && playerZ >= _activeChunks[1].EndZ)
+            // At most one a frame, which is far quicker than anyone can run.
+            if (_nextChunkStartZ < playerZ + BuildAhead)
             {
                 SpawnNextChunk();
             }
-
-            if (_activeChunks.Count > 3 && stormController != null)
-            {
-                EndlessChunkInstance trailing = _activeChunks[0];
-                if (trailing.EndZ < stormController.StormFrontZ + 2f && trailing.EndZ < playerZ - 14f)
-                {
-                    ReturnChunkToPool(trailing);
-                    _activeChunks.RemoveAt(0);
-                }
-            }
+            RemoveChunksBehind(playerZ);
 
             _cullTimer -= Time.deltaTime;
             if (_cullTimer <= 0f)
@@ -94,6 +89,29 @@ namespace ShadowStrike.Endless
                 {
                     _activeChunks[i].ApplyStormSweep(stormZ);
                 }
+            }
+        }
+
+        // Off screen and either swallowed by the storm or simply far back. The storm is moved up to
+        // the cut, so nobody can walk back into the gap.
+        private void RemoveChunksBehind(float playerZ)
+        {
+            while (_activeChunks.Count > 1)
+            {
+                EndlessChunkInstance trailing = _activeChunks[0];
+                bool swallowed = stormController != null && trailing.EndZ < stormController.StormFrontZ + 2f
+                    && trailing.EndZ < playerZ - 14f;
+                if (!swallowed && trailing.EndZ >= playerZ - KeepBehind)
+                {
+                    return;
+                }
+
+                if (stormController != null)
+                {
+                    stormController.AdvanceTo(trailing.EndZ);
+                }
+                ReturnChunkToPool(trailing);
+                _activeChunks.RemoveAt(0);
             }
         }
 

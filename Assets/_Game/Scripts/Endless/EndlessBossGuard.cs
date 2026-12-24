@@ -51,6 +51,9 @@ namespace ShadowStrike.Endless
                     }
                 }
 
+                // Having leapt clear, it turns on whoever struck it.
+                if (Player != null) SearchFor(Player.transform.position);
+
                 EndlessEvents.RaiseBossMilestoneUpdated(true, RemainingPips, MaxPips);
                 EndlessEvents.RaiseStatusBanner($"ARMOR BROKEN! {RemainingPips} LEFT");
                 return;

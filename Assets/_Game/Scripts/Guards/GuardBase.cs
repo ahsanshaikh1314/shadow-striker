@@ -48,7 +48,12 @@ namespace ShadowStrike.Guards
         [SerializeField] [Min(1)] private int maxHits = 1;
         [SerializeField] private TMPro.TMP_Text hitPips;
 
-        private const float StaggerSeconds = 0.6f;
+        private const float KnockbackDistance = 2.8f;
+        private const float KnockbackSeconds = 0.25f;
+        private const float ReactSeconds = 1.2f; // untouchable this long after surviving a hit
+        private const float AmbushBonus = 0.3f;  // extra reach when striking from cover
+        private const float BodyCheckInterval = 0.3f;
+        private static readonly float[] KnockbackAngles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f };
         private const float SearchTurnSpeed = 220f;
         private const float LookSeconds = 0.8f;
         private static readonly float[] LookAngles = { 0f, 110f, -110f, 180f };
@@ -74,7 +79,12 @@ namespace ShadowStrike.Guards
         private float _repathTimer;
         private int _pathIndex;
         private int _hitsLeft = 1;
-        private float _staggerTimer;
+        private float _reactTimer;
+        private Vector3 _knockStart;
+        private Vector3 _knockEnd;
+        private bool _leftBody;
+        private float _bodyCheckTimer;
+        private readonly HashSet<GuardBase> _seenBodies = new HashSet<GuardBase>();
         private Vector3 _hitFrom;
         private Vector3 _lastPosition;
         private float _lookTime;
@@ -91,11 +101,13 @@ namespace ShadowStrike.Guards
         public bool IsKilledOrDying => (_isDying && _hitsLeft <= 1) || CurrentState == GuardState.Dead;
         public int HitsLeft => _hitsLeft;
         public bool IsAlerted => _errand == Errand.Alerted;
-        public bool IsStaggered => _staggerTimer > 0f;
+        public bool IsStaggered => _reactTimer > 0f;
+        /// <summary>A dead guard still lying where others can find it.</summary>
+        public bool HasBody => CurrentState == GuardState.Dead && _leftBody;
         /// <summary>Hunting whoever struck it.</summary>
         public bool IsSearching => _errand == Errand.Search;
         /// <summary>True while nothing can hurt the guard, such as a Ninja mid-dash.</summary>
-        public virtual bool IsInvulnerable => false;
+        public virtual bool IsInvulnerable => _reactTimer > 0f;
         /// <summary>True during a committed action that errands must not interrupt.</summary>
         protected virtual bool IsBusy => false;
 
@@ -156,6 +168,7 @@ namespace ShadowStrike.Guards
             _lastPosition = transform.position;
             moved.y = 0f;
             float distance = moved.magnitude;
+            if (_reactTimer > 0f) distance = 0f; // thrown back, not walking
             if (animator == null || Time.deltaTime <= 0f || distance > 1.5f) return; // a jump is not a step
             animator.SetFloat(AnimSpeedHash, distance / Time.deltaTime > 0.3f ? 1f : 0f, 0.1f, Time.deltaTime);
         }
@@ -197,14 +210,9 @@ namespace ShadowStrike.Guards
                 return;
             }
 
-            if (_staggerTimer > 0f)
+            if (_reactTimer > 0f)
             {
-                _staggerTimer -= Time.deltaTime;
-                if (_staggerTimer <= 0f)
-                {
-                    Sensor.enabled = true;
-                    SearchFor(_hitFrom);
-                }
+                React(Time.deltaTime);
                 return;
             }
 
@@ -218,6 +226,10 @@ namespace ShadowStrike.Guards
             {
                 AlarmNet.Report(Sensor.PlayerTransform.position);
                 if (AlarmNet.Active) Alert();
+            }
+            else if (!IsBusy)
+            {
+                LookForBodies(Time.deltaTime);
             }
 
             if (IsBusy || !RunErrand(Time.deltaTime))
@@ -528,18 +540,98 @@ namespace ShadowStrike.Guards
             }
 
             RefreshPips();
-            Stagger();
+            KnockBack();
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.78f, 0.25f, 1f), 6, 0.45f);
         }
 
-        /// <summary>Blinds and roots the guard for a moment.</summary>
-        protected void Stagger()
+        // Surviving a hit throws the guard clear, untouchable for a moment and fully aware of the
+        // attacker, so one ambush cannot be followed straight by another.
+        private void KnockBack()
         {
-            _staggerTimer = StaggerSeconds;
-            Sensor.ResetSensor();
-            Sensor.enabled = false;
+            _reactTimer = ReactSeconds;
+            _errand = Errand.None;
+            CurrentState = GuardState.Suspicious;
+            SetTargetRingActive(false);
             UpdateAnimatorSpeed(0f, instant: true);
+            _knockStart = transform.position;
+            _knockEnd = KnockbackPoint();
+            if (alertMark != null) alertMark.Show();
+            if (animator != null) animator.SetTrigger(AnimHitHash);
             OnStaggered();
+        }
+
+        // Straight back from the attacker if there is room, otherwise whichever way gets furthest away.
+        private Vector3 KnockbackPoint()
+        {
+            Vector3 away = transform.position - _hitFrom;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
+
+            int walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
+            Vector3 origin = transform.position + Vector3.up * 0.9f;
+            Vector3 best = transform.position;
+            float bestScore = 0f;
+            for (int i = 0; i < KnockbackAngles.Length; i++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, KnockbackAngles[i], 0f) * away;
+                float reach = Physics.SphereCast(origin, 0.35f, direction, out RaycastHit hit, KnockbackDistance, walls, QueryTriggerInteraction.Ignore)
+                    ? Mathf.Max(0f, hit.distance - 0.1f)
+                    : KnockbackDistance;
+                Vector3 end = ClampToRoom(transform.position + direction * reach);
+                Vector3 gap = end - _hitFrom;
+                gap.y = 0f;
+                if (gap.magnitude > bestScore + 0.3f)
+                {
+                    best = end;
+                    bestScore = gap.magnitude;
+                }
+                if (i == 0 && reach >= KnockbackDistance) break;
+            }
+            return best;
+        }
+
+        private void React(float deltaTime)
+        {
+            SetTargetRingActive(false);
+            float elapsed = ReactSeconds - _reactTimer;
+            _reactTimer -= deltaTime;
+            if (elapsed < KnockbackSeconds)
+            {
+                float t = Mathf.Clamp01((elapsed + deltaTime) / KnockbackSeconds);
+                transform.position = Vector3.Lerp(_knockStart, _knockEnd, 1f - (1f - t) * (1f - t));
+            }
+            RotateTowardPosition(_hitFrom, 720f, deltaTime); // spins round to face whoever did it
+
+            if (_reactTimer > 0f) return;
+            _reactTimer = 0f;
+            Sensor.ResetSensor();
+            if (!(AlarmNet.Active && Alert())) SearchFor(_hitFrom);
+            Sensor.EvaluateVisionImmediate();
+        }
+
+        // A fallen comrade puts a guard on edge: it goes to look, and raises the alarm faster.
+        private void LookForBodies(float deltaTime)
+        {
+            _bodyCheckTimer -= deltaTime;
+            if (_bodyCheckTimer > 0f || !Sensor.enabled) return;
+            _bodyCheckTimer = BodyCheckInterval;
+
+            foreach (GuardBase other in All)
+            {
+                if (!other.HasBody || !InView(other.transform.position) || !_seenBodies.Add(other)) continue;
+                SearchFor(other.transform.position);
+                return;
+            }
+        }
+
+        private bool InView(Vector3 point)
+        {
+            Vector3 offset = point - transform.position;
+            offset.y = 0f;
+            float range = Sensor.EffectiveVisionRange;
+            return offset.sqrMagnitude <= range * range
+                && Vector3.Angle(transform.forward, offset) <= Sensor.VisionHalfAngle
+                && Sensor.HasLineOfSight(point);
         }
 
         protected virtual void OnStaggered() { }
@@ -556,6 +648,9 @@ namespace ShadowStrike.Guards
         /// <summary>Keeps post and path in step when endless mode moves the world back to the origin.</summary>
         public void ShiftOrigin(Vector3 delta)
         {
+            _knockStart += delta;
+            _knockEnd += delta;
+            _hitFrom += delta;
             _spawnPosition += delta;
             _errandPoint += delta;
             for (int i = 0; i < _path.Count; i++) _path[i] += delta;
@@ -612,7 +707,7 @@ namespace ShadowStrike.Guards
         }
 
         /// <summary>One hit from range: chain blink, a reflected shot, a bomb or a super attack.</summary>
-        public void ForceInstantBackstabKill(PlayerController attacker, int damage = 1)
+        public void ForceInstantBackstabKill(PlayerController attacker, int damage = 1, Vector3? from = null)
         {
             if (CurrentState == GuardState.Dead || _isDying)
             {
@@ -624,7 +719,7 @@ namespace ShadowStrike.Guards
                 attacker.PlayKillStrike(transform.position);
             }
             _struckUnaware = false;
-            _hitFrom = attacker != null ? attacker.transform.position : transform.position;
+            _hitFrom = from ?? (Player != null ? Player.transform.position : transform.position);
             TakeHit(damage);
         }
 
@@ -660,7 +755,10 @@ namespace ShadowStrike.Guards
             _path.Clear();
             _pathIndex = 0;
             _hitsLeft = maxHits;
-            _staggerTimer = 0f;
+            _reactTimer = 0f;
+            _leftBody = false;
+            _bodyCheckTimer = 0f;
+            _seenBodies.Clear();
             _replanSearch = false;
             _lookTime = 0f;
             RefreshPips();
@@ -806,7 +904,7 @@ namespace ShadowStrike.Guards
 
         public bool IsPlayerInBackArcAndRange()
         {
-            if (Player == null || Player.IsDead || Player.IsHidden)
+            if (Player == null || Player.IsDead)
             {
                 return false;
             }
@@ -814,10 +912,16 @@ namespace ShadowStrike.Guards
             Vector3 toPlayer = Player.transform.position - transform.position;
             toPlayer.y = 0f;
 
-            float range = KillRange;
+            float range = KillRange + (Player.IsHidden ? AmbushBonus : 0f);
             if (toPlayer.sqrMagnitude > range * range)
             {
                 return false;
+            }
+
+            // From cover the player can take a guard from any side. A wounded one is wary of that.
+            if (Player.IsHidden && _hitsLeft >= maxHits)
+            {
+                return Sensor.HasClearStrike(Player.transform.position);
             }
 
             Vector3 flatForward = transform.forward;
@@ -875,6 +979,7 @@ namespace ShadowStrike.Guards
 
         protected virtual void CompleteKill()
         {
+            _leftBody = true;
             _isDying = false;
             CurrentState = GuardState.Dead;
             SetTargetRingActive(false);

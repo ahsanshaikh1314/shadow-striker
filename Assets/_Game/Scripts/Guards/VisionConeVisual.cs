@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace ShadowStrike.Guards
 {
@@ -21,6 +21,7 @@ namespace ShadowStrike.Guards
         private int[] _triangles;
         private Vector2[] _uvs;
         private float _updateTimer;
+        private bool _hasTriangles;
 
         private void Awake()
         {
@@ -134,8 +135,11 @@ namespace ShadowStrike.Guards
 
             _coneMesh.vertices = _vertices;
             _coneMesh.uv = _uvs;
-            _coneMesh.triangles = _triangles;
-            _coneMesh.RecalculateNormals();
+            if (!_hasTriangles)
+            {
+                _coneMesh.triangles = _triangles; // never changes, and the material is unlit: no normals
+                _hasTriangles = true;
+            }
             _coneMesh.RecalculateBounds();
         }
     }
