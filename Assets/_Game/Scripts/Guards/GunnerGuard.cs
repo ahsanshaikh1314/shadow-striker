@@ -1,3 +1,4 @@
+using ShadowStrike.Core;
 using UnityEngine;
 
 namespace ShadowStrike.Guards
@@ -21,7 +22,7 @@ namespace ShadowStrike.Guards
         private bool _hasCompletedWindUp;
 
         private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
-        private float FireInterval => settings != null ? settings.fireInterval : 1.0f;
+        private float FireInterval => (settings != null ? settings.fireInterval : 1.0f) * Mathf.Max(0.35f, RunModifiers.Active.GuardFireIntervalMultiplier);
 
         protected override void Start()
         {

@@ -25,6 +25,7 @@ namespace ShadowStrike.Guards
         private bool _rawDetection;
 
         public float VisionRange => settings != null ? settings.visionRange : fallbackVisionRange;
+        public float EffectiveVisionRange => VisionRange * RunModifiers.Active.VisionRangeMultiplier;
         public float VisionHalfAngle => settings != null ? settings.visionHalfAngle : fallbackVisionHalfAngle;
         public float EyeHeight => settings != null ? settings.eyeHeight : fallbackEyeHeight;
         public int StaggerInterval => Mathf.Max(1, settings != null ? settings.visionStaggerInterval : fallbackStaggerInterval);
@@ -131,7 +132,7 @@ namespace ShadowStrike.Guards
             Vector3 guardPos = transform.position;
             Vector3 playerPos = _player.transform.position;
 
-            float range = VisionRange;
+            float range = EffectiveVisionRange;
             Vector3 toPlayer = playerPos - guardPos;
             if (toPlayer.sqrMagnitude > range * range)
             {

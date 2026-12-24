@@ -41,6 +41,7 @@ namespace ShadowStrike.Player
         private float _turnVelocity;
         private float _invincibilityTimer;
         private int _currentHP;
+        private int _baseMaxHP;
         private int _hidingOverlapCount;
         private bool _isHidden;
         private int _attackVariant;
@@ -52,9 +53,11 @@ namespace ShadowStrike.Player
         public bool IsHidden => _isHidden;
         public bool IsInvincible => _invincibilityTimer > 0f;
         public bool IsDead => _currentHP <= 0;
+        public bool IsMoving => _rb != null && _rb.linearVelocity.sqrMagnitude > 0.04f;
 
         private void Awake()
         {
+            _baseMaxHP = maxHP;
             _rb = GetComponent<Rigidbody>();
             _rb.useGravity = false;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -140,7 +143,8 @@ namespace ShadowStrike.Player
                     turnSmoothTime);
 
                 _rb.MoveRotation(Quaternion.Euler(0f, smoothAngle, 0f));
-                _rb.linearVelocity = moveDir * (moveSpeed * inputMagnitude);
+                float effectiveMoveSpeed = moveSpeed * RunModifiers.Active.EffectiveMoveSpeedMultiplier;
+                _rb.linearVelocity = moveDir * (effectiveMoveSpeed * inputMagnitude);
             }
             else
             {
@@ -178,7 +182,7 @@ namespace ShadowStrike.Player
             }
 
             _currentHP = Mathf.Max(0, _currentHP - damage);
-            _invincibilityTimer = hitInvincibilityTime;
+            _invincibilityTimer = hitInvincibilityTime + RunModifiers.Active.HitInvincibilityBonus;
 
             GameEvents.RaisePlayerHit(damage);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
@@ -230,8 +234,53 @@ namespace ShadowStrike.Player
             _attackVariant = (_attackVariant + 1) % 3;
         }
 
+        public void ApplyMaxHPDelta(int delta, bool healDelta)
+        {
+            maxHP = Mathf.Max(1, maxHP + delta);
+            if (healDelta && delta > 0 && !IsDead)
+            {
+                _currentHP = Mathf.Min(maxHP, _currentHP + delta);
+            }
+            else
+            {
+                _currentHP = Mathf.Min(_currentHP, maxHP);
+            }
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
+        public void Heal(int amount)
+        {
+            if (amount <= 0 || IsDead)
+            {
+                return;
+            }
+            _currentHP = Mathf.Min(maxHP, _currentHP + amount);
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
+        public void TeleportTo(Vector3 worldPos)
+        {
+            _rb.position = worldPos;
+            transform.position = worldPos;
+            _rb.linearVelocity = Vector3.zero;
+        }
+
+        public void ClearInput()
+        {
+            _moveInput = Vector2.zero;
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+            }
+            if (joystick != null)
+            {
+                joystick.ResetJoystick();
+            }
+        }
+
         public void ResetState()
         {
+            maxHP = _baseMaxHP;
             _currentHP = maxHP;
             _invincibilityTimer = 0f;
             _hidingOverlapCount = 0;

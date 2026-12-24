@@ -52,13 +52,13 @@ namespace ShadowStrike.Guards
         private bool _isDying;
         private float _killWindUpTimer;
 
-        protected float PatrolMoveSpeed => settings != null ? settings.patrolMoveSpeed : 2.5f;
+        protected float PatrolMoveSpeed => (settings != null ? settings.patrolMoveSpeed : 2.5f) * RunModifiers.Active.GuardPatrolSpeedMultiplier;
         protected float TurnSpeedDegPerSec => settings != null ? settings.turnSpeedDegPerSec : 360f;
         protected float WaypointPauseDuration => settings != null ? settings.waypointPauseDuration : 1.0f;
         protected float WaypointReachThreshold => settings != null ? settings.waypointReachThreshold : 0.15f;
-        protected float KillRange => settings != null ? settings.killRange : 1.5f;
-        protected float BackArcDotThreshold => settings != null ? settings.backArcDotThreshold : -0.3f;
-        protected float KillWindUpDuration => settings != null ? settings.killWindUpDuration : 0.18f;
+        protected float KillRange => (settings != null ? settings.killRange : 1.5f) + RunModifiers.Active.KillRangeBonus;
+        protected float BackArcDotThreshold => Mathf.Clamp((settings != null ? settings.backArcDotThreshold : -0.3f) + RunModifiers.Active.BackArcDotBonus, -0.95f, 0.85f);
+        protected float KillWindUpDuration => Mathf.Max(0.05f, (settings != null ? settings.killWindUpDuration : 0.18f) * RunModifiers.Active.KillWindUpMultiplier);
 
         protected virtual void Awake()
         {
@@ -135,6 +135,87 @@ namespace ShadowStrike.Guards
         protected abstract bool CanBeAutoKilled();
         protected virtual void OnResetGuard() { }
 
+        protected bool IsDying => _isDying;
+        protected float KillWindUpTimer { get => _killWindUpTimer; set => _killWindUpTimer = value; }
+
+        public void RebindSpawnPose(Vector3 worldPos, Quaternion worldRot, Transform newWaypointContainer = null)
+        {
+            _spawnPosition = worldPos;
+            _spawnRotation = worldRot;
+            if (newWaypointContainer != null)
+            {
+                waypointContainer = newWaypointContainer;
+                waypoints.Clear();
+                for (int i = 0; i < waypointContainer.childCount; i++)
+                {
+                    waypoints.Add(waypointContainer.GetChild(i));
+                }
+            }
+            transform.SetPositionAndRotation(worldPos, worldRot);
+        }
+
+        public void ForceConsumeByStorm()
+        {
+            if (CurrentState == GuardState.Dead)
+            {
+                return;
+            }
+
+            _isDying = false;
+            CurrentState = GuardState.Dead;
+            SetTargetRingActive(false);
+
+            if (_mainCollider != null)
+            {
+                _mainCollider.enabled = false;
+            }
+            if (Sensor != null)
+            {
+                Sensor.enabled = false;
+            }
+            if (visionConeVisual != null)
+            {
+                visionConeVisual.SetVisible(false);
+                visionConeVisual.gameObject.SetActive(false);
+            }
+            if (visualRoot != null)
+            {
+                visualRoot.SetActive(false);
+            }
+        }
+
+        public void ForceInstantBackstabKill(PlayerController attacker)
+        {
+            if (CurrentState == GuardState.Dead || _isDying)
+            {
+                return;
+            }
+
+            if (attacker != null)
+            {
+                attacker.PlayKillStrike(transform.position);
+            }
+            CompleteKill();
+        }
+
+        public void SetVisionCulled(bool culled)
+        {
+            if (CurrentState == GuardState.Dead)
+            {
+                return;
+            }
+
+            if (Sensor != null)
+            {
+                Sensor.enabled = !culled;
+            }
+            if (visionConeVisual != null)
+            {
+                visionConeVisual.SetVisible(!culled);
+                visionConeVisual.enabled = !culled;
+            }
+        }
+
         public virtual void ResetState()
         {
             CurrentState = GuardState.Patrol;
@@ -149,6 +230,10 @@ namespace ShadowStrike.Guards
             {
                 _mainCollider.enabled = true;
             }
+            if (Sensor != null)
+            {
+                Sensor.enabled = true;
+            }
             if (visualRoot != null)
             {
                 visualRoot.SetActive(true);
@@ -156,6 +241,7 @@ namespace ShadowStrike.Guards
             if (visionConeVisual != null)
             {
                 visionConeVisual.gameObject.SetActive(true);
+                visionConeVisual.enabled = true;
                 visionConeVisual.SetVisible(true);
             }
 
@@ -297,7 +383,13 @@ namespace ShadowStrike.Guards
             }
         }
 
-        private void CompleteKill()
+        protected void ResetDyingState()
+        {
+            _isDying = false;
+            _killWindUpTimer = 0f;
+        }
+
+        protected virtual void CompleteKill()
         {
             _isDying = false;
             CurrentState = GuardState.Dead;

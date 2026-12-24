@@ -64,6 +64,11 @@ namespace ShadowStrike.Player
             SnapToTarget();
         }
 
+        public void ApplyOriginShift(Vector3 delta)
+        {
+            transform.position += delta;
+        }
+
         public void ResetState()
         {
             SnapToTarget();

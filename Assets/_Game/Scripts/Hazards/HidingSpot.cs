@@ -32,6 +32,11 @@ namespace ShadowStrike.Hazards
             GameManager.Instance?.RegisterResettable(this);
         }
 
+        private void OnDisable()
+        {
+            ForceEvictOccupant();
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             if (!other.CompareTag(GameTagsAndLayers.TagPlayer))
@@ -64,10 +69,19 @@ namespace ShadowStrike.Hazards
             }
         }
 
+        public void ForceEvictOccupant()
+        {
+            if (_occupant != null)
+            {
+                _occupant.ExitHidingSpot();
+                _occupant = null;
+            }
+            SetHighlight(false);
+        }
+
         public void ResetState()
         {
-            _occupant = null;
-            SetHighlight(false);
+            ForceEvictOccupant();
         }
 
         private void SetHighlight(bool active)

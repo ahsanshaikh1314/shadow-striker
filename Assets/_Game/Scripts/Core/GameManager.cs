@@ -30,15 +30,18 @@ namespace ShadowStrike.Core
         [SerializeField] private LevelRegistry levelRegistry;
         [SerializeField] private int targetFrameRate = 30;
         [SerializeField] private bool useInPlaceRestart = true;
+        [SerializeField] private bool winOnBossKill = true;
 
         private readonly List<IResettable> _resettables = new List<IResettable>();
         private readonly List<GameObject> _transientObjects = new List<GameObject>();
+        private bool _isModalSuspended;
 
         public GameState CurrentState { get; private set; } = GameState.Playing;
         public int CurrentLevelNumber => currentLevelNumber;
         public int TotalLevels => levelRegistry != null && levelRegistry.LevelCount > 0 ? levelRegistry.LevelCount : totalLevels;
         public LevelRegistry LevelRegistry => levelRegistry;
-        public bool IsInputActive => CurrentState == GameState.Playing;
+        public bool WinOnBossKill => winOnBossKill;
+        public bool IsInputActive => CurrentState == GameState.Playing && !_isModalSuspended;
 
         private void Awake()
         {
@@ -62,6 +65,7 @@ namespace ShadowStrike.Core
         private void OnDisable()
         {
             GameEvents.OnGuardKilled -= HandleGuardKilled;
+            _isModalSuspended = false;
             if (Time.timeScale == 0f)
             {
                 Time.timeScale = 1f;
@@ -144,6 +148,12 @@ namespace ShadowStrike.Core
             GameEvents.RaiseGamePausedChanged(true);
         }
 
+        public void SetModalSuspended(bool suspended)
+        {
+            _isModalSuspended = suspended;
+            Time.timeScale = suspended ? 0f : (CurrentState == GameState.Paused ? 0f : 1f);
+        }
+
         public void ResumeGame()
         {
             if (CurrentState != GameState.Paused)
@@ -158,6 +168,7 @@ namespace ShadowStrike.Core
 
         public void RestartLevel()
         {
+            _isModalSuspended = false;
             Time.timeScale = 1f;
 
             if (!useInPlaceRestart)
@@ -226,7 +237,7 @@ namespace ShadowStrike.Core
 
         private void HandleGuardKilled(bool isBoss)
         {
-            if (!isBoss || CurrentState != GameState.Playing)
+            if (!winOnBossKill || !isBoss || CurrentState != GameState.Playing)
             {
                 return;
             }

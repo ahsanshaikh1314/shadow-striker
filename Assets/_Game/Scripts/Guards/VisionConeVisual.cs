@@ -104,7 +104,7 @@ namespace ShadowStrike.Guards
                 return;
             }
 
-            float range = sensor.VisionRange;
+            float range = sensor.EffectiveVisionRange;
             float halfAngle = sensor.VisionHalfAngle;
             LayerMask obstacleMask = sensor.ObstacleLayerMask;
 

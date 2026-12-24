@@ -1,4 +1,5 @@
 using ShadowStrike.Core;
+using ShadowStrike.Player;
 using UnityEngine;
 
 namespace ShadowStrike.Hazards
@@ -19,11 +20,15 @@ namespace ShadowStrike.Hazards
 
         private Vector3 _startPosition;
         private float _elapsed;
+        private Collider _collider;
+        private Renderer[] _renderers;
+        private float _empDisableTimer;
 
         private void Awake()
         {
-            Collider col = GetComponent<Collider>();
-            col.isTrigger = true;
+            _collider = GetComponent<Collider>();
+            _collider.isTrigger = true;
+            _renderers = GetComponentsInChildren<Renderer>(true);
             _startPosition = transform.position;
         }
 
@@ -34,12 +39,21 @@ namespace ShadowStrike.Hazards
 
         private void Update()
         {
-            if (!isOscillating)
+            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
             {
                 return;
             }
 
-            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
+            if (_empDisableTimer > 0f)
+            {
+                _empDisableTimer -= Time.deltaTime;
+                if (_empDisableTimer <= 0f)
+                {
+                    SetBeamActive(true);
+                }
+            }
+
+            if (!isOscillating)
             {
                 return;
             }
@@ -70,14 +84,58 @@ namespace ShadowStrike.Hazards
 
             if (other.CompareTag(GameTagsAndLayers.TagPlayer))
             {
-                GameManager.Instance?.TriggerFail(FailReason.LaserContact);
+                if (RunModifiers.Active.LaserDamageInsteadOfInstantFail)
+                {
+                    other.GetComponentInParent<PlayerController>()?.TakeDamage(1);
+                }
+                else
+                {
+                    GameManager.Instance?.TriggerFail(FailReason.LaserContact);
+                }
             }
+        }
+
+        public void RebindStartPosition(Vector3 worldPos)
+        {
+            _startPosition = worldPos;
+            _elapsed = 0f;
+            transform.position = worldPos;
+        }
+
+        public void TriggerEmpDisable(float duration)
+        {
+            if (duration <= 0f)
+            {
+                return;
+            }
+            _empDisableTimer = Mathf.Max(_empDisableTimer, duration);
+            SetBeamActive(false);
         }
 
         public void ResetState()
         {
             _elapsed = 0f;
+            _empDisableTimer = 0f;
+            SetBeamActive(true);
             transform.position = _startPosition;
+        }
+
+        private void SetBeamActive(bool active)
+        {
+            if (_collider != null)
+            {
+                _collider.enabled = active;
+            }
+            if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (_renderers[i] != null)
+                    {
+                        _renderers[i].enabled = active;
+                    }
+                }
+            }
         }
     }
 }

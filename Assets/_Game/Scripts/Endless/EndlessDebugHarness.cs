@@ -1,0 +1,54 @@
+#if UNITY_EDITOR
+using ShadowStrike.Core;
+using ShadowStrike.Player;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ShadowStrike.Endless
+{
+    public class EndlessDebugHarness : MonoBehaviour
+    {
+        [SerializeField] private EndlessProgressionController progression;
+        [SerializeField] private EndlessWorldStreamer streamer;
+        [SerializeField] private PlayerController player;
+
+        private void Awake()
+        {
+            if (progression == null) progression = FindAnyObjectByType<EndlessProgressionController>();
+            if (streamer == null) streamer = FindAnyObjectByType<EndlessWorldStreamer>();
+            if (player == null) player = FindAnyObjectByType<PlayerController>();
+        }
+
+        private void Update()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb == null)
+            {
+                return;
+            }
+
+            if (kb.f1Key.wasPressedThisFrame && progression != null)
+            {
+                progression.GrantXP(progression.XPToNextLevel);
+            }
+            else if (kb.f2Key.wasPressedThisFrame && streamer != null)
+            {
+                streamer.WarpToNextBossArena();
+            }
+            else if (kb.f3Key.wasPressedThisFrame && player != null)
+            {
+                player.TakeDamage(1);
+            }
+            else if (kb.f4Key.wasPressedThisFrame)
+            {
+                RunModifiers.OnSentinelSurgeTriggered?.Invoke(this);
+            }
+            else if (kb.f5Key.wasPressedThisFrame && streamer != null)
+            {
+                streamer.TryPerformOriginShift(force: true);
+            }
+        }
+    }
+}
+#endif
+

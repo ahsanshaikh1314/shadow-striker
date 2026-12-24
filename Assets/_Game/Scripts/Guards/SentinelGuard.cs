@@ -20,9 +20,10 @@ namespace ShadowStrike.Guards
         [SerializeField] private Color alertColor = new Color(1f, 0.2f, 0.15f, 1f);
 
         private float _awarenessMeter;
+        private float _surgeCooldownTimer;
         private Camera _mainCamera;
 
-        private float FillRate => settings != null ? settings.meterFillRate : 0.5f;
+        private float FillRate => (settings != null ? settings.meterFillRate : 0.5f) * RunModifiers.Active.SentinelFillRateMultiplier;
         private float DecayRate => settings != null ? settings.meterDecayRate : 1.0f;
 
         public float AwarenessMeter => _awarenessMeter;
@@ -52,6 +53,11 @@ namespace ShadowStrike.Guards
         {
             UpdatePatrol(deltaTime);
 
+            if (_surgeCooldownTimer > 0f)
+            {
+                _surgeCooldownTimer -= deltaTime;
+            }
+
             if (Sensor.IsDetectingPlayer)
             {
                 _awarenessMeter = Mathf.Clamp01(_awarenessMeter + FillRate * deltaTime);
@@ -70,6 +76,27 @@ namespace ShadowStrike.Guards
 
             if (_awarenessMeter >= 1f)
             {
+                if (RunModifiers.Active.NonLethalSentinelAlert)
+                {
+                    if (_surgeCooldownTimer <= 0f)
+                    {
+                        _surgeCooldownTimer = 2.0f;
+                        _awarenessMeter = 0f;
+                        RefreshMeterUI();
+                        if (CharacterAnimator != null)
+                        {
+                            CharacterAnimator.SetTrigger(AnimAlertHash);
+                        }
+                        RunModifiers.OnSentinelSurgeTriggered?.Invoke(this);
+                    }
+                    else
+                    {
+                        _awarenessMeter = 0f;
+                        RefreshMeterUI();
+                    }
+                    return;
+                }
+
                 if (Sensor.PlayerTransform != null)
                 {
                     RotateTowardPosition(Sensor.PlayerTransform.position, deltaTime * 4f);
@@ -82,6 +109,12 @@ namespace ShadowStrike.Guards
             }
         }
 
+        public void ReduceAwareness(float fraction)
+        {
+            _awarenessMeter = Mathf.Max(0f, _awarenessMeter * (1f - Mathf.Clamp01(fraction)));
+            RefreshMeterUI();
+        }
+
         protected override bool CanBeAutoKilled()
         {
             return _awarenessMeter < 1f;
@@ -90,6 +123,7 @@ namespace ShadowStrike.Guards
         protected override void OnResetGuard()
         {
             _awarenessMeter = 0f;
+            _surgeCooldownTimer = 0f;
             if (CharacterAnimator != null)
             {
                 CharacterAnimator.SetBool(AnimSuspiciousHash, false);
