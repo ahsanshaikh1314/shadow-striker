@@ -4,6 +4,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Endless, fewer and stronger upgrades:** a level about half as often (3 in zone 1, then 2 or 3 a zone), each worth twice as much; most cards and relics hit much harder; a mastery opens with three cards; bosses have less health and damage and enemies grow more slowly.
 - **Endless phase 6, records and finish:** a records page (furthest run, best with each weapon, fastest kill of each boss) opened from the weapon choice; a summary at the end of a run with what felled you, how it compares with your records, your build and where damage came from; a red flash when hurt and sounds for boss warnings and victories.
 - **Endless phase 5, wider builds:** two new schools, Venom (poison) and Spirit (afterimages, a crow, a shadow that strikes with you); six fusion cards for pairs you already hold; four other ways to dash, offered at shrines; and champions that each carry a trait.
 - **Endless phase 4, five bosses:** the Iron Shogun in zone 1, then the Crescent Twins, the Bell Abbess, the Storm Caller and the Puppeteer in a new order each run, each with its own arena, warnings drawn on the floor, a way to be opened up and a second half. A fallen boss offers one of three relics out of eight.

@@ -10,12 +10,12 @@ namespace ShadowStrike.Endless
     public sealed class SmokeStep : Card
     {
         public override string Text(int rank) => "Your dash leaves smoke to hide in.";
-        public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => Run.Smoke(from, 2.5f);
+        public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => Run.Smoke(from, 4f);
     }
 
     public sealed class BladeStep : Card
     {
-        private const float Share = 0.7f;
+        private const float Share = 1.3f;
 
         public override string Text(int rank) => $"Your dash cuts everyone you pass for {Percent(Share)} of a strike.";
 

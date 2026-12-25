@@ -5,7 +5,7 @@ Start here. Last updated 2026-12-25.
 ## Where the work stands
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
-- **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. Left to do: balance from play.
+- **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. The owner then played it: it works, looks and feel aside, but upgrades came too thick. Levels are now half as frequent and stronger, with bosses and enemy growth eased to match ([endless.md](endless.md)); those numbers have not been played. Left to do: balance from play.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now

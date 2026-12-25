@@ -9,7 +9,7 @@ namespace ShadowStrike.Endless
     public sealed class EnvenomedEdge : Card
     {
         public const float Lasts = 4f;
-        private static float Share(int rank) => 0.2f + 0.3f * rank;
+        private static float Share(int rank) => 0.5f + 0.5f * rank;
 
         public override string Text(int rank) => $"Strikes poison for {Percent(Share(rank))} more over {Seconds(Lasts)}.";
 
@@ -18,11 +18,11 @@ namespace ShadowStrike.Endless
 
     public sealed class Caltrops : Card
     {
-        private const float Slow = 0.4f;
-        private const float SlowSeconds = 2f;
-        private const float Share = 0.4f;
+        private const float Slow = 0.6f;
+        private const float SlowSeconds = 2.5f;
+        private const float Share = 0.9f;
         private const float Stays = 6f;
-        private static readonly float[] Every = { 3f, 2.5f, 2f };
+        private static readonly float[] Every = { 2.5f, 2f, 1.5f };
 
         private float _wait;
 
@@ -44,7 +44,7 @@ namespace ShadowStrike.Endless
 
     public sealed class Paralytic : Card
     {
-        private static readonly float[] Slower = { 0.2f, 0.35f, 0.5f };
+        private static readonly float[] Slower = { 0.35f, 0.5f, 0.65f };
 
         public override string Text(int rank) => $"Poisoned guards act {Percent(Slower[rank - 1])} slower. Bosses half as much.";
         public override void Apply(RunModifiers mods) => mods.PoisonSlow = Slower[Rank - 1];
@@ -52,7 +52,7 @@ namespace ShadowStrike.Endless
 
     public sealed class Plague : Card
     {
-        private static float Reach(int rank) => 1.5f + 0.5f * rank;
+        private static float Reach(int rank) => 2.5f + 0.5f * rank;
 
         public override string Text(int rank) => $"A poisoned guard bursts as it dies, poisoning everyone within {Number($"{Reach(rank):0.#} m")}.";
 
@@ -66,8 +66,8 @@ namespace ShadowStrike.Endless
 
     public sealed class ToxicChime : Card
     {
-        private const float Share = 1.2f;
-        private const float Radius = 2.5f;
+        private const float Share = 2.2f;
+        private const float Radius = 3f;
         private const float Stays = 4f;
 
         public override string Text(int rank) => $"Your chime bursts into a poison cloud worth {Percent(Share)} of a strike.";
@@ -83,7 +83,7 @@ namespace ShadowStrike.Endless
     /// <summary>Venom's mastery.</summary>
     public sealed class BlackLotus : Card
     {
-        public override string Text(int rank) => $"Poison does {Number("double")} to guards who have not noticed you.";
-        public override void Apply(RunModifiers mods) => mods.PoisonOnUnaware = 2f;
+        public override string Text(int rank) => $"Poison does {Number("triple")} to guards who have not noticed you.";
+        public override void Apply(RunModifiers mods) => mods.PoisonOnUnaware = 3f;
     }
 }

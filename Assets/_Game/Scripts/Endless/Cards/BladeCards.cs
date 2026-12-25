@@ -9,7 +9,7 @@ namespace ShadowStrike.Endless
 
     public sealed class KeenEdge : Card
     {
-        private static float More(int rank) => 0.2f * rank;
+        private static float More(int rank) => 0.4f * rank;
 
         public override string Text(int rank) => $"Every strike does {Percent(More(rank))} more damage.";
         public override void Apply(RunModifiers mods) => mods.StrikeBonus += More(Rank);
@@ -17,8 +17,8 @@ namespace ShadowStrike.Endless
 
     public sealed class Flow : Card
     {
-        private const float Step = 0.1f;
-        private const float Window = 4f;
+        private const float Step = 0.18f;
+        private const float Window = 5f;
         private static readonly int[] Most = { 5, 8, 12 };
 
         private int _hits;
@@ -48,8 +48,8 @@ namespace ShadowStrike.Endless
 
     public sealed class Cleave : Card
     {
-        private const float Share = 0.6f;
-        private static float Reach(int rank) => 1.2f + 0.6f * rank;
+        private const float Share = 1f;
+        private static float Reach(int rank) => 1.6f + 0.8f * rank;
 
         public override string Text(int rank) => $"Strikes also cut everyone within {Number($"{Reach(rank):0.#} m")} of you for {Percent(Share)}.";
 
@@ -68,19 +68,19 @@ namespace ShadowStrike.Endless
     public sealed class Relentless : Card
     {
         public override string Text(int rank) =>
-            $"A guard that survives is not thrown clear. It reels, open to {Number(rank)} more {(rank == 1 ? "strike" : "strikes")} from any side.";
-        public override void Apply(RunModifiers mods) => mods.ExtraStrikes = Rank;
+            $"A guard that survives is not thrown clear. It reels, open to {Number(rank + 1)} more strikes from any side.";
+        public override void Apply(RunModifiers mods) => mods.ExtraStrikes = Rank + 1;
     }
 
     public sealed class Counter : Card
     {
-        private const float Window = 2.5f;
-        private const float Power = 2f;
+        private const float Window = 4f;
+        private const float Power = 3f;
 
         private float _left;
 
         public override string Text(int rank) =>
-            $"For {Seconds(Window)} after a dash, your next strike works from the front too and does {Number("double")} damage.";
+            $"For {Seconds(Window)} after a dash, your next strike works from the front too and does {Number("triple")} damage.";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => _left = Window;
         public override void Tick(float deltaTime) => _left = Mathf.Max(0f, _left - deltaTime);
@@ -100,7 +100,7 @@ namespace ShadowStrike.Endless
     /// <summary>Blade's mastery.</summary>
     public sealed class Executioner : Card
     {
-        private const float Share = 0.35f;
+        private const float Share = 0.5f;
 
         public override string Text(int rank) => $"Any hit that leaves a guard under {Percent(Share)} health kills it. Kills ready your dash.";
         public override void Apply(RunModifiers mods) => mods.ExecuteShare = Share;

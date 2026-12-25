@@ -29,7 +29,7 @@ namespace ShadowStrike.Endless
 
     public sealed class TwinMoons : Card
     {
-        private const float Share = 0.5f;
+        private const float Share = 0.8f;
         private const float Later = 0.12f; // long enough to see two cuts
 
         private readonly List<(GuardBase guard, int damage, float wait)> _second = new List<(GuardBase, int, float)>();
@@ -61,7 +61,7 @@ namespace ShadowStrike.Endless
 
     public sealed class CrackedBell : Card
     {
-        private const float Seconds_ = 2f;
+        private const float Seconds_ = 3.5f;
 
         public override string Text(int rank) => $"Your chime stuns everyone who hears it for {Seconds(Seconds_)}.";
 
@@ -76,7 +76,7 @@ namespace ShadowStrike.Endless
 
     public sealed class Hourglass : Card
     {
-        private const float Wait = 6f;
+        private const float Wait = 10f;
 
         public override string Text(int rank) => $"The storm waits {Seconds(Wait)} in every new room.";
         public override void RoomEntered() => Run.Storm.Hold(Wait);
@@ -114,8 +114,8 @@ namespace ShadowStrike.Endless
 
     public sealed class BloodContract : Card
     {
-        private const float More = 0.6f;
-        private const float Less = 0.4f;
+        private const float More = 1f;
+        private const float Less = 0.35f;
 
         public override string Text(int rank) => $"{Percent(More)} more damage, but {Percent(Less)} less full health.";
         public override void Apply(RunModifiers mods) => mods.StrikeBonus += More;

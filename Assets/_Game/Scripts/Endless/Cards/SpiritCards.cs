@@ -10,7 +10,7 @@ namespace ShadowStrike.Endless
 
     public sealed class AfterimageCard : Card
     {
-        private static float Lasts(int rank) => 0.5f + rank;
+        private static float Lasts(int rank) => 1.5f + 1.5f * rank;
 
         public override string Text(int rank) => $"A dash leaves an afterimage that guards go for, for {Seconds(Lasts(rank))}.";
 
@@ -19,7 +19,7 @@ namespace ShadowStrike.Endless
 
     public sealed class EchoChime : Card
     {
-        private static readonly float[] Every = { 20f, 15f, 10f };
+        private static readonly float[] Every = { 14f, 10f, 6f };
 
         private float _clock;
 
@@ -37,7 +37,7 @@ namespace ShadowStrike.Endless
     public sealed class ShadowTwin : Card
     {
         private const float Reach = 6f;
-        private static float Share(int rank) => 0.2f + 0.2f * rank;
+        private static float Share(int rank) => 0.5f + 0.25f * rank;
 
         public override string Text(int rank) => $"A shadow repeats each strike on a second guard for {Percent(Share(rank))}.";
 
@@ -57,7 +57,7 @@ namespace ShadowStrike.Endless
     {
         private const float Reach = 10f;
         private const float Look = 0.25f;
-        private static float More(int rank) => 0.1f + 0.15f * rank;
+        private static float More(int rank) => 0.2f + 0.3f * rank;
 
         private float _wait;
 
@@ -98,7 +98,7 @@ namespace ShadowStrike.Endless
 
     public sealed class SoulHarvest : Card
     {
-        private const int Every = 8;
+        private const int Every = 5;
 
         private int _kills;
 

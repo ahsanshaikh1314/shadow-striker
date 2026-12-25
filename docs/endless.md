@@ -41,18 +41,18 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 | Boss, health | Attacks | How it opens | Second half (under 50%) |
 |---|---|---|---|
-| Iron Shogun, 770 | three cleaves; every third turn a charge | charge into a pillar: 2.5 s | charges twice; slams a player hiding behind a pillar |
-| Crescent Twins, 400 each | one vanishes and dashes, one throws five blades; every third dash they cross | a dash that misses: 1.5 s | the one left takes up both, faster |
-| Bell Abbess, 1000 | sound rings with three gaps; calls two Gunners | cannot be hurt until three bells ring: 5 s | rings in pairs; bells ring 14 s instead of 24 |
-| Storm Caller, 800 | blinks between five pads; bolts that follow, or turning beams | grounds himself after three blinks: 3 s | four beams, five bolts, charged floor |
-| Puppeteer, 800 | three copies, mines, a hook | strike the real one (it leaves footprints): 3 s | five copies that swap places, two turrets |
+| Iron Shogun, 550 | three cleaves; every third turn a charge | charge into a pillar: 2.5 s | charges twice; slams a player hiding behind a pillar |
+| Crescent Twins, 290 each | one vanishes and dashes, one throws five blades; every third dash they cross | a dash that misses: 1.5 s | the one left takes up both, faster |
+| Bell Abbess, 700 | sound rings with three gaps; calls two Gunners | cannot be hurt until three bells ring: 5 s | rings in pairs; bells ring 14 s instead of 24 |
+| Storm Caller, 560 | blinks between five pads; bolts that follow, or turning beams | grounds himself after three blinks: 3 s | four beams, five bolts, charged floor |
+| Puppeteer, 560 | three copies, mines, a hook | strike the real one (it leaves footprints): 3 s | five copies that swap places, two turrets |
 
 - **Shared rules** (`BossGuard`): struck from behind it is thrown clear and its attack is dropped. While open (gold ring) it stays put and can be struck from any side, 0.55 s apart. It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
 - **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
 - **The arena** (`BossArenaController`) takes several bosses, adds up their health for one bar, shows the name card and raises `OnBossBeaten` once, which is what counts a boss and pays a relic.
 - Arena residents are not mirrored, so keep arenas symmetrical. Puppet copies are guards that give no kill, XP or streak and leave a bomb.
 
-**Relics** (`Cards/RelicCards.cs`, one of three after a boss; a rare hand once all are held): Shogun's Crest (first hit of a room does nothing), Twin Moons (a second cut for 50%), Cracked Bell (chimes stun 2 s), Hourglass (the storm waits 6 s a room), Puppet Heart (once a zone survive a killing blow), Blood Contract (+60% damage, -40% health), Golden Mask (four cards), Raven Feather (two dashes).
+**Relics** (`Cards/RelicCards.cs`, one of three after a boss; a rare hand once all are held): Shogun's Crest (first hit of a room does nothing), Twin Moons (a second cut for 80%), Cracked Bell (chimes stun 3.5 s), Hourglass (the storm waits 10 s a room), Puppet Heart (once a zone survive a killing blow), Blood Contract (+100% damage, -35% health), Golden Mask (four cards), Raven Feather (two dashes).
 
 ## Storm (`ShadowStormController`, look and sound in `StormVisuals`)
 
@@ -65,8 +65,8 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 ## Growth
 
-- **Enemies**, each room: health +8.5%, bosses +6%, damage +4%, from a start of 0.8 of the campaign's damage. Base health and XP are per kind in `GuardSettings` (`healthPoints`, `xpValue`).
-- **Player:** each level adds 3% damage, 3 max health, 10 healing and a hand of cards. About 6 levels in zone 1, then 4 to 5 a zone.
+- **Enemies**, each room: health +7%, bosses +5%, damage +3.5%, from a start of 0.8 of the campaign's damage. Base health and XP are per kind in `GuardSettings` (`healthPoints`, `xpValue`).
+- **Player:** each level adds 6% damage, 6 max health, 20 healing and a hand of cards. About 3 levels in zone 1, then 2 or 3 a zone: upgrades are meant to be rare and felt.
 - **XP** flies in as orbs (`XpOrbs`) and counts on arrival; leaving a room pays 30 more, growing with distance.
 - Damage numbers, health bars and stamps: `CombatFeedback`.
 
@@ -82,23 +82,23 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 | Twin Fangs | 70, lands sooner | x4 | a guard that survives can be hurt again after 0.7 s instead of 1.2 s |
 | Nodachi | 135, lands later | x1.5 | hits everyone in front within 2.2 m |
 
-**Dash forms** (from shrines, one held at a time): *Smoke Step* (leaves smoke), *Blade Step* (cuts everyone you pass for 70%), *Twin Step* (one more dash in store), *Phase Step* (through inner walls and glass, never outer walls or sealed gates).
+**Dash forms** (from shrines, one held at a time): *Smoke Step* (leaves smoke), *Blade Step* (cuts everyone you pass for 130%), *Twin Step* (one more dash in store), *Phase Step* (through inner walls and glass, never outer walls or sealed gates).
 
 **Cards** (`Endless/Cards/`): 38, and 6 fusions, listed in `CardCatalog`. Three ranks unless marked.
 
 | School | Common | Rare | Epic | Mastery |
 |---|---|---|---|---|
-| **Shadow** | Assassin's Patience (ambush +30% a rank), Silent Footwork (sight -10%, meter -15% a rank) | Smoke Shroud (kills leave smoke, 2.5 to 4.5 s), Vanish (ambush kills make you invisible, 1 to 2 s) | First Blood (1): first strike in a room is an ambush from any side | Chain Blink: ambush kills blink you on, up to three times |
-| **Blade** | Keen Edge (5 ranks, +20% each), Flow (+10% a hit, up to 5, 8, 12) | Cleave (60% to everyone within 1.8 to 3 m), Relentless (1 to 3 more strikes before a guard is thrown clear) | Counter (1): after a dash, a double strike from any side | Executioner: under 35% health any hit kills; kills ready the dash |
-| **Storm** | Static Blade (35% to 1 to 3 more), Eye of the Storm (+20, 35, 50% within 5 m of it) | Storm Leech (pushes it 2 to 4 m, heals 3 to 7), Thunder Step (bolts at both ends of a dash, 80 to 160%) | Conductor (1): storm bolts spare you and strike guards | Black Sky: every 5 s a bolt for 200% on the toughest guard in sight |
-| **Venom** | Envenomed Edge (strikes poison for 50, 80, 110% more over 4 s), Caltrops (running drops spikes every 3, 2.5, 2 s) | Paralytic (poisoned guards 20, 35, 50% slower), Plague (they burst as they die, 2 to 3 m) | Toxic Chime (1): chimes leave a poison cloud | Black Lotus: poison does double to the unaware |
-| **Spirit** | Afterimage (a dash leaves a decoy for 1.5 to 3.5 s), Echo Chime (a chime back every 20, 15, 10 s) | Shadow Twin (each strike repeats on a second guard, 40 to 80%), Crow (+25, 40, 55% on the most dangerous guard) | Soul Harvest (1): every 8th kill fills the super | Procession: decoys strike and draw every guard |
-| **Body** | Iron Will (+25 health), Swift Steps (+8%), Thick Skin (-8, 15, 21% damage) | Blood Oath (kills heal 4, 6, 8), Quick Feet (dash 15, 28, 40% sooner) | Blade Deflect (every 1.5, 1, 0.5 s) | none |
+| **Shadow** | Assassin's Patience (ambush +50% a rank), Silent Footwork (sight -15%, meter -25% a rank) | Smoke Shroud (kills leave smoke, 4 to 7 s), Vanish (ambush kills make you invisible, 2 to 4 s) | First Blood (1): your first three strikes in a room are ambushes from any side | Chain Blink: ambush kills blink you on within 7 m, up to five times |
+| **Blade** | Keen Edge (+40% a rank), Flow (+18% a hit, up to 5, 8, 12) | Cleave (100% to everyone within 2.4 to 4 m), Relentless (2 to 4 more strikes before a guard is thrown clear) | Counter (1): after a dash, a triple strike from any side | Executioner: under 50% health any hit kills; kills ready the dash |
+| **Storm** | Static Blade (60% to 2 to 4 more), Eye of the Storm (+40, 70, 100% within 5 m of it) | Storm Leech (pushes it 4 to 8 m, heals 6 to 14), Thunder Step (bolts at both ends of a dash, 150 to 290%) | Conductor (1): storm bolts spare you and strike guards for 250% | Black Sky: every 4 s a bolt for 350% on the toughest guard in sight |
+| **Venom** | Envenomed Edge (strikes poison for 100, 150, 200% more over 4 s), Caltrops (running drops spikes every 2.5, 2, 1.5 s) | Paralytic (poisoned guards 35, 50, 65% slower), Plague (they burst as they die, 3 to 4 m) | Toxic Chime (1): chimes leave a poison cloud worth 220% | Black Lotus: poison does triple to the unaware |
+| **Spirit** | Afterimage (a dash leaves a decoy for 3 to 6 s), Echo Chime (a chime back every 14, 10, 6 s) | Shadow Twin (each strike repeats on a second guard, 75 to 125%), Crow (+50, 80, 110% on the most dangerous guard) | Soul Harvest (1): every 5th kill fills the super | Procession: decoys strike and draw every guard |
+| **Body** | Iron Will (+50 health), Swift Steps (+12%), Thick Skin (-15, 27, 36% damage) | Blood Oath (kills heal 9, 14, 19), Quick Feet (dash 25, 42, 55% sooner) | Blade Deflect (every 1, 0.6, 0.3 s) | none |
 | **Supers** | | | Whirlwind, Shadow Flurry (1): either replaces Shadow Dash, which every run starts with | |
 
-**Fusions** (one rank, in the deck once both cards are held): *Blood Fog* (Smoke Shroud + Envenomed Edge: smoke poisons), *Ghost Lightning* (Vanish + Static Blade: reappearing strikes everyone within 4 m), *Mirror Counter* (Afterimage + Counter: a guard going for the decoy is struck for double), *Rolling Thunder* (Thunder Step + Flow: quick strikes bring the dash back sooner), *Plague Crow* (Plague + Crow: killing the marked guard poisons the room), *Red Harvest* (Cleave + Blood Oath: hits heal, the spare becomes a shield).
+**Fusions** (one rank, in the deck once both cards are held): *Blood Fog* (Smoke Shroud + Envenomed Edge: smoke poisons), *Ghost Lightning* (Vanish + Static Blade: reappearing strikes everyone within 4 m for 200%), *Mirror Counter* (Afterimage + Counter: a guard going for the decoy is struck for triple), *Rolling Thunder* (Thunder Step + Flow: quick strikes bring the dash back sooner), *Plague Crow* (Plague + Crow: killing the marked guard poisons the room), *Red Harvest* (Cleave + Blood Oath: hits heal, the spare becomes a shield).
 
-**Hands** (`CardDeck`): three cards per level. An open mastery is always among them; otherwise one card at least comes from a school you use, there is a rare or better every third hand at the latest, and a boss's hand has no common cards. A mastery opens with **four different cards** of its school, usually around room 8 for someone set on it. New cards can be asked for once a zone (kept up to three); skipping heals 10. Cards wait until nobody has been after the player for 0.6 s, and ignore taps for the first third of a second. When every card is at its top rank, levels heal instead.
+**Hands** (`CardDeck`): three cards per level. An open mastery is always among them; otherwise one card at least comes from a school you use, there is a rare or better every second hand at the latest, and a boss's hand has no common cards. A mastery opens with **three different cards** of its school. New cards can be asked for once a zone (kept up to three); skipping heals 20. Cards wait until nobody has been after the player for 0.6 s, and ignore taps for the first third of a second. When every card is at its top rank, levels heal instead.
 
 **How it fits together:** `Loadout` holds the weapon and the cards and is the run's `IBlade` (`RunModifiers.Active.Blade`, null in the campaign). `GuardBase` asks it whether a guard may be struck from the front, how hard a strike lands, and tells it when one has. Lasting effects are added up afresh by `Loadout.Recompute` whenever anything changes; passing ones (`Card.Live`) every frame. Harm that is not the blade goes through `GuardBase.Jolt`, which holds a guard up for half a second instead of throwing it.
 
@@ -106,7 +106,9 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 **To add a card**, write its class next to the others, with its numbers beside its words, and list it in `CardCatalog`.
 
-**Balance so far** comes from a paper model and about 300 runs by bots that play by the rules, not from people. For a bot that sneaks, one school is worth about four rooms over random picks (Shadow and Storm most). For one that brawls, attack cards alone gain nothing, because it dies as soon; Blade with a third of the hand spent on staying alive took it about eleven rooms further. The weapons ended close, within wide margins. Small samples misled more than once: compare the same seeds, and at least a dozen of them.
+**Pacing** was changed after the owner's first play (upgrades came too thick): levels cost 130 plus 60 a level (was 60 plus 14), most cards were made half again to twice as strong, and bosses lost about 30% of their health and 25% of their damage. These are estimates, not yet played.
+
+**Balance so far** (measured before that change) comes from a paper model and about 300 runs by bots that play by the rules, not from people. For a bot that sneaks, one school is worth about four rooms over random picks (Shadow and Storm most). For one that brawls, attack cards alone gain nothing, because it dies as soon; Blade with a third of the hand spent on staying alive took it about eleven rooms further. The weapons ended close, within wide margins. Small samples misled more than once: compare the same seeds, and at least a dozen of them.
 
 ## Records and the run summary
 

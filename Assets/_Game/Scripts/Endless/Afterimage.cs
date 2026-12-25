@@ -16,9 +16,9 @@ namespace ShadowStrike.Endless
         private const float Look = 0.25f;
         private const float StrikeEvery = 0.8f;
         private const float StrikeReach = 2.5f;
-        private const float StrikeShare = 0.6f;
+        private const float StrikeShare = 1.1f;
         private const float CounterAfter = 0.6f;
-        private const float CounterShare = 2f;
+        private const float CounterShare = 3f;
 
         private readonly Dictionary<GuardBase, float> _drawn = new Dictionary<GuardBase, float>(); // and for how long
         private Loadout _run;

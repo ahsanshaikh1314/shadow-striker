@@ -14,9 +14,9 @@ namespace ShadowStrike.Endless
     {
         public const int HandSize = 3;
         /// <summary>Different cards of a school to hold before its mastery is offered.</summary>
-        public const int CardsForMastery = 4;
+        public const int CardsForMastery = 3;
 
-        private const int PatienceForRare = 3; // no more hands than this without one
+        private const int PatienceForRare = 2; // no more hands than this without one
         private const float HeldWeight = 1.6f;
         private const float SchoolWeight = 1.4f;
 

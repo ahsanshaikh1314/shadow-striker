@@ -13,7 +13,7 @@ namespace ShadowStrike.Endless
         private const float WalkSpeed = 2.2f;
         private const float BombRadius = 1.6f;
         private const float Fuse = 1f;
-        private const int BombDamage = 25;
+        private const int BombDamage = 18;
 
         [SerializeField] private Material bombMaterial;
 

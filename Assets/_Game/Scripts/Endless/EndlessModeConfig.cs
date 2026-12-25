@@ -54,17 +54,17 @@ namespace ShadowStrike.Endless
         public float ringSeconds = 75f;
 
         [Header("Growth, compounding with every room")]
-        public float enemyHealthGrowth = 1.085f;
-        public float bossHealthGrowth = 1.06f;
-        public float enemyDamageGrowth = 1.04f;
+        public float enemyHealthGrowth = 1.07f;
+        public float bossHealthGrowth = 1.05f;
+        public float enemyDamageGrowth = 1.035f;
         [Tooltip("Endless throws more at the player than a level does, so its first room is a little softer.")]
         public float enemyDamageStart = 0.8f;
         public float armouredHealth = 1.6f;
         public float eliteHealth = 2.5f;
 
         [Header("Levels")]
-        public int xpFirstLevel = 60;
-        public int xpPerLevel = 14;
+        public int xpFirstLevel = 130;
+        public int xpPerLevel = 60;
         public float xpGrowthPerRoom = 0.05f;
         public int xpPerRoom = 30;
         [Tooltip("Added share of a room's experience for each stamp: unseen, swift and untouched.")]
@@ -73,16 +73,16 @@ namespace ShadowStrike.Endless
         public float swiftSlack = 1.6f;
         public float xpArmoured = 1.5f;
         public float xpElite = 3f;
-        public float strikePerLevel = 0.03f;
-        public int healthPerLevel = 3;
-        public int healPerLevel = 10;
+        public float strikePerLevel = 0.06f;
+        public int healthPerLevel = 6;
+        public int healPerLevel = 20;
         public float bossHealFraction = 0.3f;
 
         [Header("Cards")]
         [Tooltip("Free second looks at a hand, given at the start and again in every zone.")]
         public int rerollsPerZone = 1;
         public int mostRerolls = 3;
-        public int healPerSkip = 10;
+        public int healPerSkip = 20;
 
         [Header("Prizes and shrines")]
         [Tooltip("Share of full health.")]

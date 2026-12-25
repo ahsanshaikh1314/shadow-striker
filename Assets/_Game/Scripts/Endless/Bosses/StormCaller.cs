@@ -14,15 +14,15 @@ namespace ShadowStrike.Endless
         private const float BoltRadius = 1.3f;
         private const float BoltWarning = 0.9f;
         private const float BoltEvery = 0.45f;
-        private const int BoltDamage = 20;
+        private const int BoltDamage = 15;
         private const float ChargedSeconds = 4f;
-        private const int ChargedDamage = 10;
+        private const int ChargedDamage = 7;
         private const float BeamLength = 12f;
         private const float BeamWidth = 0.9f;
         private const float BeamTurn = 30f;     // degrees a second
         private const float BeamWarning = 0.8f;
         private const float BeamSeconds = 4f;
-        private const int BeamDamage = 18;
+        private const int BeamDamage = 13;
         private const float GroundSeconds = 3f;
         private const int FirstChargedMark = 8; // the marks before it are for bolts and beams
 

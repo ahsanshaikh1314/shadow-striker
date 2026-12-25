@@ -12,13 +12,13 @@ namespace ShadowStrike.Endless
     {
         private const float CleaveRadius = 2.8f;
         private const float CleaveHalfAngle = 60f;
-        private const int CleaveDamage = 22;
-        private const int ChargeDamage = 30;
+        private const int CleaveDamage = 16;
+        private const int ChargeDamage = 22;
         private const float ChargeSpeed = 12f;
         private const float ChargeWidth = 1.4f;
         private const float StunSeconds = 2.5f;
         private const float SlamRadius = 3f;
-        private const int SlamDamage = 26;
+        private const int SlamDamage = 19;
 
         [SerializeField] private Collider[] pillars = new Collider[0];
 

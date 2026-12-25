@@ -9,7 +9,7 @@ namespace ShadowStrike.Endless
 
     public sealed class BloodFog : Card
     {
-        private const float Share = 0.8f;
+        private const float Share = 1.5f;
 
         public override string Text(int rank) => "Your smoke is poisonous.";
 
@@ -18,17 +18,18 @@ namespace ShadowStrike.Endless
             var shroud = Run.Find<SmokeShroud>();
             if (shroud == null) return;
             int dose = RunModifiers.Active.StrikeDamage(Share, false);
-            Run.Patch(Run.Player.transform.position, 2f, 1.5f + shroud.Rank, spikes: false, g => g.Poison(dose, EnvenomedEdge.Lasts));
+            Run.Patch(Run.Player.transform.position, 2f, 2.5f + 1.5f * shroud.Rank, spikes: false, g => g.Poison(dose, EnvenomedEdge.Lasts));
         }
     }
 
     public sealed class GhostLightning : Card
     {
         private const float Radius = 4f;
+        private const float Share = 2f;
 
         private bool _was;
 
-        public override string Text(int rank) => $"As you reappear from Vanish, lightning strikes everyone within {Number("4 m")}.";
+        public override string Text(int rank) => $"As you reappear from Vanish, lightning strikes everyone within {Number("4 m")} for {Percent(Share)} of a strike.";
 
         public override void Tick(float deltaTime)
         {
@@ -38,7 +39,7 @@ namespace ShadowStrike.Endless
             {
                 Vector3 here = Run.Player.transform.position;
                 foreach (GuardBase guard in Run.Near(here, Radius)) Run.Lightning.Arc(here, guard.transform.position);
-                Run.Blast(here, Radius, 1f);
+                Run.Blast(here, Radius, Share);
             }
             _was = now;
         }
@@ -48,14 +49,14 @@ namespace ShadowStrike.Endless
 
     public sealed class MirrorCounter : Card
     {
-        public override string Text(int rank) => "A guard that goes for your afterimage is countered for double.";
+        public override string Text(int rank) => "A guard that goes for your afterimage is countered for triple.";
         public override void Apply(RunModifiers mods) => mods.MirrorCounter = true;
     }
 
     public sealed class RollingThunder : Card
     {
         private const float Window = 4f;
-        private const float Left = 0.75f;
+        private const float Left = 0.55f;
 
         private float _left;
 
@@ -80,7 +81,7 @@ namespace ShadowStrike.Endless
         {
             var crow = Run.Find<Crow>();
             if (crow == null || crow.Marked != guard) return;
-            int dose = RunModifiers.Active.StrikeDamage(1f, false);
+            int dose = RunModifiers.Active.StrikeDamage(2f, false);
             foreach (GuardBase other in GuardBase.All)
             {
                 if ((other.transform.position - guard.transform.position).sqrMagnitude <= Reach * Reach) other.Poison(dose, EnvenomedEdge.Lasts);
@@ -91,8 +92,8 @@ namespace ShadowStrike.Endless
 
     public sealed class RedHarvest : Card
     {
-        private const int Heal = 3;
-        private const int MostShield = 30;
+        private const int Heal = 6;
+        private const int MostShield = 60;
 
         private int _shield;
 

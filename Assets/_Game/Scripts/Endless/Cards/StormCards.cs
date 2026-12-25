@@ -9,18 +9,18 @@ namespace ShadowStrike.Endless
 
     public sealed class StaticBlade : Card
     {
-        private const float Share = 0.35f;
+        private const float Share = 0.6f;
         private const float Reach = 5f;
 
         public override string Text(int rank) =>
-            $"Strikes arc to {Number(rank)} more {(rank == 1 ? "guard" : "guards")} nearby for {Percent(Share)}.";
+            $"Strikes arc to {Number(rank + 1)} more guards nearby for {Percent(Share)}.";
 
         public override void Landed(in Blow blow)
         {
             Vector3 from = blow.Guard.transform.position;
             List<GuardBase> near = Run.Near(from, Reach, blow.Guard);
             int damage = Mathf.RoundToInt(blow.Damage * Share);
-            for (int i = 0; i < near.Count && i < Rank; i++)
+            for (int i = 0; i < near.Count && i <= Rank; i++)
             {
                 Run.Lightning.Arc(from, near[i].transform.position);
                 using (DamageTag.As("STATIC")) near[i].Jolt(damage, Run.Player.transform.position, Loadout.JoltSeconds);
@@ -31,8 +31,8 @@ namespace ShadowStrike.Endless
     public sealed class EyeOfTheStorm : Card
     {
         private const float Reach = 5f;
-        private const float Speed = 0.1f;
-        private static readonly float[] Strike = { 0.2f, 0.35f, 0.5f };
+        private const float Speed = 0.15f;
+        private static readonly float[] Strike = { 0.4f, 0.7f, 1f };
 
         private bool Inside => Run.Storm.Distance <= Reach;
 
@@ -52,8 +52,8 @@ namespace ShadowStrike.Endless
 
     public sealed class StormLeech : Card
     {
-        private static int Push(int rank) => 1 + rank;
-        private static int Heal(int rank) => 1 + 2 * rank;
+        private static int Push(int rank) => 2 + 2 * rank;
+        private static int Heal(int rank) => 2 + 4 * rank;
 
         public override string Text(int rank) => $"Kills push the storm {Number($"{Push(rank)} m")} further back and heal {Number(Heal(rank))}.";
 
@@ -66,7 +66,7 @@ namespace ShadowStrike.Endless
 
     public sealed class ThunderStep : Card
     {
-        private static float Share(int rank) => 0.4f + 0.4f * rank;
+        private static float Share(int rank) => 0.8f + 0.7f * rank;
 
         public override string Text(int rank) => $"A dash calls lightning where it starts and where it ends, for {Percent(Share(rank))} of a strike.";
 
@@ -79,7 +79,7 @@ namespace ShadowStrike.Endless
 
     public sealed class Conductor : Card
     {
-        private const float Share = 1.5f;
+        private const float Share = 2.5f;
 
         public override string Text(int rank) => $"The storm's lightning spares you and strikes guards for {Percent(Share)} of a strike.";
         public override void Apply(RunModifiers mods) => mods.BoltsSparePlayer = true;
@@ -89,14 +89,14 @@ namespace ShadowStrike.Endless
     /// <summary>Storm's mastery.</summary>
     public sealed class BlackSky : Card
     {
-        private const float Every = 5f;
-        private const float Reach = 8f;
-        private const float Share = 2f;
+        private const float Every = 4f;
+        private const float Reach = 9f;
+        private const float Share = 3.5f;
 
         private float _wait = Every;
 
         public override string Text(int rank) =>
-            $"Every {Seconds(Every)} lightning strikes the toughest guard in sight within {Number("8 m")} for {Percent(Share)} of a strike.";
+            $"Every {Seconds(Every)} lightning strikes the toughest guard in sight within {Number("9 m")} for {Percent(Share)} of a strike.";
 
         public override void Tick(float deltaTime)
         {

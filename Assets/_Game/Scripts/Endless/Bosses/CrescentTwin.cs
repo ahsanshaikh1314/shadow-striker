@@ -15,7 +15,7 @@ namespace ShadowStrike.Endless
         private const float DashWarning = 0.55f;
         private const float DashSpeed = 14f;
         private const float DashLength = 7f;
-        private const int DashDamage = 22;
+        private const int DashDamage = 16;
         private const float MissOpen = 1.5f;
         private const int Blades = 5;
         private const float BladeSpread = 14f;

@@ -14,7 +14,7 @@ namespace ShadowStrike.Endless
         private const float RingSpeed = 5f;
         private const float RingWidth = 0.7f;
         private const float RingEnd = 15f;
-        private const int RingDamage = 18;
+        private const int RingDamage = 13;
         private const float Gap = 40f;          // degrees, three to a ring
         private const float Every = 3.2f;
         private const float PairApart = 0.7f;

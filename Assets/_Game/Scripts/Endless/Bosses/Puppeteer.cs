@@ -20,11 +20,11 @@ namespace ShadowStrike.Endless
         private const float OpenSeconds = 3f;
         private const float MineRadius = 1.8f;
         private const float MineFuse = 1.2f;
-        private const int MineDamage = 30;
+        private const int MineDamage = 22;
         private const float HookLength = 10f;
         private const float HookWarning = 0.7f;
         private const float HookPull = 0.3f;
-        private const int HookDamage = 10;
+        private const int HookDamage = 7;
         private const int EarlyCopies = 3;
         private const float PrintEvery = 0.55f;
         private const int Prints = 28;

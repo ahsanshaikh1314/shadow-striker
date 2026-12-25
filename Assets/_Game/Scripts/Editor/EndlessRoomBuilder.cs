@@ -415,7 +415,7 @@ namespace ShadowStrike.Editor
 
         private static BossGuard Shogun(Arena fight)
         {
-            IronShogun boss = MakeBoss<IronShogun>(fight, "Guard_Boss_Sentinel", "IronShogun", fight.North(6f), 770, 120, 1.12f, new Color(1f, 0.5f, 0.15f));
+            IronShogun boss = MakeBoss<IronShogun>(fight, "Guard_Boss_Sentinel", "IronShogun", fight.North(6f), 550, 120, 1.12f, new Color(1f, 0.5f, 0.15f));
             Set(boss, "pillars", fight.Crates);
             return boss;
         }
@@ -428,7 +428,7 @@ namespace ShadowStrike.Editor
             for (int i = 0; i < 2; i++)
             {
                 pair[i] = MakeBoss<CrescentTwin>(fight, "Guard_Boss", i == 0 ? "TwinDancer" : "TwinThrower",
-                    fight.North(5f, i == 0 ? -3f : 3f), 400, 60, 0.85f, i == 0 ? new Color(0.95f, 0.3f, 0.5f) : new Color(0.55f, 0.45f, 1f));
+                    fight.North(5f, i == 0 ? -3f : 3f), 290, 60, 0.85f, i == 0 ? new Color(0.95f, 0.3f, 0.5f) : new Color(0.55f, 0.45f, 1f));
                 Set(pair[i], "bladePrefab", blade);
                 Set(pair[i], "blades", blades);
             }
@@ -461,7 +461,7 @@ namespace ShadowStrike.Editor
                 Set(ringer, "clip", ShadowStrikeAudioBuilder.Bell());
                 bells.Add(ringer);
             }
-            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", fight.North(2f), 1000, 140, 1.05f, new Color(0.8f, 0.55f, 1f));
+            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", fight.North(2f), 700, 140, 1.05f, new Color(0.8f, 0.55f, 1f));
             Set(boss, "bells", bells.ToArray());
             return boss;
         }
@@ -477,7 +477,7 @@ namespace ShadowStrike.Editor
                 PlanGeometry.Primitive("Plate", PrimitiveType.Cylinder, spot, pad, new Vector3(0f, 0.03f, 0f), new Vector3(1.8f, 0.01f, 1.8f));
                 pads.Add(spot);
             }
-            StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", pads[0].position, 800, 130, 1f, new Color(0.35f, 0.75f, 1f));
+            StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", pads[0].position, 560, 130, 1f, new Color(0.35f, 0.75f, 1f));
             Set(boss, "pads", pads.ToArray());
             return boss;
         }
@@ -485,7 +485,7 @@ namespace ShadowStrike.Editor
         private static BossGuard Puppet(Arena fight)
         {
             var violet = new Color(0.9f, 0.3f, 0.9f);
-            Puppeteer boss = MakeBoss<Puppeteer>(fight, "Guard_Boss", "Puppeteer", fight.North(5f), 800, 130, 1f, violet);
+            Puppeteer boss = MakeBoss<Puppeteer>(fight, "Guard_Boss", "Puppeteer", fight.North(5f), 560, 130, 1f, violet);
             Material bomb = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_Bomb.mat");
 
             // Made just as the real one is, so that nothing but the footprints tells them apart. They and the guns

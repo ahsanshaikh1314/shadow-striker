@@ -285,7 +285,7 @@ namespace ShadowStrike.Player
         private static int SuperHits(SuperType type)
         {
             if (!RunModifiers.Active.IsEndlessMode) return type == SuperType.ShadowFlurry ? 2 : 1;
-            return type == SuperType.ShadowDash ? 5 : type == SuperType.ShadowFlurry ? 3 : 2;
+            return type == SuperType.ShadowDash ? 5 : type == SuperType.ShadowFlurry ? 5 : 3;
         }
 
         // A spinning top: the body whirls with a wobble, trailing blades, and hits each guard it
