@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ShadowStrike.Endless
 {
     /// <summary>
-    /// One of a pair. One vanishes and dashes through you, the other throws fans; every third dash they cross.
+    /// One of a pair. One vanishes and dashes through you, the other throws fans and whirls blades all round; every third dash they cross.
     /// A dash that misses leaves its twin open. The one left alone takes up both, and faster.
     /// </summary>
     public class CrescentTwin : BossGuard
@@ -19,6 +19,7 @@ namespace ShadowStrike.Endless
         private const float MissOpen = 1.5f;
         private const int Blades = 5;
         private const float BladeSpread = 14f;
+        private const int Whirled = 10;
 
         [SerializeField] private CrescentTwin partner;
         [SerializeField] private bool throws;
@@ -28,6 +29,7 @@ namespace ShadowStrike.Endless
         private bool _gone;
         private float? _cross; // the side to dash from, when the other twin calls for both at once
         private int _dashes;
+        private int _throws;
 
         private int Thrown => Blades + 2 * Mathf.Min(2, Rank);
         private bool Alone => partner == null || partner.CurrentState == GuardState.Dead;
@@ -37,9 +39,10 @@ namespace ShadowStrike.Endless
         public override void BeginFight(BossArenaController arena)
         {
             _dashes = 0;
+            _throws = 0;
             _cross = null;
             base.BeginFight(arena);
-            if (bladePrefab != null) Projectile.Prewarm(bladePrefab, (Blades + 4) * 4);
+            if (bladePrefab != null) Projectile.Prewarm(bladePrefab, (Blades + 4) * 8);
         }
 
         protected override IEnumerator Fight()
@@ -57,11 +60,11 @@ namespace ShadowStrike.Endless
                 {
                     yield return Dash(0f);
                     yield return Wait(0.4f);
-                    yield return Fan();
+                    yield return Volley();
                 }
                 else if (throws)
                 {
-                    yield return Fan();
+                    yield return Volley();
                 }
                 else if (++_dashes % 3 == 0 && !partner.IsOpen && !partner.IsStaggered)
                 {
@@ -135,6 +138,28 @@ namespace ShadowStrike.Endless
                 yield break;
             }
             yield return Wait(0.6f);
+        }
+
+        private IEnumerator Volley() => ++_throws % 3 == 0 ? Whirl() : Fan();
+
+        // Blades all round, then again through the gaps.
+        private IEnumerator Whirl()
+        {
+            int count = Whirled + 2 * Mathf.Min(2, Rank);
+            float step = 360f / count;
+            float start = Random.Range(0f, step);
+            for (int round = 0; round < (SecondHalf ? 3 : 2); round++)
+            {
+                Warn(0, FloorShape.Disc(transform.position, 1.8f));
+                yield return Wait((round == 0 ? 0.7f : 0.4f) * Haste);
+                ClearMarks();
+                PlayAnimation("Fire");
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 way = Quaternion.Euler(0f, start + (i + round * 0.5f) * step, 0f) * Vector3.forward;
+                    Projectile.Spawn(bladePrefab, transform.position + way * 0.75f + Vector3.up, way, blades);
+                }
+            }
         }
 
         private IEnumerator Fan()

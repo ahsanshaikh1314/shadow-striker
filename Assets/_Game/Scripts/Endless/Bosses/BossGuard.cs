@@ -271,6 +271,26 @@ namespace ShadowStrike.Endless
 
         // ------------------------------------------------------------------------------------ tools for the fights
 
+        /// <summary>How far this boss's middle is kept from walls and pillars.</summary>
+        protected virtual float BodyRadius => 0.45f;
+
+        private static readonly Collider[] Touching = new Collider[8];
+
+        // Bosses are moved by hand, so nothing else stops a broad one from sinking into what it stands against.
+        protected override void LateUpdate()
+        {
+            base.LateUpdate();
+            if (!Fighting || CurrentState == GuardState.Dead) return;
+            Vector3 middle = transform.position + Vector3.up * 0.9f;
+            int count = Physics.OverlapSphereNonAlloc(middle, BodyRadius, Touching, Walls, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 away = Flat(middle - Touching[i].ClosestPoint(middle));
+                float apart = away.magnitude;
+                if (apart > 0.001f && apart < BodyRadius) transform.position += away / apart * (BodyRadius - apart);
+            }
+        }
+
         protected static IEnumerator Nothing() { yield break; }
 
         protected IEnumerator Wait(float seconds)
@@ -296,7 +316,7 @@ namespace ShadowStrike.Endless
                 Vector3 goal = new Vector3(Target.x, transform.position.y, Target.z);
                 Vector3 way = goal - transform.position;
                 // Straight at them when nothing is in the way: planning afresh all the time makes it falter.
-                if (ClearWay(way.normalized, way.magnitude, 0.45f, out _) >= way.magnitude - 0.01f)
+                if (ClearWay(way.normalized, way.magnitude, BodyRadius, out _) >= way.magnitude - 0.01f)
                 {
                     RotateTowardPosition(goal, TurnSpeedDegPerSec, Delta);
                     transform.position = Vector3.MoveTowards(transform.position, goal, speed * Delta);

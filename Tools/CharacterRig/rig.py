@@ -21,6 +21,7 @@ OUT = os.path.join(ROOT, "Assets", "_Game", "ArtSource", "Characters")
 # cut: things held in a hand and removed: from, to, thickness, and how much of the way along is inside the fist.
 # gone: also removed, everything beyond these x and below these y: (side, x, y).
 # low: no arm reaches below this.
+# spare: red and silver are armour, never part of what is held, so a cut passing close to them leaves them.
 # stay: pieces that belong to one bone whatever they touch: from, to, thickness, bone.
 MODELS = {
     "cyber-ninja": dict(file="cyber-ninja-character.glb",
@@ -35,8 +36,8 @@ MODELS = {
         arm=[[(-.07, .52, -.09), (-.17, .27, -.11), (-.24, .03, -.02), (-.25, -.10, .01)], [(.34, .52, -.09), (.46, .27, -.11), (.54, .03, -.02), (.56, -.10, .0)]],
         leg=[[(.04, .0, -.06), (-.06, -.47, -.03), (-.10, -.84, -.11), (-.12, -.92, .05)], [(.24, .0, -.06), (.34, -.47, -.03), (.39, -.84, -.11), (.41, -.92, .05)]],
         side=[[(-.055, .42), (-.185, .0)], [(.33, .42), (.465, .0)]],
-        cut=[((-.12, .13, -.30), (-.63, -.53, .30), .06, (.24, .42)), ((.15, .34, .165), (.63, -.27, -.19), .055, (.62, .86))],
-        gone=[(-1, -.275, -.105), (1, .575, -.125)]),
+        cut=[((-.12, .13, -.30), (-.63, -.53, .30), .06, (.24, .42))],
+        gone=[(-1, -.275, -.105), (1, .575, -.125)], spare=True),
     "samurai-mech": dict(file="armored-samurai-mech.glb",
         hips=(.0, .12, -.12), spine=(.0, .24, -.12), chest=(.0, .38, -.12), neck=(.0, .64, -.12), head=(.0, .68, -.10), top=(.0, .84, -.08),
         arm=[[(-.32, .58, -.15), (-.40, .27, -.14), (-.455, .05, -.10), (-.46, -.08, -.04)], [(.32, .58, -.15), (.40, .27, -.14), (.455, .05, -.10), (.46, -.08, -.04)]],
@@ -287,14 +288,26 @@ def write(name, P, N, U, F, X, B, picture, blade=None):
     Image.fromarray((glow * 255).astype("uint8")).save(os.path.join(OUT, name + "_glow.png"))
 
 
-def without_crumbs(P, F):
-    """Cutting leaves scraps hanging in the air."""
+def armour(U, picture):
+    tex = np.asarray(picture).astype(float)
+    uv = U % 1
+    c = tex[(uv[:, 1] * (tex.shape[0] - 1)).astype(int), (uv[:, 0] * (tex.shape[1] - 1)).astype(int)]
+    r, g, b = c[:, 0], c[:, 1], c[:, 2]
+    return ((r > 70) & (r > 1.5 * g) & (r > 1.25 * b)) | ((r > 140) & (g > 140) & (b > 140))
+
+
+def without_crumbs(P, F, keep):
+    """Cutting leaves scraps hanging in the air. A small piece the cut never touched is part of the model and stays."""
     key, inv = np.unique(np.round(P, 4), axis=0, return_inverse=True)
-    g = inv.reshape(-1)[F]
-    m = sp.coo_matrix((np.ones(len(g) * 2), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (len(key), len(key)))
-    _, part = connected_components(m, False)
-    size = np.bincount(part[g[:, 0]])
-    return F[size[part[g[:, 0]]] > 400]
+
+    def pieces(F):
+        g = inv.reshape(-1)[F]
+        m = sp.coo_matrix((np.ones(len(g) * 2), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (len(key), len(key)))
+        part = connected_components(m, False)[1][g[:, 0]]
+        return np.bincount(part)[part]
+
+    left = pieces(F[keep])
+    return F[keep][(left > 400) | (left == pieces(F)[keep])]
 
 
 def main():
@@ -313,8 +326,9 @@ def main():
         P, N, U, F, picture = read_glb(os.path.join(ROOT, "Possible Assets", m["file"]))
         B = bones(m)
         X, own, held, web = weigh(P, F, B, m)
+        if m.get("spare"): held[armour(U, picture)] = -1
         keep = ~((held[F] >= 0).sum(1) >= 2) & ~web
-        G = without_crumbs(P, F[keep])
+        G = without_crumbs(P, F, keep)
         used = np.unique(G)
         back = np.full(len(P), -1)
         back[used] = np.arange(len(used))

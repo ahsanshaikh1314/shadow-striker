@@ -6,7 +6,8 @@ using UnityEngine;
 namespace ShadowStrike.Endless
 {
     /// <summary>
-    /// He blinks between five pads, calling bolts that follow you or turning beams of lightning. After every
+    /// He blinks between five pads, calling bolts that follow you, turning beams of lightning, or a cage of
+    /// bolts with one side left open. After every
     /// third blink he has to ground himself, and that is the time to strike.
     /// </summary>
     public class StormCaller : BossGuard
@@ -24,6 +25,9 @@ namespace ShadowStrike.Endless
         private const float BeamSeconds = 4f;
         private const int BeamDamage = 13;
         private const float GroundSeconds = 3f;
+        private const int CageBolts = 8;
+        private const float CageRadius = 2.6f;
+        private const float CageWarning = 1.1f;
         private const int FirstChargedMark = 8; // the marks before it are for bolts and beams
 
         private sealed class Charged { public FloorShape Shape; public float Left; public int Mark; }
@@ -49,7 +53,8 @@ namespace ShadowStrike.Endless
                 Blink();
                 _blinks++;
                 yield return Turn(Target, 360f, 0.5f);
-                if (_blinks % 2 == 1) yield return Bolts();
+                if (_blinks % 3 == 0) yield return Cage();
+                else if (_blinks % 3 == 1) yield return Bolts();
                 else yield return Beams();
                 if (_blinks % 3 == 0)
                 {
@@ -106,6 +111,35 @@ namespace ShadowStrike.Endless
                 }
                 yield return null;
             }
+        }
+
+        // A ring of bolts round where you stand, and then one in the middle: leave by the gap.
+        private IEnumerator Cage()
+        {
+            Vector3 middle = Target;
+            int gap = Random.Range(0, CageBolts);
+            var shapes = new FloorShape[CageBolts - 1];
+            PlayAnimation("Fire");
+            for (int i = 0; i < shapes.Length; i++)
+            {
+                float round = (gap + 1 + i) * 360f / CageBolts;
+                shapes[i] = FloorShape.Disc(middle + Quaternion.Euler(0f, round, 0f) * Vector3.forward * CageRadius, BoltRadius);
+                Warn(i, shapes[i]);
+            }
+            yield return Wait(CageWarning);
+            bool struck = false;
+            for (int i = 0; i < shapes.Length; i++)
+            {
+                Unwarn(i);
+                if (_lightning != null) _lightning.Arc(shapes[i].Origin + Vector3.up * 6f, shapes[i].Origin);
+                if (!struck) struck = Strikes(shapes[i], BoltDamage, wallsShelter: false);
+            }
+            FloorShape last = FloorShape.Disc(middle, BoltRadius);
+            Warn(0, last);
+            yield return Wait(BoltWarning * 0.7f);
+            Unwarn(0);
+            if (_lightning != null) _lightning.Arc(middle + Vector3.up * 6f, middle);
+            Strikes(last, BoltDamage, wallsShelter: false);
         }
 
         private void Charge(FloorShape shape)

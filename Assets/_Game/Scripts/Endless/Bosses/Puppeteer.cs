@@ -10,7 +10,8 @@ namespace ShadowStrike.Endless
 {
     /// <summary>
     /// Hides among false copies of itself. They walk, turn and throw as it does; only the real one leaves
-    /// footprints, faint and soon gone, and throws the hook. Strike it and every copy falls apart. It changes
+    /// footprints, faint and soon gone, and throws the hook. Every third round they all cast threads at you at once,
+    /// which hurt whoever casts them. Strike it and every copy falls apart. It changes
     /// places with a copy under cover of smoke, and other pairs pretend to. Late in the fight there are more
     /// copies, it changes places more often, and two guns rise from the floor.
     /// </summary>
@@ -26,6 +27,8 @@ namespace ShadowStrike.Endless
         private const float HookWarning = 0.7f;
         private const float HookPull = 0.3f;
         private const int HookDamage = 7;
+        private const float ThreadWarning = 0.9f;
+        private const int ThreadDamage = 10;
         private const int EarlyCopies = 4;
         private const float PrintEvery = 0.8f;
         private const float PrintLasts = 2.4f;
@@ -73,7 +76,8 @@ namespace ShadowStrike.Endless
                 yield return WalkTo(goal, WalkSpeed, StrollSeconds);
 
                 yield return Throw();
-                if (SecondHalf || round % 2 == 1)
+                if (round % 3 == 0) yield return Threads();
+                else if (SecondHalf || round % 2 == 1)
                 {
                     foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.Face(HookWarning + 0.3f);
                     yield return Hook();
@@ -100,6 +104,36 @@ namespace ShadowStrike.Endless
                 Bomb.Throw(hands[Random.Range(0, hands.Count)], SpotNear(Target, 1.5f, 3f), MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
             }
             yield return Wait(0.35f);
+        }
+
+        // From each of them a thread to where you stand, so that it gives none of them away.
+        private IEnumerator Threads()
+        {
+            var lanes = new List<FloorShape>();
+            var casters = new List<Vector3> { transform.position };
+            foreach (PuppetCopy copy in copies)
+            {
+                if (!copy.IsUp) continue;
+                casters.Add(copy.transform.position);
+                copy.Face(ThreadWarning);
+                copy.Pretend("Strike");
+            }
+            foreach (Vector3 from in casters)
+            {
+                Vector3 way = Flat(Target - from);
+                if (way.sqrMagnitude < 0.01f) continue;
+                Vector3 start = new Vector3(from.x, transform.position.y, from.z);
+                float length = Physics.Raycast(start + Vector3.up * 0.9f, way.normalized, out RaycastHit hit, HookLength, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : HookLength;
+                lanes.Add(FloorShape.Lane(start, way, length, 0.5f));
+                Warn(lanes.Count - 1, lanes[lanes.Count - 1]);
+            }
+            yield return Wait(ThreadWarning);
+            ClearMarks();
+            PlayAnimation("Strike");
+            foreach (FloorShape lane in lanes)
+            {
+                if (Strikes(lane, ThreadDamage)) break;
+            }
         }
 
         private void Scatter()

@@ -7,7 +7,8 @@ namespace ShadowStrike.Endless
 {
     /// <summary>
     /// She cannot be hurt while her bells are quiet. Rings of sound run out from her, each with three gaps, and
-    /// break on whatever stands in their way: behind a pillar or a bell is shelter.
+    /// break on whatever stands in their way: behind a pillar or a bell is shelter. Now and then she tolls,
+    /// and sound falls from above on wherever you stand, three times over.
     /// Set all three bells ringing and she is stunned. She calls two Gunners to help.
     /// </summary>
     public class BellAbbess : BossGuard
@@ -23,6 +24,11 @@ namespace ShadowStrike.Endless
         private const float BellSeconds = 24f;
         private const float LateBellSeconds = 14f;
         private const float HelpAfter = 6f;
+        private const float TollEvery = 9f;
+        private const float TollRadius = 1.5f;
+        private const float TollWarning = 0.9f;
+        private const int TollDamage = 12;
+        private const int TollMark = 40; // past any the rings use
 
         private sealed class Ring { public float Radius, Turn; public bool Struck; }
 
@@ -36,6 +42,9 @@ namespace ShadowStrike.Endless
         private System.Func<float, float> _clearAt;
         private float _next;
         private float _pair;
+        private float _tollIn, _tollLeft;
+        private int _tolls; // still to fall
+        private FloorShape _toll;
         private int _follow; // rings still to come close behind the last
         private float _clock;
         private int _calls;
@@ -67,6 +76,7 @@ namespace ShadowStrike.Endless
         protected override IEnumerator Fight()
         {
             _next = 0.4f;
+            _tollIn = TollEvery * 0.6f;
             while (true)
             {
                 _next -= Delta;
@@ -88,6 +98,7 @@ namespace ShadowStrike.Endless
                     }
                 }
                 Spread();
+                Toll();
                 RotateTowardPosition(Target, 60f, Delta);
                 yield return null;
             }
@@ -120,6 +131,35 @@ namespace ShadowStrike.Endless
                 _helpers.Add(helper);
             }
             EndlessEvents.RaiseStatusBanner("SHE CALLS FOR HELP");
+        }
+
+        private void Toll()
+        {
+            if (_tolls > 0)
+            {
+                _tollLeft -= Delta;
+                if (_tollLeft > 0f)
+                {
+                    Warn(TollMark, _toll);
+                    return;
+                }
+                Unwarn(TollMark);
+                ShadowStrike.Core.CharacterVfxHelper.SpawnSmokePuff(_toll.Origin, new Color(1f, 0.82f, 0.4f, 1f), 12, TollRadius * 0.6f);
+                Strikes(_toll, TollDamage, wallsShelter: false);
+                if (--_tolls > 0) Mark();
+                return;
+            }
+            _tollIn -= Delta;
+            if (_tollIn > 0f) return;
+            _tollIn = TollEvery;
+            _tolls = 3 + Mathf.Min(2, Rank);
+            Mark();
+        }
+
+        private void Mark()
+        {
+            _toll = FloorShape.Disc(Target, TollRadius);
+            _tollLeft = TollWarning;
         }
 
         private void Send() => _rings.Add(new Ring { Turn = Random.Range(0f, 360f) });
@@ -169,6 +209,7 @@ namespace ShadowStrike.Endless
             _rings.Clear();
             _pair = 0f;
             _follow = 0;
+            _tolls = 0;
         }
 
         protected override void OnClosed()

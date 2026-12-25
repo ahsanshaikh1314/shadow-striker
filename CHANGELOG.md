@@ -4,6 +4,9 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **One new move per boss:** the Iron Shogun splits the floor in fans, the Twins whirl blades all round, the Bell Abbess tolls sound down on you, the Storm Caller cages you in bolts with one way out, and the Puppeteer and its copies all cast threads at once.
+- **Buttons for two thumbs:** dash, chime and super sit larger in the bottom right corner; the joystick rests bottom left.
+- **Fixed:** the camera jumping back and forth after a later boss, holes in the white samurai, and the Iron Shogun sinking into pillars and walls.
 - **Land round the rooms:** rocks, pines, grass and stone lanterns on lower ground in each zone's colours, instead of empty black.
 - **Spin your character** in the menu by dragging; it goes back when you let go.
 - **Quieter controls and warnings:** a fainter joystick, and the Storm Caller's turning beams are no longer marked in red (the lightning is the warning). Bolts from above still are.

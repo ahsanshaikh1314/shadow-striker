@@ -70,6 +70,8 @@ namespace ShadowStrike.Player
 
         public void ApplyOriginShift(Vector3 delta)
         {
+            // The smoothed place too: left behind, the camera would swing back to it and return.
+            _basePosition += delta;
             transform.position += delta;
         }
 

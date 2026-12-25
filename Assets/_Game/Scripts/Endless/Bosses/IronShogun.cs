@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ShadowStrike.Endless
 {
     /// <summary>
-    /// Zone 1's boss. Three advancing cleaves, and every third turn a bull charge: lead it into a pillar and he
+    /// Zone 1's boss. Three advancing cleaves, blade waves that split the floor, and every third turn a bull charge: lead it into a pillar and he
     /// is stunned. Camp behind a pillar late in the fight and he brings the ground down on you.
     /// </summary>
     public class IronShogun : BossGuard
@@ -19,8 +19,14 @@ namespace ShadowStrike.Endless
         private const float StunSeconds = 2.5f;
         private const float SlamRadius = 3f;
         private const int SlamDamage = 19;
+        private const float WaveLength = 11f;
+        private const float WaveWidth = 1.1f;
+        private const float WaveSpread = 28f;
+        private const int WaveDamage = 15;
 
         [SerializeField] private Collider[] pillars = new Collider[0];
+
+        protected override float BodyRadius => 0.8f;
 
         protected override IEnumerator Fight()
         {
@@ -34,6 +40,10 @@ namespace ShadowStrike.Endless
                 {
                     int charges = (SecondHalf ? 2 : 1) + (Rank >= 2 ? 1 : 0);
                     for (int i = 0; i < charges && !IsOpen; i++) yield return Charge();
+                }
+                else if (turn % 3 == 2)
+                {
+                    yield return Waves();
                 }
                 else
                 {
@@ -65,7 +75,7 @@ namespace ShadowStrike.Endless
         {
             yield return Turn(Target, 260f, 0.35f);
             Vector3 way = Flat(transform.forward).normalized;
-            float length = ClearWay(way, 16f, 0.45f, out Collider end);
+            float length = ClearWay(way, 16f, BodyRadius - 0.05f, out Collider end);
             Warn(0, FloorShape.Lane(transform.position, way, length + 0.6f, ChargeWidth));
             yield return Wait(0.8f);
 
@@ -92,6 +102,36 @@ namespace ShadowStrike.Endless
                 yield break;
             }
             yield return Wait(0.6f);
+        }
+
+        // He cuts the air and the floor splits in a fan; later a second fan follows through the gaps of the first.
+        private IEnumerator Waves()
+        {
+            int count = SecondHalf ? 5 : 3;
+            var lanes = new FloorShape[count];
+            for (int volley = 0; volley < (Rank >= 1 ? 2 : 1); volley++)
+            {
+                yield return Turn(Target, 260f, 0.3f);
+                Vector3 aim = Quaternion.Euler(0f, volley * WaveSpread * 0.5f, 0f) * Flat(transform.forward).normalized;
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 way = Quaternion.Euler(0f, (i - (count - 1) * 0.5f) * WaveSpread, 0f) * aim;
+                    lanes[i] = FloorShape.Lane(transform.position, way, ClearWay(way, WaveLength, 0.2f, out _), WaveWidth);
+                    Warn(i, lanes[i]);
+                }
+                yield return Wait(volley == 0 ? 0.8f : 0.55f);
+                ClearMarks();
+                PlayAnimation("Strike");
+                bool struck = false;
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 way = Quaternion.Euler(0f, (i - (count - 1) * 0.5f) * WaveSpread, 0f) * aim;
+                    for (float along = 2f; along < ClearWay(way, WaveLength, 0.2f, out _); along += 2.2f)
+                        CharacterVfxHelper.SpawnSmokePuff(transform.position + way * along, new Color(1f, 0.55f, 0.25f, 1f), 3, 0.4f);
+                    if (!struck) struck = Strikes(lanes[i], WaveDamage);
+                }
+                yield return Wait(0.25f);
+            }
         }
 
         private IEnumerator Slam()

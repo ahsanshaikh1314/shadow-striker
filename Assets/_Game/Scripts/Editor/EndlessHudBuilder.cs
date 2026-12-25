@@ -99,12 +99,11 @@ namespace ShadowStrike.Editor
             Set(hud, "introHint", Words("BossHint", intro.transform, string.Empty, 34f, UITheme.Gold, Center, new Vector2(0f, -46f), new Vector2(820f, 48f)));
         }
 
-        // The dash sits lowest on the thumb's side, where the campaign keeps its coins and healing. What the cards
-        // have ready is listed across from it.
+        // The dash sits in the right thumb's corner, the largest and lowest of the buttons. What the cards have
+        // ready is listed above the stick.
         private static void DashAndStatus(Transform run, EndlessHUDController hud)
         {
-            Vector2 aboveZone = new Vector2(1f, 0.34f);
-            Button dash = Round("DashButton", run, UiKit.Dash, new Color(0.2f, 0.88f, 0.8f, 1f), aboveZone, new Vector2(-128f, 124f), 212f, false, out Image ring);
+            Button dash = Round("DashButton", run, UiKit.Dash, new Color(0.2f, 0.88f, 0.8f, 1f), new Vector2(1f, 0f), new Vector2(-170f, 240f), 244f, false, out Image ring);
             ((RectTransform)dash.transform).pivot = Center;
             // It acts as the finger lands, so it is no ordinary button and has its own way of answering.
             Object.DestroyImmediate(dash.GetComponent<PressFeedback>());

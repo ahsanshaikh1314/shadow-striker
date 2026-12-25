@@ -66,17 +66,17 @@ namespace ShadowStrike.Editor
             Icon("Coin", heal.transform, UiKit.Coin, UITheme.Gold, new Vector2(34f, 0f), 38f);
             TMP_Text price = Words("PriceLabel", heal.transform, "50", 36f, UITheme.Text, Center, new Vector2(92f, 0f), new Vector2(76f, 56f));
 
-            // Abilities: pictures and rings, no words. The chime counts, the super's runes light up as it charges.
-            Button chime = Round("ChimeButton", safe, UiKit.Bell, new Color(0.5f, 0.86f, 1f, 0.55f), aboveZone, new Vector2(-34f, 262f), 158f, false, out Image chimeRing);
-            ((RectTransform)chime.transform).pivot = new Vector2(1f, 0f);
+            // Abilities, in an arc round the right thumb's corner with the dash: pictures and rings, no words. The chime counts, the super's runes light up as it charges.
+            Button chime = Round("ChimeButton", safe, UiKit.Bell, new Color(0.5f, 0.86f, 1f, 0.55f), BottomCorner, new Vector2(-425f, 195f), 184f, false, out Image chimeRing);
+            ((RectTransform)chime.transform).pivot = Center;
             chimeRing.fillAmount = 1f;
-            TMP_Text chimeLabel = Words("Label", chime.transform, "2", 34f, UITheme.Text, Center, new Vector2(50f, -50f), new Vector2(50f, 44f));
+            TMP_Text chimeLabel = Words("Label", chime.transform, "2", 34f, UITheme.Text, Center, new Vector2(58f, -58f), new Vector2(50f, 44f));
             Image knob = Icon("Knob", chime.transform, UiKit.Circle, new Color(0.4f, 0.85f, 1f, 0.75f), Vector2.zero, 84f);
             knob.gameObject.SetActive(false);
             Set(chime.gameObject.AddComponent<ChimeStick>(), "knob", knob.rectTransform);
-            Button super = Round("SuperButton", safe, UiKit.Burst, UITheme.Crimson, aboveZone, new Vector2(-24f, 440f), 182f, true, out Image superRing);
-            ((RectTransform)super.transform).pivot = new Vector2(1f, 0f);
-            TMP_Text superLabel = Words("Label", super.transform, "READY", 26f, UITheme.Gold, Center, new Vector2(0f, -108f), new Vector2(180f, 36f), spacing: 8f);
+            Button super = Round("SuperButton", safe, UiKit.Burst, UITheme.Crimson, BottomCorner, new Vector2(-160f, 515f), 196f, true, out Image superRing);
+            ((RectTransform)super.transform).pivot = Center;
+            TMP_Text superLabel = Words("Label", super.transform, "READY", 26f, UITheme.Gold, Center, new Vector2(0f, -114f), new Vector2(180f, 36f), spacing: 8f);
 
             // Pause
             GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(820f, 900f), "PAUSED", out Transform pauseCard, out _);
@@ -169,6 +169,8 @@ namespace ShadowStrike.Editor
             return root.gameObject;
         }
 
+        private static readonly Vector2 BottomCorner = new Vector2(1f, 0f);
+
         private static void BuildJoystick(Transform safe)
         {
             RectTransform zone = Stretch("JoystickZone", safe);
@@ -177,6 +179,7 @@ namespace ShadowStrike.Editor
             Image plate = Icon("JoystickBackground", zone, UiKit.Circle, new Color(0.05f, 0.045f, 0.055f, 0.24f), Vector2.zero, 240f);
             Icon("Rim", plate.transform, UiKit.Shape("ui_thin_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.93f), new Color(0.95f, 0.92f, 0.86f, 0.28f), Vector2.zero, 240f);
             Image handle = Icon("JoystickHandle", plate.transform, UiKit.Circle, new Color(0.95f, 0.92f, 0.86f, 0.55f), Vector2.zero, 92f);
+            plate.rectTransform.anchoredPosition = new Vector2(-270f, 0f);
             VirtualJoystick joystick = zone.gameObject.AddComponent<VirtualJoystick>();
             Set(joystick, "background", plate.rectTransform);
             Set(joystick, "handle", handle.rectTransform);
