@@ -1,10 +1,11 @@
-// What a guard sees, drawn on the ground: a light wash that thins with distance and a clear line where its sight
-// ends. Light enough that the ground, and any attack warning, still shows through.
+// What a guard sees, drawn on the ground: hardly more than a breath of colour by its feet, and a thin line where
+// its sight ends. It fades away for guards too far off to matter (_Fade, set by VisionConeVisual).
 Shader "Shadow Strike/Sight"
 {
     Properties
     {
         [MainColor] _BaseColor("Colour", Color) = (1, 0.2, 0.2, 0.3)
+        _Fade("Fade", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -21,6 +22,7 @@ Shader "Shadow Strike/Sight"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half _Fade;
             CBUFFER_END
             struct Varyings { float4 positionCS : SV_POSITION; half reach : TEXCOORD0; };
 
@@ -34,8 +36,9 @@ Shader "Shadow Strike/Sight"
 
             half4 frag(Varyings i) : SV_Target
             {
-                half wash = lerp(0.62, 0.3, i.reach), rim = smoothstep(0.955, 0.975, i.reach) * 1.6;
-                return half4(_BaseColor.rgb * (1 + rim * 0.3), saturate(_BaseColor.a * (wash + rim)));
+                half near = 1 - i.reach;
+                half wash = 0.1 + 0.42 * near * near, rim = smoothstep(0.978, 0.988, i.reach) * 0.75;
+                return half4(_BaseColor.rgb, saturate(_BaseColor.a * (wash + rim)) * _Fade);
             }
             ENDHLSL
         }

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
@@ -116,6 +116,13 @@ namespace ShadowStrike.Guards
         private Vector3 _lastPosition;
         private float _stepHeading;
         private float _stepLength;
+        private float _lastYaw;
+        private float _turnRate;  // degrees a second, to the right
+        private float _lead;
+        private bool _shuffling;
+        private bool _bonesFound;
+        private Transform _chest;
+        private Transform _head;
         private float _lookTime;
         private float _lookYaw;
         private bool _replanSearch;
@@ -224,6 +231,8 @@ namespace ShadowStrike.Guards
         {
             Vector3 moved = transform.position - _lastPosition;
             _lastPosition = transform.position;
+            float turned = Mathf.DeltaAngle(_lastYaw, transform.eulerAngles.y);
+            _lastYaw = transform.eulerAngles.y;
             moved.y = 0f;
             float distance = moved.magnitude;
             if (Time.deltaTime <= 0f || distance > 1.5f) return; // a jump is not a step
@@ -234,8 +243,42 @@ namespace ShadowStrike.Guards
             IsWalking = speed > 0.3f;
             if (animator == null || CurrentState == GuardState.Dead) return;
 
-            animator.SetBool(AnimMovingHash, IsWalking && !HoldsPose);
+            // Smoothed, so that a flick of aim does not set the feet going; once going they finish the turn.
+            _turnRate = Mathf.Lerp(_turnRate, _reactTimer > 0f ? 0f : turned / Time.deltaTime, 1f - Mathf.Exp(-11f * Time.deltaTime));
+            _shuffling = !IsWalking && Mathf.Abs(_turnRate) > (_shuffling ? 9f : 24f);
+            animator.SetBool(AnimMovingHash, (IsWalking || _shuffling) && !HoldsPose);
             if (IsWalking) Step(moved / distance, speed, wasWalking);
+            else if (_shuffling) Shuffle();
+            Lead();
+        }
+
+        // Turning on the spot takes small steps to the side it turns to.
+        private void Shuffle()
+        {
+            float side = Mathf.Sign(_turnRate), stride = Mathf.Clamp(Mathf.Abs(_turnRate) / 260f, 0.22f, 0.5f);
+            _stepHeading = transform.eulerAngles.y + side * 90f;
+            _stepLength = Mathf.MoveTowards(_stepLength, stride, 2.5f * Time.deltaTime);
+            animator.SetFloat(AnimCadenceHash, Mathf.Clamp(Mathf.Abs(_turnRate) / 95f, 0.75f, 1.35f));
+            animator.SetFloat(AnimMoveXHash, side * _stepLength);
+            animator.SetFloat(AnimMoveZHash, 0f);
+        }
+
+        // The head goes first, then the chest, and the legs follow: what makes a turn look meant.
+        private void Lead()
+        {
+            if (!_bonesFound)
+            {
+                _bonesFound = true;
+                if (animator.isHuman)
+                {
+                    _chest = animator.GetBoneTransform(HumanBodyBones.Spine);
+                    _head = animator.GetBoneTransform(HumanBodyBones.Head);
+                }
+            }
+            _lead = Mathf.Lerp(_lead, HoldsPose ? 0f : Mathf.Clamp(_turnRate * 0.16f, -24f, 24f), 1f - Mathf.Exp(-9f * Time.deltaTime));
+            if (_chest == null || _head == null || Mathf.Abs(_lead) < 0.3f) return;
+            _chest.rotation = Quaternion.AngleAxis(_lead * 0.6f, Vector3.up) * _chest.rotation;
+            _head.rotation = Quaternion.AngleAxis(_lead, Vector3.up) * _head.rotation;
         }
 
         // Going slower takes shorter steps as well as fewer, so the feet neither skate nor float.
@@ -1153,6 +1196,8 @@ namespace ShadowStrike.Guards
                 animator.Update(0f);
             }
             IsWalking = false;
+            _lastYaw = transform.eulerAngles.y;
+            _turnRate = _lead = 0f;
             _lastPosition = transform.position;
             OnResetGuard();
         }
@@ -1413,8 +1458,21 @@ namespace ShadowStrike.Guards
             transform.position = Vector3.MoveTowards(transform.position, targetPos, PatrolMoveSpeed * Facing(targetPos) * deltaTime);
         }
 
+        private const float EasedTurn = 80f;
+        private float _easedSpeed;
+        private float _easedAt = -1f;
+
         private void RotateToward(Quaternion targetRotation, float degreesPerSecond, float deltaTime)
         {
+            // A look round eases in and out; anything quicker is a fight, where a turn must keep its full speed.
+            if (degreesPerSecond <= EasedTurn)
+            {
+                float left = Quaternion.Angle(transform.rotation, targetRotation);
+                degreesPerSecond = Mathf.Min(degreesPerSecond, 14f + left * 4.5f);
+                _easedSpeed = Time.time - _easedAt > 0.1f ? 0f : _easedSpeed; // a new turn starts from rest
+                _easedAt = Time.time;
+                _easedSpeed = degreesPerSecond = Mathf.Min(degreesPerSecond, _easedSpeed + degreesPerSecond * 5f * deltaTime + 2f);
+            }
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, degreesPerSecond * deltaTime);
         }
 

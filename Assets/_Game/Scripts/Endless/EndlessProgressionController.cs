@@ -202,9 +202,8 @@ namespace ShadowStrike.Endless
             _open = Question.Weapon;
             var draft = new Draft
             {
-                Title = "CHOOSE YOUR WEAPON",
-                Records = true,
-                Note = "DASH slips through guards, lasers and blades.\nCome out behind a guard and you strike its back."
+                Title = "YOUR BLADE",
+                Records = true
             };
             for (int i = 0; i < Weapon.All.Length; i++)
             {
@@ -273,11 +272,11 @@ namespace ShadowStrike.Endless
             _open = Question.Cards;
             var draft = new Draft
             {
-                Title = _handSchool != null ? $"{CardCatalog.NameOf(_handSchool.Value)} CARDS" : _handKind == HandKind.Relic ? "CLAIM A RELIC"
-                    : _handKind == HandKind.Boss ? "SPOILS OF THE BOSS" : "CHOOSE A CARD",
+                Title = _handSchool != null ? CardCatalog.NameOf(_handSchool.Value) : _handKind == HandKind.Relic ? "RELIC"
+                    : _handKind == HandKind.Boss ? "SPOILS" : "LEVEL UP",
                 Note = DescribeBuild(),
-                Reroll = _rerolls > 0 && _handKind != HandKind.Relic ? $"NEW CARDS ({_rerolls})" : null,
-                Skip = $"SKIP: HEAL {config.healPerSkip}"
+                Reroll = _rerolls > 0 && _handKind != HandKind.Relic ? $"REROLL {_rerolls}" : null,
+                Skip = $"HEAL {config.healPerSkip}"
             };
             foreach (CardInfo card in _hand)
             {
@@ -285,7 +284,7 @@ namespace ShadowStrike.Endless
                 draft.Choices.Add(new Draft.Choice
                 {
                     Name = card.Name, Text = card.Text(rank),
-                    Tag = card.School == CardSchool.Relic ? "RELIC" : $"{card.Rarity.ToString().ToUpperInvariant()}  {CardCatalog.NameOf(card.School)}",
+                    Tag = card.Rarity == CardRarity.Common || card.Rarity == CardRarity.Relic ? string.Empty : card.Rarity.ToString().ToUpperInvariant(),
                     Colour = CardCatalog.ColourOf(card.School), TagColour = CardCatalog.ColourOf(card.Rarity), Icon = (int)card.School,
                     Rank = card.Ranks > 1 ? rank : 0, Ranks = card.Ranks, Shines = card.Rarity >= CardRarity.Epic
                 });
@@ -294,10 +293,9 @@ namespace ShadowStrike.Endless
             return true;
         }
 
-        // How far each school is from its mastery, then every card held.
+        // How far each school is from its mastery.
         private string DescribeBuild()
         {
-            if (loadout.Cards.Count == 0) return $"{CardDeck.CardsForMastery} different cards of one school unlock its mastery";
             var text = new System.Text.StringBuilder();
             foreach (CardSchool school in CardCatalog.Masters)
             {
@@ -309,16 +307,7 @@ namespace ShadowStrike.Endless
                 text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(CardCatalog.ColourOf(school))}>{CardCatalog.NameOf(school)} ")
                     .Append(mastered ? "MASTERED" : $"{Mathf.Min(held, CardDeck.CardsForMastery)}/{CardDeck.CardsForMastery}").Append("</color>");
             }
-            if (text.Length > 0) text.Append('\n');
-            text.Append("<size=78%>");
-            for (int i = 0; i < loadout.Cards.Count; i++)
-            {
-                Card card = loadout.Cards[i];
-                if (i > 0) text.Append(", ");
-                text.Append(card.Info.Name);
-                if (card.Info.Ranks > 1) text.Append(' ').Append(card.Rank);
-            }
-            return text.Append("</size>").ToString();
+            return text.ToString();
         }
 
         /// <summary>A way of dashing the player does not have.</summary>

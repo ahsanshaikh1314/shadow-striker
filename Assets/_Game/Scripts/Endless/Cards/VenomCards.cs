@@ -11,7 +11,7 @@ namespace ShadowStrike.Endless
         public const float Lasts = 4f;
         private static float Share(int rank) => 0.5f + 0.5f * rank;
 
-        public override string Text(int rank) => $"Strikes poison for {Percent(Share(rank))} more over {Seconds(Lasts)}.";
+        public override string Text(int rank) => $"+{Percent(Share(rank))} poison damage";
 
         public override void Landed(in Blow blow) => blow.Guard.Poison(Mathf.RoundToInt(blow.Damage * Share(Rank)), Lasts);
     }
@@ -26,7 +26,7 @@ namespace ShadowStrike.Endless
 
         private float _wait;
 
-        public override string Text(int rank) => $"Running drops spikes every {Seconds(Every[rank - 1])}, which slow and poison whoever treads on them.";
+        public override string Text(int rank) => $"Drop spikes every {Seconds(Every[rank - 1])}";
 
         public override void Tick(float deltaTime)
         {
@@ -46,7 +46,7 @@ namespace ShadowStrike.Endless
     {
         private static readonly float[] Slower = { 0.35f, 0.5f, 0.65f };
 
-        public override string Text(int rank) => $"Poisoned guards act {Percent(Slower[rank - 1])} slower. Bosses half as much.";
+        public override string Text(int rank) => $"Poison slows by {Percent(Slower[rank - 1])}";
         public override void Apply(RunModifiers mods) => mods.PoisonSlow = Slower[Rank - 1];
     }
 
@@ -54,7 +54,7 @@ namespace ShadowStrike.Endless
     {
         private static float Reach(int rank) => 2.5f + 0.5f * rank;
 
-        public override string Text(int rank) => $"A poisoned guard bursts as it dies, poisoning everyone within {Number($"{Reach(rank):0.#} m")}.";
+        public override string Text(int rank) => $"Poisoned foes burst, {Number($"{Reach(rank):0.#} m")}";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -70,7 +70,7 @@ namespace ShadowStrike.Endless
         private const float Radius = 3f;
         private const float Stays = 4f;
 
-        public override string Text(int rank) => $"Your chime bursts into a poison cloud worth {Percent(Share)} of a strike.";
+        public override string Text(int rank) => "Chime leaves poison";
 
         public override void Chimed(Vector3 point, float radius)
         {
@@ -83,7 +83,7 @@ namespace ShadowStrike.Endless
     /// <summary>Venom's mastery.</summary>
     public sealed class BlackLotus : Card
     {
-        public override string Text(int rank) => $"Poison does {Number("triple")} to guards who have not noticed you.";
+        public override string Text(int rank) => $"{Number("x3")} poison on the unaware";
         public override void Apply(RunModifiers mods) => mods.PoisonOnUnaware = 3f;
     }
 }

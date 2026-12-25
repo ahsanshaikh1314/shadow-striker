@@ -15,6 +15,19 @@ namespace ShadowStrike.Guards
         [SerializeField] private float raycastHeightY = 0.75f;
         [SerializeField] private float updateInterval = 0.066f;
 
+        // Full strength for a guard close enough to matter, down to almost nothing across the room.
+        private const float NearPlayer = 6.5f;
+        private const float FarPlayer = 12f;
+        private const float Faintest = 0.18f;
+
+        private static readonly int Fade = Shader.PropertyToID("_Fade");
+        private static Transform _player;
+
+        private MaterialPropertyBlock _block;
+        private float _shownFade = -1f;
+        private bool _wanted = true;
+        private bool _muted;
+
         private Mesh _coneMesh;
         private MeshRenderer _meshRenderer;
         private Vector3[] _vertices;
@@ -54,6 +67,7 @@ namespace ShadowStrike.Guards
             if (_updateTimer <= 0f)
             {
                 _updateTimer = updateInterval;
+                FadeWithDistance();
                 RebuildMesh();
             }
         }
@@ -68,10 +82,31 @@ namespace ShadowStrike.Guards
 
         public void SetVisible(bool visible)
         {
-            if (_meshRenderer != null && _meshRenderer.enabled != visible)
+            _wanted = visible;
+            if (_meshRenderer != null) _meshRenderer.enabled = _wanted && !_muted;
+        }
+
+        /// <summary>For a fighter whose sight means nothing, such as a boss that always knows where you are.</summary>
+        public void Mute()
+        {
+            _muted = true;
+            SetVisible(_wanted);
+        }
+
+        private void FadeWithDistance()
+        {
+            if (_player == null)
             {
-                _meshRenderer.enabled = visible;
+                GameObject found = GameObject.FindGameObjectWithTag(Core.GameTagsAndLayers.TagPlayer);
+                if (found == null) return;
+                _player = found.transform;
             }
+            float fade = Mathf.Lerp(1f, Faintest, Mathf.InverseLerp(NearPlayer, FarPlayer, Vector3.Distance(_player.position, transform.position)));
+            if (Mathf.Abs(fade - _shownFade) < 0.02f) return;
+            _shownFade = fade;
+            _block ??= new MaterialPropertyBlock();
+            _block.SetFloat(Fade, fade);
+            _meshRenderer.SetPropertyBlock(_block);
         }
 
         private void AllocateMeshBuffers()

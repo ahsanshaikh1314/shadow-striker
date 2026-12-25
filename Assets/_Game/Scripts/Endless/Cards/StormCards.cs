@@ -12,8 +12,7 @@ namespace ShadowStrike.Endless
         private const float Share = 0.6f;
         private const float Reach = 5f;
 
-        public override string Text(int rank) =>
-            $"Strikes arc to {Number(rank + 1)} more guards nearby for {Percent(Share)}.";
+        public override string Text(int rank) => $"Strikes shock {Number(rank + 1)} more foes";
 
         public override void Landed(in Blow blow)
         {
@@ -36,8 +35,7 @@ namespace ShadowStrike.Endless
 
         private bool Inside => Run.Storm.Distance <= Reach;
 
-        public override string Text(int rank) =>
-            $"Within {Number("5 m")} of the storm you do {Percent(Strike[rank - 1])} more damage and run {Percent(Speed)} faster.";
+        public override string Text(int rank) => $"+{Percent(Strike[rank - 1])} damage near the storm";
 
         public override void Live(ref float speed, ref float strike)
         {
@@ -47,7 +45,7 @@ namespace ShadowStrike.Endless
         }
 
         public override int StatusKey => Inside ? 1 : 0;
-        public override string Status => $"EYE OF THE STORM  +{Mathf.RoundToInt(Strike[Rank - 1] * 100f)}%";
+        public override string Status => $"STORM RAGE  +{Mathf.RoundToInt(Strike[Rank - 1] * 100f)}%";
     }
 
     public sealed class StormLeech : Card
@@ -55,7 +53,7 @@ namespace ShadowStrike.Endless
         private static int Push(int rank) => 2 + 2 * rank;
         private static int Heal(int rank) => 2 + 4 * rank;
 
-        public override string Text(int rank) => $"Kills push the storm {Number($"{Push(rank)} m")} further back and heal {Number(Heal(rank))}.";
+        public override string Text(int rank) => $"Kills push the storm {Number($"{Push(rank)} m")}";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -68,7 +66,7 @@ namespace ShadowStrike.Endless
     {
         private static float Share(int rank) => 0.8f + 0.7f * rank;
 
-        public override string Text(int rank) => $"A dash calls lightning where it starts and where it ends, for {Percent(Share(rank))} of a strike.";
+        public override string Text(int rank) => $"Dash calls lightning for {Percent(Share(rank))}";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -81,7 +79,7 @@ namespace ShadowStrike.Endless
     {
         private const float Share = 2.5f;
 
-        public override string Text(int rank) => $"The storm's lightning spares you and strikes guards for {Percent(Share)} of a strike.";
+        public override string Text(int rank) => "Lightning hits foes, not you";
         public override void Apply(RunModifiers mods) => mods.BoltsSparePlayer = true;
         public override void StormBolt(Vector3 at) => Run.Blast(at, Loadout.BoltRadius, Share);
     }
@@ -95,8 +93,7 @@ namespace ShadowStrike.Endless
 
         private float _wait = Every;
 
-        public override string Text(int rank) =>
-            $"Every {Seconds(Every)} lightning strikes the toughest guard in sight within {Number("9 m")} for {Percent(Share)} of a strike.";
+        public override string Text(int rank) => $"Lightning strikes every {Seconds(Every)}";
 
         public override void Tick(float deltaTime)
         {

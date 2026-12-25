@@ -6,14 +6,14 @@ using UnityEngine.UI;
 namespace ShadowStrike.UI
 {
     /// <summary>
-    /// The dash button of endless mode. It acts as the finger lands rather than as it lifts, and a shade
-    /// drains from it while the dash is getting ready.
+    /// The dash button of endless mode. It acts as the finger lands rather than as it lifts, and its ring
+    /// fills up while the dash is getting ready.
     /// </summary>
     public class DashButton : MonoBehaviour, IPointerDownHandler
     {
         private const float PopSeconds = 0.25f;
 
-        [SerializeField] private Image shade;
+        [SerializeField] private Image ring;
 
         private PlayerDash _dash;
         private bool _wasReady = true;
@@ -30,7 +30,7 @@ namespace ShadowStrike.UI
         {
             if (_dash == null) return;
             float wait = _dash.Wait01;
-            shade.fillAmount = wait;
+            ring.fillAmount = 1f - wait;
             bool ready = wait <= 0f;
             if (ready && !_wasReady) _pop = PopSeconds;
             _wasReady = ready;

@@ -10,7 +10,7 @@ namespace ShadowStrike.Endless
     {
         private static float More(int rank) => 0.5f * rank;
 
-        public override string Text(int rank) => $"Ambushes do {Percent(More(rank))} more damage.";
+        public override string Text(int rank) => $"+{Percent(More(rank))} ambush damage";
         public override void Apply(RunModifiers mods) => mods.AmbushMultiplier *= 1f + More(Rank);
     }
 
@@ -19,7 +19,7 @@ namespace ShadowStrike.Endless
         private static float Shorter(int rank) => 0.15f * rank;
         private static float Slower(int rank) => 0.25f * rank;
 
-        public override string Text(int rank) => $"Guards see {Percent(Shorter(rank))} less far, and Wardens take longer to be sure of you.";
+        public override string Text(int rank) => $"Foes see {Percent(Shorter(rank))} less far";
         public override void Apply(RunModifiers mods)
         {
             mods.VisionRangeMultiplier *= 1f - Shorter(Rank);
@@ -31,7 +31,7 @@ namespace ShadowStrike.Endless
     {
         private static float Lasts(int rank) => 2.5f + 1.5f * rank;
 
-        public override string Text(int rank) => $"Kills leave smoke that hides you for {Seconds(Lasts(rank))}.";
+        public override string Text(int rank) => $"Kills leave smoke for {Seconds(Lasts(rank))}";
         public override void Killed(GuardBase guard, bool ambush) => Run.Smoke(Run.Player.transform.position, Lasts(Rank));
     }
 
@@ -41,7 +41,7 @@ namespace ShadowStrike.Endless
 
         private static float Lasts(int rank) => 1f + rank;
 
-        public override string Text(int rank) => $"An ambush kill makes you invisible for {Seconds(Lasts(rank))}.";
+        public override string Text(int rank) => $"Ambush kills hide you {Seconds(Lasts(rank))}";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -74,7 +74,7 @@ namespace ShadowStrike.Endless
 
         private int _left;
 
-        public override string Text(int rank) => $"Your first {Number(Strikes)} strikes in every room are ambushes, from any side.";
+        public override string Text(int rank) => $"First {Number(Strikes)} strikes ambush";
         public override void Gained() => _left = Strikes;
         public override void RoomEntered() => _left = Strikes;
         public override bool OpensAnySide(GuardBase guard) => _left > 0;
@@ -101,8 +101,7 @@ namespace ShadowStrike.Endless
         private float _wait;
         private bool _blinking;
 
-        public override string Text(int rank) =>
-            $"An ambush kill blinks you to the next guard within {Number("7 m")} and strikes it, up to {Number(Links)} times.";
+        public override string Text(int rank) => $"Ambush kills chain to {Number(Links)} more";
 
         public override void Killed(GuardBase guard, bool ambush)
         {

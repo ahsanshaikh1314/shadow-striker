@@ -7,8 +7,8 @@ namespace ShadowStrike.Endless
     {
         public static readonly CardInfo[] All =
         {
-            CardInfo.Of<AssassinsPatience>("ASSASSIN'S PATIENCE", CardSchool.Shadow, CardRarity.Common, 3),
-            CardInfo.Of<SilentFootwork>("SILENT FOOTWORK", CardSchool.Shadow, CardRarity.Common, 3),
+            CardInfo.Of<AssassinsPatience>("AMBUSHER", CardSchool.Shadow, CardRarity.Common, 3),
+            CardInfo.Of<SilentFootwork>("SOFT STEPS", CardSchool.Shadow, CardRarity.Common, 3),
             CardInfo.Of<SmokeShroud>("SMOKE SHROUD", CardSchool.Shadow, CardRarity.Rare, 3),
             CardInfo.Of<Vanish>("VANISH", CardSchool.Shadow, CardRarity.Rare, 3),
             CardInfo.Of<FirstBlood>("FIRST BLOOD", CardSchool.Shadow, CardRarity.Epic, 1),
@@ -22,7 +22,7 @@ namespace ShadowStrike.Endless
             CardInfo.Of<Executioner>("EXECUTIONER", CardSchool.Blade, CardRarity.Mastery, 1),
 
             CardInfo.Of<StaticBlade>("STATIC BLADE", CardSchool.Storm, CardRarity.Common, 3),
-            CardInfo.Of<EyeOfTheStorm>("EYE OF THE STORM", CardSchool.Storm, CardRarity.Common, 3),
+            CardInfo.Of<EyeOfTheStorm>("STORM RAGE", CardSchool.Storm, CardRarity.Common, 3),
             CardInfo.Of<StormLeech>("STORM LEECH", CardSchool.Storm, CardRarity.Rare, 3),
             CardInfo.Of<ThunderStep>("THUNDER STEP", CardSchool.Storm, CardRarity.Rare, 3),
             CardInfo.Of<Conductor>("CONDUCTOR", CardSchool.Storm, CardRarity.Epic, 1),
@@ -35,7 +35,7 @@ namespace ShadowStrike.Endless
             CardInfo.Of<QuickFeet>("QUICK FEET", CardSchool.Body, CardRarity.Rare, 3),
             CardInfo.Of<BladeDeflect>("BLADE DEFLECT", CardSchool.Body, CardRarity.Epic, 3),
 
-            CardInfo.Of<EnvenomedEdge>("ENVENOMED EDGE", CardSchool.Venom, CardRarity.Common, 3),
+            CardInfo.Of<EnvenomedEdge>("VENOM EDGE", CardSchool.Venom, CardRarity.Common, 3),
             CardInfo.Of<Caltrops>("CALTROPS", CardSchool.Venom, CardRarity.Common, 3),
             CardInfo.Of<Paralytic>("PARALYTIC", CardSchool.Venom, CardRarity.Rare, 3),
             CardInfo.Of<Plague>("PLAGUE", CardSchool.Venom, CardRarity.Rare, 3),
@@ -49,15 +49,15 @@ namespace ShadowStrike.Endless
             CardInfo.Of<SoulHarvest>("SOUL HARVEST", CardSchool.Spirit, CardRarity.Epic, 1),
             CardInfo.Of<Procession>("PROCESSION", CardSchool.Spirit, CardRarity.Mastery, 1),
 
-            CardInfo.Fusion<BloodFog>("BLOOD FOG", CardSchool.Venom, "SMOKE SHROUD", "ENVENOMED EDGE"),
-            CardInfo.Fusion<GhostLightning>("GHOST LIGHTNING", CardSchool.Storm, "VANISH", "STATIC BLADE"),
-            CardInfo.Fusion<MirrorCounter>("MIRROR COUNTER", CardSchool.Spirit, "AFTERIMAGE", "COUNTER"),
-            CardInfo.Fusion<RollingThunder>("ROLLING THUNDER", CardSchool.Storm, "THUNDER STEP", "FLOW"),
+            CardInfo.Fusion<BloodFog>("BLOOD FOG", CardSchool.Venom, "SMOKE SHROUD", "VENOM EDGE"),
+            CardInfo.Fusion<GhostLightning>("GHOST BOLT", CardSchool.Storm, "VANISH", "STATIC BLADE"),
+            CardInfo.Fusion<MirrorCounter>("MIRROR", CardSchool.Spirit, "AFTERIMAGE", "COUNTER"),
+            CardInfo.Fusion<RollingThunder>("THUNDER RUSH", CardSchool.Storm, "THUNDER STEP", "FLOW"),
             CardInfo.Fusion<PlagueCrow>("PLAGUE CROW", CardSchool.Venom, "PLAGUE", "CROW"),
             CardInfo.Fusion<RedHarvest>("RED HARVEST", CardSchool.Blade, "CLEAVE", "BLOOD OATH"),
 
             CardInfo.Of<WhirlwindSuper>("WHIRLWIND", CardSchool.Super, CardRarity.Epic, 1),
-            CardInfo.Of<FlurrySuper>("SHADOW FLURRY", CardSchool.Super, CardRarity.Epic, 1)
+            CardInfo.Of<FlurrySuper>("FLURRY", CardSchool.Super, CardRarity.Epic, 1)
         };
 
         /// <summary>Other ways to dash, given by shrines.</summary>
@@ -72,7 +72,7 @@ namespace ShadowStrike.Endless
         /// <summary>Spoils of a boss, offered only when one falls.</summary>
         public static readonly CardInfo[] Relics =
         {
-            CardInfo.Of<ShogunsCrest>("SHOGUN'S CREST", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<ShogunsCrest>("IRON CREST", CardSchool.Relic, CardRarity.Relic, 1),
             CardInfo.Of<TwinMoons>("TWIN MOONS", CardSchool.Relic, CardRarity.Relic, 1),
             CardInfo.Of<CrackedBell>("CRACKED BELL", CardSchool.Relic, CardRarity.Relic, 1),
             CardInfo.Of<Hourglass>("HOURGLASS", CardSchool.Relic, CardRarity.Relic, 1),

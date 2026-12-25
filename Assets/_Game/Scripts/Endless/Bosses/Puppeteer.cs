@@ -9,15 +9,16 @@ using UnityEngine.Rendering;
 namespace ShadowStrike.Endless
 {
     /// <summary>
-    /// Hides among false copies of itself. Only the real one leaves footprints and throws the hook. Strike the
-    /// real one and every copy falls apart. Late in the fight there are more copies, they swap places, and two
-    /// guns rise from the floor.
+    /// Hides among false copies of itself. They walk, turn and throw as it does; only the real one leaves
+    /// footprints, faint and soon gone, and throws the hook. Strike it and every copy falls apart. It changes
+    /// places with a copy under cover of smoke, and other pairs pretend to. Late in the fight there are more
+    /// copies, it changes places more often, and two guns rise from the floor.
     /// </summary>
     public class Puppeteer : BossGuard
     {
         private const float WalkSpeed = 2.2f;
         private const float StrollSeconds = 2.2f;
-        private const float OpenSeconds = 3f;
+        private const float OpenSeconds = 2.6f;
         private const float MineRadius = 1.8f;
         private const float MineFuse = 1.2f;
         private const int MineDamage = 22;
@@ -25,16 +26,22 @@ namespace ShadowStrike.Endless
         private const float HookWarning = 0.7f;
         private const float HookPull = 0.3f;
         private const int HookDamage = 7;
-        private const int EarlyCopies = 3;
-        private const float PrintEvery = 0.55f;
-        private const int Prints = 28;
+        private const int EarlyCopies = 4;
+        private const float PrintEvery = 0.8f;
+        private const float PrintLasts = 2.4f;
+        private const float PrintShows = 0.55f; // at its clearest
+        private const int Prints = 10;
 
         [SerializeField] private PuppetCopy[] copies = new PuppetCopy[0];
         [SerializeField] private TurretHazard[] guns = new TurretHazard[0];
         [SerializeField] private Material mineMaterial;
         [SerializeField] private Material printMaterial;
 
-        private readonly List<Transform> _prints = new List<Transform>();
+        private static readonly int Tint = Shader.PropertyToID("_BaseColor");
+
+        private readonly List<MeshRenderer> _prints = new List<MeshRenderer>();
+        private readonly float[] _printAge = new float[Prints];
+        private MaterialPropertyBlock _block;
         private int _nextPrint;
         private Vector3 _lastPrint;
         private bool _dragging;
@@ -57,19 +64,39 @@ namespace ShadowStrike.Endless
                 if (SecondHalf)
                 {
                     foreach (TurretHazard gun in guns) gun.gameObject.SetActive(true);
-                    Swap();
                 }
+                // In the first half every other round, which can be followed; later it cannot be counted on.
+                if (SecondHalf || round % 2 == 0) Swap();
 
                 Vector3 goal = SpotNear(Flat(center.position), 2f, 5f);
                 foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.WalkTo(SpotNear(Flat(center.position), 2f, 5f));
                 yield return WalkTo(goal, WalkSpeed, StrollSeconds);
 
-                PlayAnimation("Fire");
-                Bomb.Throw(this, Target, MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
-                yield return Wait(0.8f);
-                yield return Hook();
-                yield return Wait(0.8f);
+                yield return Throw();
+                if (SecondHalf || round % 2 == 1)
+                {
+                    foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.Face(HookWarning + 0.3f);
+                    yield return Hook();
+                }
+                yield return Wait(0.7f);
             }
+        }
+
+        // Everyone goes through the motions, and whose hand the bomb leaves is left to chance.
+        private IEnumerator Throw()
+        {
+            var hands = new List<GuardBase> { this };
+            foreach (PuppetCopy copy in copies)
+            {
+                if (!copy.IsUp) continue;
+                hands.Add(copy);
+                copy.Pretend("Fire");
+            }
+            PlayAnimation("Fire");
+            Bomb.Throw(hands[Random.Range(0, hands.Count)], Target, MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
+            yield return Wait(0.45f);
+            if (SecondHalf) Bomb.Throw(hands[Random.Range(0, hands.Count)], SpotNear(Target, 1.5f, 3f), MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
+            yield return Wait(0.35f);
         }
 
         private void Scatter()
@@ -92,6 +119,19 @@ namespace ShadowStrike.Endless
             transform.position = new Vector3(there.x, here.y, there.z);
             other.MoveTo(here);
             _lastPrint = transform.position;
+
+            // Two more puff and trade as well, so that smoke alone says nothing.
+            up.Remove(other);
+            if (up.Count < 2) return;
+            PuppetCopy one = up[Random.Range(0, up.Count)];
+            up.Remove(one);
+            PuppetCopy two = up[Random.Range(0, up.Count)];
+            here = one.transform.position;
+            there = two.transform.position;
+            CharacterVfxHelper.SpawnSmokePuff(here, smoke, 10, 0.6f);
+            CharacterVfxHelper.SpawnSmokePuff(there, smoke, 10, 0.6f);
+            one.MoveTo(there);
+            two.MoveTo(here);
         }
 
         private IEnumerator Hook()
@@ -156,6 +196,7 @@ namespace ShadowStrike.Endless
         protected override void LateUpdate()
         {
             base.LateUpdate();
+            FadePrints();
             if (!Fighting || CurrentState == GuardState.Dead || printMaterial == null) return;
             Vector3 moved = Flat(transform.position - _lastPrint);
             if (moved.magnitude < PrintEvery) return;
@@ -163,28 +204,46 @@ namespace ShadowStrike.Endless
             if (moved.magnitude > 2f) return; // thrown or swapped, not walked
 
             if (_prints.Count < Prints) _prints.Add(CreatePrint());
-            Transform print = _prints[_nextPrint % _prints.Count];
+            int at = _nextPrint % _prints.Count;
             _nextPrint = (_nextPrint + 1) % Prints;
-            Vector3 side = Vector3.Cross(Vector3.up, moved.normalized) * (_nextPrint % 2 == 0 ? 0.18f : -0.18f);
-            print.SetPositionAndRotation(Flat(transform.position) + side + Vector3.up * 0.05f, Quaternion.LookRotation(Vector3.down, moved.normalized));
-            print.gameObject.SetActive(true);
+            Vector3 side = Vector3.Cross(Vector3.up, moved.normalized) * (_nextPrint % 2 == 0 ? 0.16f : -0.16f);
+            _prints[at].transform.SetPositionAndRotation(Flat(transform.position) + side + Vector3.up * 0.045f, Quaternion.LookRotation(Vector3.down, moved.normalized));
+            _prints[at].enabled = true;
+            _printAge[at] = 0f;
         }
 
-        private Transform CreatePrint()
+        // Each comes up only once it has walked on, and is gone again soon after.
+        private void FadePrints()
+        {
+            if (_prints.Count == 0 || Time.deltaTime <= 0f) return;
+            _block ??= new MaterialPropertyBlock();
+            Color tint = printMaterial.GetColor(Tint);
+            for (int i = 0; i < _prints.Count; i++)
+            {
+                if (_prints[i] == null || !_prints[i].enabled) continue;
+                _printAge[i] += Time.deltaTime;
+                float age = _printAge[i] / PrintLasts;
+                if (age >= 1f) _prints[i].enabled = false;
+                _block.SetColor(Tint, new Color(tint.r, tint.g, tint.b, tint.a * PrintShows * Mathf.Sin(Mathf.Sqrt(Mathf.Clamp01(age)) * Mathf.PI)));
+                _prints[i].SetPropertyBlock(_block);
+            }
+        }
+
+        private MeshRenderer CreatePrint()
         {
             GameObject print = GameObject.CreatePrimitive(PrimitiveType.Quad);
             print.name = "Footprint";
             Destroy(print.GetComponent<Collider>());
-            print.transform.localScale = new Vector3(0.18f, 0.34f, 1f);
+            print.transform.localScale = new Vector3(0.15f, 0.3f, 1f);
             MeshRenderer part = print.GetComponent<MeshRenderer>();
             part.sharedMaterial = printMaterial;
             part.shadowCastingMode = ShadowCastingMode.Off;
-            return print.transform;
+            return part;
         }
 
         private void HidePrints()
         {
-            foreach (Transform print in _prints) if (print != null) print.gameObject.SetActive(false);
+            foreach (MeshRenderer print in _prints) if (print != null) print.enabled = false;
         }
 
         // ------------------------------------------------------------------------------------ the end of it

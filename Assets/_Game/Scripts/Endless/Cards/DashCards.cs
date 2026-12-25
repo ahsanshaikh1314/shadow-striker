@@ -9,7 +9,7 @@ namespace ShadowStrike.Endless
 
     public sealed class SmokeStep : Card
     {
-        public override string Text(int rank) => "Your dash leaves smoke to hide in.";
+        public override string Text(int rank) => "Dash leaves smoke";
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => Run.Smoke(from, 4f);
     }
 
@@ -17,7 +17,7 @@ namespace ShadowStrike.Endless
     {
         private const float Share = 1.3f;
 
-        public override string Text(int rank) => $"Your dash cuts everyone you pass for {Percent(Share)} of a strike.";
+        public override string Text(int rank) => "Dash cuts all you pass";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -32,13 +32,13 @@ namespace ShadowStrike.Endless
 
     public sealed class TwinStep : Card
     {
-        public override string Text(int rank) => $"You hold one dash {Number("more")}.";
+        public override string Text(int rank) => $"{Number("+1")} dash";
         public override void Apply(RunModifiers mods) => mods.ExtraDashes += 1;
     }
 
     public sealed class PhaseStep : Card
     {
-        public override string Text(int rank) => "Your dash goes through inner walls and glass.";
+        public override string Text(int rank) => "Dash through walls";
         public override void Apply(RunModifiers mods) => mods.PhaseDash = true;
     }
 }

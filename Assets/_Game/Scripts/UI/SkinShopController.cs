@@ -15,12 +15,12 @@ namespace ShadowStrike.UI
         [SerializeField] private GameObject mainPanel;
         [SerializeField] private GameObject shopPanel;
         [SerializeField] private Button openButton;
-        [SerializeField] private TMP_Text openDetailLabel;
         [SerializeField] private Button backButton;
         [SerializeField] private TMP_Text coinsLabel;
         [SerializeField] private Button[] cardButtons;
         [SerializeField] private TMP_Text[] cardStates;
-        [SerializeField] private Image[] cardBackgrounds;
+        [Tooltip("Lit on the one being looked at.")]
+        [SerializeField] private Image[] cardMarks;
         [SerializeField] private Button wearButton;
         [SerializeField] private TMP_Text wearLabel;
 
@@ -73,18 +73,17 @@ namespace ShadowStrike.UI
         public void Refresh()
         {
             stage.Show(_shown, shopPanel.activeSelf);
-            openDetailLabel.text = SkinShop.Names[SkinShop.Worn];
             coinsLabel.text = Wallet.Balance.ToString();
             for (int i = 0; i < cardButtons.Length; i++)
             {
                 bool worn = SkinShop.Worn == i;
-                cardStates[i].text = worn ? "WORN" : SkinShop.Owns(i) ? "OWNED" : $"{SkinShop.Prices[i]} COINS";
+                cardStates[i].text = worn ? "WORN" : SkinShop.Owns(i) ? "OWNED" : SkinShop.Prices[i].ToString();
                 cardStates[i].color = worn ? UITheme.Gold : UITheme.Muted;
-                cardBackgrounds[i].color = i == _shown ? UITheme.Crimson : UITheme.PanelRaised;
+                cardMarks[i].enabled = i == _shown;
             }
             bool owned = SkinShop.Owns(_shown), wearing = SkinShop.Worn == _shown;
             int missing = SkinShop.Prices[_shown] - Wallet.Balance;
-            wearLabel.text = wearing ? "WEARING" : owned ? "WEAR" : missing > 0 ? $"{missing} MORE COINS NEEDED" : $"BUY FOR {SkinShop.Prices[_shown]} COINS";
+            wearLabel.text = wearing ? "WEARING" : owned ? "WEAR" : missing > 0 ? $"{missing} COINS SHORT" : $"BUY  {SkinShop.Prices[_shown]}";
             wearButton.interactable = !wearing;
         }
     }

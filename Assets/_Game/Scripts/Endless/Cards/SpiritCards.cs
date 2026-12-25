@@ -12,7 +12,7 @@ namespace ShadowStrike.Endless
     {
         private static float Lasts(int rank) => 1.5f + 1.5f * rank;
 
-        public override string Text(int rank) => $"A dash leaves an afterimage that guards go for, for {Seconds(Lasts(rank))}.";
+        public override string Text(int rank) => $"Dash leaves a decoy for {Seconds(Lasts(rank))}";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => Run.Decoy(from, Lasts(Rank));
     }
@@ -23,7 +23,7 @@ namespace ShadowStrike.Endless
 
         private float _clock;
 
-        public override string Text(int rank) => $"A chime comes back to you every {Seconds(Every[rank - 1])}.";
+        public override string Text(int rank) => $"{Number("+1")} chime every {Seconds(Every[rank - 1])}";
 
         public override void Tick(float deltaTime)
         {
@@ -39,7 +39,7 @@ namespace ShadowStrike.Endless
         private const float Reach = 6f;
         private static float Share(int rank) => 0.5f + 0.25f * rank;
 
-        public override string Text(int rank) => $"A shadow repeats each strike on a second guard for {Percent(Share(rank))}.";
+        public override string Text(int rank) => $"A shadow strikes too, for {Percent(Share(rank))}";
 
         public override void Landed(in Blow blow)
         {
@@ -64,7 +64,7 @@ namespace ShadowStrike.Endless
         /// <summary>The guard the crow is over.</summary>
         public GuardBase Marked { get; private set; }
 
-        public override string Text(int rank) => $"A crow marks the most dangerous guard nearby. You strike it {Percent(More(rank))} harder.";
+        public override string Text(int rank) => $"+{Percent(More(rank))} to the marked foe";
 
         public override void Tick(float deltaTime)
         {
@@ -102,7 +102,7 @@ namespace ShadowStrike.Endless
 
         private int _kills;
 
-        public override string Text(int rank) => $"Every {Number(Every)}th kill fills your super.";
+        public override string Text(int rank) => $"Every {Number(Every)}th kill fills your super";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -118,7 +118,7 @@ namespace ShadowStrike.Endless
     /// <summary>Spirit's mastery.</summary>
     public sealed class Procession : Card
     {
-        public override string Text(int rank) => "Your afterimages strike too, and every guard goes for them first.";
+        public override string Text(int rank) => "Your decoys fight";
         public override void Apply(RunModifiers mods) => mods.DecoysStrike = true;
     }
 }

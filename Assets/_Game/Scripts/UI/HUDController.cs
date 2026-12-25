@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Level;
@@ -19,9 +19,9 @@ namespace ShadowStrike.UI
         [SerializeField] private TMP_Text levelLabel;
         [SerializeField] private TMP_Text levelTitleLabel;
         [SerializeField] private HintToast hintToast;
-        [SerializeField] private RectTransform hpFill;
-        [SerializeField] private RectTransform hpTrail;
-        [SerializeField] private RectTransform hpPoison;
+        [SerializeField] private Image hpFill;
+        [SerializeField] private Image hpTrail;
+        [SerializeField] private Image hpPoison;
         [SerializeField] private TMP_Text hpLabel;
         [SerializeField] private GameObject hiddenBadge;
         [SerializeField] private Button pauseButton;
@@ -31,9 +31,9 @@ namespace ShadowStrike.UI
         [SerializeField] private TMP_Text chimeLabel;
         [SerializeField] private Button superButton;
         [SerializeField] private TMP_Text superLabel;
-        [SerializeField] private RectTransform superFill;
+        [SerializeField] private Image superFill;
         [SerializeField] private GameObject alarmBar;
-        [SerializeField] private RectTransform alarmFill;
+        [SerializeField] private Image alarmFill;
 
         [Header("Coins")]
         [SerializeField] private Button healButton;
@@ -117,18 +117,18 @@ namespace ShadowStrike.UI
             }
         }
 
-        private static void SetFill(RectTransform fill, float fraction)
+        private static void SetFill(Image fill, float fraction)
         {
-            if (fill != null) fill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
+            if (fill != null) fill.fillAmount = Mathf.Clamp01(fraction);
         }
 
         private void RefreshAbilities()
         {
             if (_abilities == null) return;
-            if (chimeLabel != null) chimeLabel.text = $"CHIME\n{_abilities.Charges}";
+            if (chimeLabel != null) chimeLabel.text = _abilities.Charges.ToString();
             if (chimeButton != null) chimeButton.interactable = _abilities.CanThrow;
             bool full = _abilities.Meter >= PlayerAbilities.MeterFull;
-            if (superLabel != null) superLabel.text = full ? "SUPER\nREADY" : $"SUPER\n{_abilities.Meter}/{PlayerAbilities.MeterFull}";
+            if (superLabel != null) superLabel.enabled = full;
             if (superButton != null) superButton.interactable = _abilities.CanCast;
             SetFill(superFill, (float)_abilities.Meter / PlayerAbilities.MeterFull);
         }
@@ -189,7 +189,7 @@ namespace ShadowStrike.UI
             // Endless mode has no level number, title, hint or coin healing.
             bool campaign = GameManager.Instance == null || GameManager.Instance.WinOnBossKill;
             if (!campaign) found = false;
-            if (levelLabel != null) levelLabel.text = campaign ? $"LEVEL {levelNumber:D2}" : "ENDLESS";
+            if (levelLabel != null) levelLabel.text = campaign ? $"LEVEL {levelNumber:D2}" : string.Empty;
             if (levelTitleLabel != null) levelTitleLabel.text = found ? entry.displayTitle : string.Empty;
             if (hintToast != null) hintToast.Show(found ? entry.hintText : null);
             if (healButton != null) healButton.gameObject.SetActive(campaign);
@@ -198,7 +198,7 @@ namespace ShadowStrike.UI
             {
                 // The run's own bars fill the top of the screen.
                 MoveTo(hiddenBadge, 0.63f);
-                MoveTo(alarmBar, 0.735f); // where a boss's health would be, clear of the player
+                MoveTo(alarmBar, 0.84f); // where a boss's health would be, clear of the player
             }
 
             RefreshHealUI();
@@ -214,7 +214,7 @@ namespace ShadowStrike.UI
 
         private void HandleHPChanged(int currentHP, int maxHP)
         {
-            if (hpLabel != null) hpLabel.text = $"{currentHP} / {maxHP}";
+            if (hpLabel != null) hpLabel.text = currentHP.ToString();
             RefreshHealUI();
         }
 

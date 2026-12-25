@@ -70,12 +70,12 @@ namespace ShadowStrike.Editor
                 ZoneColours zone = Zones[i];
                 Texture2D palette = ShadowStrikeAssetBuilder.CreatePaletteTexture($"Palette_Zone_{i + 1}.png", new Dictionary<int, Color>
                 {
-                    { StageKit.Wall, zone.Wall }, { StageKit.Trim, zone.Wall * 0.5f },
+                    { StageKit.Wall, zone.Wall }, { StageKit.Trim, zone.Wall * 0.78f },
                     { StageKit.Ridge, zone.Wall * 1.35f }, { StageKit.Crate, zone.Crate }, { StageKit.Frame, zone.Crate * 0.55f }, { StageKit.Gate, zone.Gate }, { StageKit.Glow, zone.Accent }
                 });
                 looks[i] = new ZoneLook
                 {
-                    rooms = ShadowStrikeAssetBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette),
+                    rooms = ShadowStrikeAssetBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette, zone.Earth),
                     ground = StageKit.Ground($"Mat_Zone_{i + 1}_Ground", zone.Stone, zone.Gravel, zone.Earth),
                     accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", Bright(zone.Accent), transparent: false),
                     light = zone.Light,
@@ -116,6 +116,7 @@ namespace ShadowStrike.Editor
             var crates = new List<Collider>();
             foreach (LevelPlan.Box box in plan.Boxes) crates.Add(geometry.Crate(box, pillar: plan.Kind == RoomKind.Boss || plan.Kind == RoomKind.Shrine).GetComponent<Collider>());
             geometry.Pillars(plan);
+            geometry.Wear(plan);
             foreach (LevelPlan.Item vent in plan.HidingSpots) geometry.Vent(vent);
             foreach (LevelPlan.Laser laser in plan.Lasers) geometry.Beam(laser);
             geometry.Turrets(plan);
@@ -386,27 +387,27 @@ namespace ShadowStrike.Editor
             {
                 case "shogun":
                     title = "IRON SHOGUN";
-                    hint = "Strike from behind. Lead his charge into a pillar.";
+                    hint = "Lead his charge into a pillar.";
                     bosses.Add(Shogun(fight));
                     break;
                 case "twins":
                     title = "CRESCENT TWINS";
-                    hint = "Step out of a dash and the one who missed is open.";
+                    hint = "Dodge a dash, then strike.";
                     bosses.AddRange(Twins(fight));
                     break;
                 case "abbess":
                     title = "BELL ABBESS";
-                    hint = "She cannot be hurt until all three bells ring.";
+                    hint = "Ring all three bells. Hide from the waves.";
                     bosses.Add(Abbess(fight));
                     break;
                 case "caller":
                     title = "STORM CALLER";
-                    hint = "After his third blink he must ground himself.";
+                    hint = "Strike after his third blink.";
                     bosses.Add(Caller(fight));
                     break;
                 case "puppeteer":
                     title = "PUPPETEER";
-                    hint = "Only the real one leaves footprints.";
+                    hint = "Only one leaves footprints.";
                     bosses.Add(Puppet(fight));
                     break;
                 default:
@@ -535,7 +536,7 @@ namespace ShadowStrike.Editor
             Set(boss, "copies", copies);
             Set(boss, "guns", guns.ToArray());
             Set(boss, "mineMaterial", bomb);
-            Set(boss, "printMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.95f, 0.6f, 1f, 0.75f), transparent: true));
+            Set(boss, "printMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.62f, 0.5f, 0.72f, 0.42f), transparent: true));
             return boss;
         }
 

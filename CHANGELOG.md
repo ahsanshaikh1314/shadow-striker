@@ -4,6 +4,11 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **UI rebuilt around the Bloodlines pack:** its framed buttons, pressed states, pointed bars, rings and check boxes on every screen, an elegant serif, a HUD of thin lines and bare numbers, settings on a page of their own, records as a trophy wall with portraits of the bosses, and a run summary that counts up.
+- **Cards at a glance:** every name and text shortened to a few words.
+- **Clearer fights:** sight cones are hardly more than a breath of colour, fade with distance, and bosses have none; attack warnings are a light wash with a clear edge. The Bell Abbess's waves break on bells and pillars. The Puppeteer's footprints are faint and brief, its copies throw too, and it trades places among decoys.
+- **Enemies step as they turn,** head first, instead of spinning on the spot.
+- **Walls of real masonry** with cracks, chips and moss, wooden crates, banners and rubble.
 - **New look for every screen:** black, crimson, bone and gold in the Bloodlines style, a new font and icons, sounds on every button, and a 3D main menu with your character in it that leads with endless mode.
 - **Skins and coins:** endless runs pay coins (1 for every 20 m, 15 for each boss); two skins to buy, Red Sash and White Samurai.
 - **New effects:** a different blade streak for each weapon, soft smoke, sparks off armour, guards that flash when hurt and go dark when they fall, lighter sight cones that let the ground and warnings show through. Turrets stand on a post so they can be seen over walls.

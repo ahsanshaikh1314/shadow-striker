@@ -82,7 +82,7 @@ namespace ShadowStrike.Editor
             Material orangeConeMat = CreateSightMaterial("Mat_VisionCone_Orange.mat", new Color(1f, 0.5f, 0.05f, 0.36f));
             CreateOrUpdateLevelRegistry();
 
-            _telegraphMat = CreateUnlitMaterial("Mat_Telegraph.mat", new Color(1f, 0.15f, 0.12f, 0.45f), transparent: true);
+            _telegraphMat = CreateSightMaterial("Mat_Telegraph.mat", new Color(1f, 0.15f, 0.12f, 0.45f), "Shadow Strike/Warning");
             Material bombMat = CreateUnlitMaterial("Mat_Bomb.mat", new Color(0.12f, 0.1f, 0.1f, 1f), transparent: false);
             Material poisonMat = CreateUnlitMaterial("Mat_Poison.mat", new Color(0.55f, 1.5f, 0.4f, 1f), transparent: false);
 
@@ -173,7 +173,7 @@ namespace ShadowStrike.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
         }
 
-        internal static Material CreateLitMaterial(string fileName, Texture2D paletteTex)
+        internal static Material CreateLitMaterial(string fileName, Texture2D paletteTex, Color? grime = null)
         {
             string matPath = $"{MaterialsRoot}/{fileName}";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -190,21 +190,23 @@ namespace ShadowStrike.Editor
 
             mat.SetTexture("_BaseMap", paletteTex);
             mat.SetFloat("_Glow", 1.9f);
+            mat.SetTexture("_Surface", StageKit.Surface("Walls"));
+            mat.SetColor("_Grime", grime ?? new Color(0.12f, 0.17f, 0.18f));
             mat.SetColor("_BaseColor", Color.white);
             EditorUtility.SetDirty(mat);
             return mat;
         }
 
-        private static Material CreateSightMaterial(string fileName, Color colour)
+        private static Material CreateSightMaterial(string fileName, Color colour, string shader = "Shadow Strike/Sight")
         {
             string path = $"{MaterialsRoot}/{fileName}";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Shadow Strike/Sight"));
+                material = new Material(Shader.Find(shader));
                 AssetDatabase.CreateAsset(material, path);
             }
-            material.shader = Shader.Find("Shadow Strike/Sight");
+            material.shader = Shader.Find(shader);
             material.renderQueue = -1; // the shader's own
             material.SetColor("_BaseColor", colour);
             EditorUtility.SetDirty(material);
@@ -1162,34 +1164,34 @@ namespace ShadowStrike.Editor
         }
 
         /// <summary>
-        /// Jost, from the icon pack (free licence), with Unity's own font behind it for anything it lacks. It is
+        /// Ibarra Real Nova, from the icon pack (free licence), with Unity's own font behind it for anything it lacks. It is
         /// made once and then kept, as every text in the game points at it.
         /// </summary>
         public static TMP_FontAsset GetOrCreateTmpFont()
         {
-            const string JostPath = "Assets/_Game/Art/Fonts/Jost_SemiBold.asset";
-            TMP_FontAsset jost = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(JostPath);
-            if (jost != null) return jost;
+            const string FontPath = "Assets/_Game/Art/Fonts/Ibarra_SemiBold.asset";
+            TMP_FontAsset face = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            if (face != null) return face;
             TMP_FontAsset fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
-            Font source = AssetDatabase.LoadAssetAtPath<Font>("Assets/Modern GDR - Free icons pack/01_Demo/Font/Jost-SemiBold.ttf");
+            Font source = AssetDatabase.LoadAssetAtPath<Font>("Assets/Modern GDR - Free icons pack/01_Demo/Font/IbarraRealNova-SemiBold.ttf");
             if (source != null)
             {
                 EnsureFolder("Assets/_Game/Art/Fonts");
-                jost = TMP_FontAsset.CreateFontAsset(source, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+                face = TMP_FontAsset.CreateFontAsset(source, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
                 var letters = new System.Text.StringBuilder("\u00a0\u00b7\u2013\u2014\u2018\u2019\u201c\u201d\u2026\u00d7\u00b0");
                 for (char c = ' '; c <= '~'; c++) letters.Append(c);
-                jost.TryAddCharacters(letters.ToString(), out string missing);
-                if (!string.IsNullOrEmpty(missing)) Debug.Log($"[Shadow Strike] Jost lacks: {missing}");
-                jost.atlasPopulationMode = AtlasPopulationMode.Static;
-                if (fallback != null) jost.fallbackFontAssetTable = new List<TMP_FontAsset> { fallback };
-                jost.name = "Jost_SemiBold";
-                AssetDatabase.CreateAsset(jost, JostPath);
-                jost.material.name = "Jost_SemiBold Material";
-                jost.atlasTexture.name = "Jost_SemiBold Atlas";
-                AssetDatabase.AddObjectToAsset(jost.material, jost);
-                AssetDatabase.AddObjectToAsset(jost.atlasTexture, jost);
+                face.TryAddCharacters(letters.ToString(), out string missing);
+                if (!string.IsNullOrEmpty(missing)) Debug.Log($"[Shadow Strike] The font lacks: {missing}");
+                face.atlasPopulationMode = AtlasPopulationMode.Static;
+                if (fallback != null) face.fallbackFontAssetTable = new List<TMP_FontAsset> { fallback };
+                face.name = "Ibarra_SemiBold";
+                AssetDatabase.CreateAsset(face, FontPath);
+                face.material.name = "Ibarra_SemiBold Material";
+                face.atlasTexture.name = "Ibarra_SemiBold Atlas";
+                AssetDatabase.AddObjectToAsset(face.material, face);
+                AssetDatabase.AddObjectToAsset(face.atlasTexture, face);
                 AssetDatabase.SaveAssets();
-                return jost;
+                return face;
             }
             if (fallback != null) return fallback;
 

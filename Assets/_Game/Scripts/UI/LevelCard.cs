@@ -24,7 +24,7 @@ namespace ShadowStrike.UI
             numberLabel.color = unlocked ? UITheme.Text : UITheme.Muted;
             titleLabel.text = unlocked ? entry.displayTitle : "Locked";
             titleLabel.color = unlocked ? UITheme.Text : UITheme.Muted;
-            background.color = isCurrent ? UITheme.Crimson : unlocked ? UITheme.PanelRaised : UITheme.Panel;
+            background.color = isCurrent ? new Color(1f, 0.55f, 0.5f, 1f) : unlocked ? Color.white : new Color(0.55f, 0.55f, 0.55f, 1f);
             button.interactable = unlocked;
             starRow.SetActive(unlocked);
             lockIcon.SetActive(!unlocked);

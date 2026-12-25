@@ -12,7 +12,7 @@ All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind
 - **Bodies:** noticed within 3 m all round, or 2 m beyond and 40 degrees wider than the vision cone. The guard that notices goes to look, once per body; one that is hunting notices it afterwards. Nobody else is called.
 - **Shoving:** leaning into a guard moves it aside at 1.6 m/s; a standing guard no more than 1.5 m from its post.
 - **Alarm** (`AlarmNet`): a shout recruits up to 4 guards within 10 m, who hunt the last place the player was seen until nobody has seen them for 8 s (endless 5 s).
-- **Moving:** a guard turns toward its path before it sets off (`Facing`). When several are sent to one spot, the first takes it and the rest stop round it (`SpotTaken`, which needs extra room before it lets go, or guards tremble on the edge).
+- **Moving:** a guard turns toward its path before it sets off (`Facing`). Turning on the spot takes small side steps, head first, then chest (`Shuffle`, `Lead`); slow looks round ease in and out. When several are sent to one spot, the first takes it and the rest stop round it (`SpotTaken`, which needs extra room before it lets go, or guards tremble on the edge).
 - **Animation:** all walking happens in one animator state, `Walk`, which blends the pack's running clips by direction. `GuardBase.LateUpdate` sets direction, step length and cadence from how far the guard really moved. The `Moving` switch pulls it out of any standing pose at once; an attack that travels or a shout overrides `HoldsPose`. Never make that switch wait for an exit time: Unity tests it on a single frame and usually misses.
 
 ## Kinds

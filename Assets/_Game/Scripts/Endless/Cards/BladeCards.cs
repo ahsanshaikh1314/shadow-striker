@@ -11,7 +11,7 @@ namespace ShadowStrike.Endless
     {
         private static float More(int rank) => 0.4f * rank;
 
-        public override string Text(int rank) => $"Every strike does {Percent(More(rank))} more damage.";
+        public override string Text(int rank) => $"+{Percent(More(rank))} damage";
         public override void Apply(RunModifiers mods) => mods.StrikeBonus += More(Rank);
     }
 
@@ -24,8 +24,7 @@ namespace ShadowStrike.Endless
         private int _hits;
         private float _left;
 
-        public override string Text(int rank) =>
-            $"Each hit within {Seconds(Window)} of the last adds {Percent(Step)} damage, up to {Number(Most[rank - 1])} hits.";
+        public override string Text(int rank) => $"+{Percent(Step)} per quick hit, up to {Number(Most[rank - 1])}";
 
         public override void Landed(in Blow blow)
         {
@@ -51,7 +50,7 @@ namespace ShadowStrike.Endless
         private const float Share = 1f;
         private static float Reach(int rank) => 1.6f + 0.8f * rank;
 
-        public override string Text(int rank) => $"Strikes also cut everyone within {Number($"{Reach(rank):0.#} m")} of you for {Percent(Share)}.";
+        public override string Text(int rank) => $"Strikes cut all within {Number($"{Reach(rank):0.#} m")}";
 
         public override void Landed(in Blow blow)
         {
@@ -67,8 +66,7 @@ namespace ShadowStrike.Endless
 
     public sealed class Relentless : Card
     {
-        public override string Text(int rank) =>
-            $"A guard that survives is not thrown clear. It reels, open to {Number(rank + 1)} more strikes from any side.";
+        public override string Text(int rank) => $"{Number($"+{rank + 1}")} strikes on a reeling foe";
         public override void Apply(RunModifiers mods) => mods.ExtraStrikes = Rank + 1;
     }
 
@@ -79,8 +77,7 @@ namespace ShadowStrike.Endless
 
         private float _left;
 
-        public override string Text(int rank) =>
-            $"For {Seconds(Window)} after a dash, your next strike works from the front too and does {Number("triple")} damage.";
+        public override string Text(int rank) => $"After a dash, strike for {Number("x3")}";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => _left = Window;
         public override void Tick(float deltaTime) => _left = Mathf.Max(0f, _left - deltaTime);
@@ -102,7 +99,7 @@ namespace ShadowStrike.Endless
     {
         private const float Share = 0.5f;
 
-        public override string Text(int rank) => $"Any hit that leaves a guard under {Percent(Share)} health kills it. Kills ready your dash.";
+        public override string Text(int rank) => $"Foes under {Percent(Share)} health die";
         public override void Apply(RunModifiers mods) => mods.ExecuteShare = Share;
         public override void Killed(GuardBase guard, bool ambush) => Run.Dash.Refresh();
     }

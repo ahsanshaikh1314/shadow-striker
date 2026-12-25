@@ -11,7 +11,7 @@ namespace ShadowStrike.Endless
     {
         private bool _ready;
 
-        public override string Text(int rank) => "The first hit you take in every room does nothing.";
+        public override string Text(int rank) => "Block the first hit in each room";
         public override void Gained() => _ready = true;
         public override void RoomEntered() => _ready = true;
 
@@ -34,7 +34,7 @@ namespace ShadowStrike.Endless
 
         private readonly List<(GuardBase guard, int damage, float wait)> _second = new List<(GuardBase, int, float)>();
 
-        public override string Text(int rank) => $"Every strike lands twice, the second time for {Percent(Share)}.";
+        public override string Text(int rank) => "Every strike lands twice";
 
         public override void Landed(in Blow blow) => _second.Add((blow.Guard, Mathf.RoundToInt(blow.Damage * Share), Later));
 
@@ -63,7 +63,7 @@ namespace ShadowStrike.Endless
     {
         private const float Seconds_ = 3.5f;
 
-        public override string Text(int rank) => $"Your chime stuns everyone who hears it for {Seconds(Seconds_)}.";
+        public override string Text(int rank) => $"Chime stuns for {Seconds(Seconds_)}";
 
         public override void Chimed(Vector3 point, float radius)
         {
@@ -78,7 +78,7 @@ namespace ShadowStrike.Endless
     {
         private const float Wait = 10f;
 
-        public override string Text(int rank) => $"The storm waits {Seconds(Wait)} in every new room.";
+        public override string Text(int rank) => $"The storm waits {Seconds(Wait)} a room";
         public override void RoomEntered() => Run.Storm.Hold(Wait);
     }
 
@@ -89,7 +89,7 @@ namespace ShadowStrike.Endless
         private int _zone;
         private bool _used;
 
-        public override string Text(int rank) => "Once a zone, a blow that would kill you leaves you standing.";
+        public override string Text(int rank) => "Cheat death once a zone";
         public override void Gained() => _zone = Run.Zone;
 
         public override void RoomEntered()
@@ -117,20 +117,20 @@ namespace ShadowStrike.Endless
         private const float More = 1f;
         private const float Less = 0.35f;
 
-        public override string Text(int rank) => $"{Percent(More)} more damage, but {Percent(Less)} less full health.";
+        public override string Text(int rank) => $"+{Percent(More)} damage, -{Percent(Less)} health";
         public override void Apply(RunModifiers mods) => mods.StrikeBonus += More;
         public override void Gained() => Run.Player.ApplyMaxHPDelta(-Mathf.RoundToInt(Run.Player.MaxHP * Less), healDelta: false);
     }
 
     public sealed class GoldenMask : Card
     {
-        public override string Text(int rank) => $"Choose from {Number("four")} cards instead of three.";
+        public override string Text(int rank) => $"Choose from {Number("4")} cards";
         public override void Apply(RunModifiers mods) => mods.ExtraChoices = 1;
     }
 
     public sealed class RavenFeather : Card
     {
-        public override string Text(int rank) => $"You hold {Number("two")} dashes.";
+        public override string Text(int rank) => $"{Number("+1")} dash";
         public override void Apply(RunModifiers mods) => mods.ExtraDashes += 1;
     }
 }

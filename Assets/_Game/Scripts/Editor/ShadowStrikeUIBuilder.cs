@@ -1,179 +1,131 @@
-using System;
-using System.IO;
-using System.Linq;
+using ShadowStrike.Endless;
 using ShadowStrike.Level;
 using ShadowStrike.UI;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
+using static ShadowStrike.Editor.UiKit;
 
 namespace ShadowStrike.Editor
 {
-    /// <summary>
-    /// Generates the UI sprites and lays out the HUD prefab and main menu. Colours come from UITheme.
-    /// </summary>
+    /// <summary>Lays out the HUD both modes share and the main menu, from the pieces in UiKit. Colours come from UITheme.</summary>
     public static class ShadowStrikeUIBuilder
     {
-        private const string UiArtRoot = "Assets/_Game/Art/UI";
-
-        private static TMP_FontAsset _font;
-        private static Sprite _rounded, _ink, _panel, _brush, _disc, _circle, _ring, _star, _heart, _lock, _pause, _coin, _chevron, _note, _burst, _fade;
-
-        internal static Sprite Rounded => _rounded;
-        internal static Sprite Circle => _circle;
-        internal static Sprite Ink => _ink;
-        internal static Sprite Disc => _disc;
-        internal static Sprite Brush => _brush;
-
-        // ---------------------------------------------------------------- Screens
+        // ------------------------------------------------------------------------------------ in the game
 
         public static void BuildHud(string prefabPath)
         {
-            Prepare();
-            GameObject canvas = CreateCanvas("GameHUD", 10);
+            UiKit.Prepare();
+            GameObject canvas = UiKit.Canvas("GameHUD", 10);
+            // One soft shade along the top in place of a box behind every number.
+            Image shade = Stretch("TopShade", canvas.transform).gameObject.AddComponent<Image>();
+            shade.rectTransform.anchorMin = new Vector2(0f, 0.84f);
+            shade.sprite = FadeDown;
+            shade.color = new Color(0f, 0f, 0f, 0.86f);
+            shade.raycastTarget = false;
             RectTransform safe = Stretch("SafeArea", canvas.transform);
             safe.gameObject.AddComponent<SafeAreaFitter>();
-            Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f);
 
-            // Level chip, hearts and pause
-            Image levelChip = Box("LevelChip", safe, _ink, UITheme.HudChip, topLeft, new Vector2(24f, -24f), new Vector2(350f, 116f));
-            TMP_Text level = Label(levelChip.transform, "LevelLabel", "LEVEL 01", 40, UITheme.Text, new Vector2(0f, 20f), new Vector2(300f, 48f));
-            TMP_Text levelTitle = Label(levelChip.transform, "TitleLabel", "First Shadow", 28, UITheme.Muted, new Vector2(0f, -26f), new Vector2(310f, 36f));
+            Image[] health = Bar("Health", safe, TopLeft, new Vector2(24f, -30f), new Vector2(430f, 46f), new Color(1f, 0.86f, 0.8f, 0.9f), new Color(0.42f, 0.86f, 0.3f, 1f), UITheme.Crimson);
+            TMP_Text healthLabel = Words("HealthLabel", safe, "100", 34f, UITheme.Text, TopLeft, new Vector2(468f, -30f), new Vector2(110f, 46f), TextAlignmentOptions.Left);
+            TMP_Text level = Words("LevelLabel", safe, "LEVEL 01", 34f, UITheme.Text, TopLeft, new Vector2(40f, -92f), new Vector2(340f, 42f), TextAlignmentOptions.Left, 4f);
+            TMP_Text levelTitle = Words("TitleLabel", safe, "First Shadow", 28f, UITheme.Muted, TopLeft, new Vector2(40f, -132f), new Vector2(400f, 36f), TextAlignmentOptions.Left);
+            Button pause = Square("PauseButton", safe, UiKit.Pause, TopRight, new Vector2(-26f, -26f), 88f);
 
-            Image healthChip = Pill("Health", safe, UITheme.HudChip, top, new Vector2(36f, -40f), new Vector2(380f, 72f));
-            RectTransform track = Stretch("Track", healthChip.transform);
-            track.offsetMin = new Vector2(14f, 14f);
-            track.offsetMax = new Vector2(-14f, -14f);
-            track.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
-            RectTransform trail = Fill("Trail", track, new Color(1f, 0.85f, 0.85f, 0.8f));
-            RectTransform poison = Fill("Poison", track, new Color(0.35f, 0.85f, 0.3f, 1f));
-            RectTransform health = Fill("Health", track, UITheme.Crimson);
-            TMP_Text healthLabel = Label(track, "HealthLabel", "100 / 100", 32, UITheme.Text, Vector2.zero, new Vector2(340f, 44f));
-
-            Button pause = CircleButton("PauseButton", safe, UITheme.HudChip, topRight, new Vector2(-24f, -28f), 108f);
-            Icon("Icon", pause.transform, _pause, UITheme.Text, Vector2.zero, 48f);
-
-            // Hint toast and hidden badge
-            Image hint = Box("HintToast", safe, _ink, UITheme.HudChip, top, new Vector2(0f, -170f), new Vector2(980f, 96f));
-            hint.raycastTarget = false;
-            TMP_Text hintLabel = Label(hint.transform, "Label", "", 32, UITheme.Text, Vector2.zero, new Vector2(930f, 80f));
+            Image hint = Picture("HintToast", safe, Band, new Color(0f, 0f, 0f, 0.85f), Top, new Vector2(0f, -190f), new Vector2(1060f, 110f));
+            TMP_Text hintLabel = Words("Label", hint.transform, string.Empty, 34f, UITheme.Text, Center, Vector2.zero, new Vector2(900f, 80f));
             hint.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
             HintToast toast = hint.gameObject.AddComponent<HintToast>();
             Set(toast, "label", hintLabel);
 
-            Image hidden = Pill("HiddenBadge", safe, UITheme.Teal, top, new Vector2(0f, -290f), new Vector2(300f, 76f));
-            Label(hidden.transform, "Label", "HIDDEN", 34, UITheme.Text, Vector2.zero, new Vector2(280f, 60f));
+            Image hidden = Picture("HiddenBadge", safe, Band, new Color(0f, 0f, 0f, 0.6f), Top, new Vector2(0f, -300f), new Vector2(420f, 70f));
+            hidden.rectTransform.pivot = Center;
+            Words("Label", hidden.transform, "HIDDEN", 34f, new Color(0.4f, 0.95f, 0.88f, 1f), Center, Vector2.zero, new Vector2(300f, 50f), spacing: 14f);
             hidden.gameObject.AddComponent<PopIn>();
             hidden.gameObject.SetActive(false);
 
-            BuildJoystick(safe);
-
-            // Coins and heal, just above the joystick zone on the thumb side
-            Vector2 aboveZone = new Vector2(1f, 0.34f);
-            Image coinChip = Pill("Coins", safe, UITheme.HudChip, aboveZone, new Vector2(-24f, 152f), new Vector2(210f, 76f));
-            coinChip.rectTransform.pivot = new Vector2(1f, 0f);
-            Icon("Icon", coinChip.transform, _coin, UITheme.Gold, new Vector2(-58f, 0f), 48f);
-            TMP_Text coins = Label(coinChip.transform, "CoinsLabel", "50", 38, UITheme.Gold, new Vector2(28f, 0f), new Vector2(110f, 56f));
-
-            Button heal = PillButton("HealButton", safe, UITheme.Teal, aboveZone, new Vector2(-24f, 24f), new Vector2(290f, 112f));
-            ((RectTransform)heal.transform).pivot = new Vector2(1f, 0f);
-            Icon("Heart", heal.transform, _heart, UITheme.Text, new Vector2(-88f, 0f), 54f);
-            Label(heal.transform, "Amount", "+35", 34, UITheme.Text, new Vector2(-30f, 0f), new Vector2(70f, 56f));
-            Icon("Coin", heal.transform, _coin, UITheme.Gold, new Vector2(34f, 0f), 40f);
-            TMP_Text price = Label(heal.transform, "PriceLabel", "50", 38, UITheme.Text, new Vector2(92f, 0f), new Vector2(76f, 56f));
-
-            // Abilities, above the coins on the thumb side
-            Button chime = CircleButton("ChimeButton", safe, UITheme.PanelRaised, aboveZone, new Vector2(-24f, 252f), 170f);
-            ((RectTransform)chime.transform).pivot = new Vector2(1f, 0f);
-            TMP_Text chimeLabel = Label(chime.transform, "Label", "CHIME\n2", 28, UITheme.Text, new Vector2(0f, -22f), new Vector2(110f, 66f));
-            Icon("Icon", chime.transform, _note, UITheme.Text, new Vector2(0f, 34f), 42f);
-            Image chimeKnob = Icon("Knob", chime.transform, _circle, new Color(0.4f, 0.85f, 1f, 0.75f), Vector2.zero, 90f);
-            chimeKnob.gameObject.SetActive(false);
-            Set(chime.gameObject.AddComponent<ChimeStick>(), "knob", chimeKnob.rectTransform);
-            Button super = CircleButton("SuperButton", safe, UITheme.Crimson, aboveZone, new Vector2(-24f, 446f), 190f);
-            ((RectTransform)super.transform).pivot = new Vector2(1f, 0f);
-            TMP_Text superLabel = Label(super.transform, "Label", "SUPER\n0/3", 28, UITheme.Text, new Vector2(0f, -14f), new Vector2(120f, 66f));
-            Icon("Icon", super.transform, _burst, UITheme.Gold, new Vector2(0f, 40f), 50f);
-            RectTransform superTrack = Stretch("Charge", super.transform);
-            superTrack.anchorMin = new Vector2(0.3f, 0.2f);
-            superTrack.anchorMax = new Vector2(0.7f, 0.25f);
-            superTrack.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.5f);
-            RectTransform superFill = Fill("Fill", superTrack, UITheme.Gold);
-
-            Image alarm = Pill("AlarmBar", safe, UITheme.HudChip, top, new Vector2(0f, -385f), new Vector2(520f, 72f));
-            alarm.raycastTarget = false;
-            RectTransform alarmTrack = Stretch("Track", alarm.transform);
-            alarmTrack.offsetMin = new Vector2(16f, 16f);
-            alarmTrack.offsetMax = new Vector2(-16f, -16f);
-            RectTransform alarmFill = Fill("Fill", alarmTrack, UITheme.Crimson);
-            Label(alarm.transform, "Label", "ALARM", 34, UITheme.Text, Vector2.zero, new Vector2(300f, 50f));
+            Image alarm = Picture("AlarmBar", safe, Band, new Color(0.3f, 0f, 0f, 0.75f), Top, new Vector2(0f, -385f), new Vector2(560f, 96f));
+            alarm.rectTransform.pivot = Center;
+            Words("Label", alarm.transform, "ALARM", 38f, new Color(1f, 0.42f, 0.36f, 1f), Center, new Vector2(0f, 10f), new Vector2(400f, 50f), spacing: 16f);
+            Image alarmFill = Line("Track", alarm.transform, Center, new Vector2(0f, -26f), new Vector2(300f, 5f), UITheme.Crimson);
             alarm.gameObject.SetActive(false);
 
+            BuildJoystick(safe);
+            Vector2 aboveZone = new Vector2(1f, 0.34f);
+
+            // The campaign's coins and healing, above the joystick zone on the thumb side
+            RectTransform purse = Area("Purse", safe, aboveZone, new Vector2(-24f, 158f), new Vector2(230f, 72f));
+            purse.pivot = new Vector2(1f, 0f);
+            Picture("Icon", purse, UiKit.Coin, UITheme.Gold, new Vector2(1f, 0.5f), Vector2.zero, Vector2.one * 52f);
+            TMP_Text coins = Words("CoinsLabel", purse, "50", 42f, UITheme.Gold, new Vector2(1f, 0.5f), new Vector2(-64f, 0f), new Vector2(150f, 56f), TextAlignmentOptions.Right);
+            Button heal = Plain("HealButton", safe, null, aboveZone, new Vector2(-24f, 24f), new Vector2(300f, 116f));
+            ((RectTransform)heal.transform).pivot = new Vector2(1f, 0f);
+            Icon("Heart", heal.transform, UiKit.Heart, UITheme.Crimson, new Vector2(-92f, 0f), 54f);
+            Words("Amount", heal.transform, "+35", 34f, UITheme.Text, Center, new Vector2(-32f, 0f), new Vector2(70f, 56f));
+            Icon("Coin", heal.transform, UiKit.Coin, UITheme.Gold, new Vector2(34f, 0f), 38f);
+            TMP_Text price = Words("PriceLabel", heal.transform, "50", 36f, UITheme.Text, Center, new Vector2(92f, 0f), new Vector2(76f, 56f));
+
+            // Abilities: pictures and rings, no words. The chime counts, the super's runes light up as it charges.
+            Button chime = Round("ChimeButton", safe, UiKit.Bell, new Color(0.5f, 0.86f, 1f, 0.55f), aboveZone, new Vector2(-34f, 262f), 158f, false, out Image chimeRing);
+            ((RectTransform)chime.transform).pivot = new Vector2(1f, 0f);
+            chimeRing.fillAmount = 1f;
+            TMP_Text chimeLabel = Words("Label", chime.transform, "2", 34f, UITheme.Text, Center, new Vector2(50f, -50f), new Vector2(50f, 44f));
+            Image knob = Icon("Knob", chime.transform, UiKit.Circle, new Color(0.4f, 0.85f, 1f, 0.75f), Vector2.zero, 84f);
+            knob.gameObject.SetActive(false);
+            Set(chime.gameObject.AddComponent<ChimeStick>(), "knob", knob.rectTransform);
+            Button super = Round("SuperButton", safe, UiKit.Burst, UITheme.Crimson, aboveZone, new Vector2(-24f, 440f), 182f, true, out Image superRing);
+            ((RectTransform)super.transform).pivot = new Vector2(1f, 0f);
+            TMP_Text superLabel = Words("Label", super.transform, "READY", 26f, UITheme.Gold, Center, new Vector2(0f, -108f), new Vector2(180f, 36f), spacing: 8f);
+
             // Pause
-            GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(760f, 700f), out Transform pauseCard);
-            Label(pauseCard, "Title", "PAUSED", 76, UITheme.Text, new Vector2(0f, 240f), new Vector2(600f, 100f));
-            Button resume = CardButton(pauseCard, "ResumeButton", "RESUME", UITheme.Crimson, new Vector2(0f, 65f), new Vector2(600f, 132f));
-            Button pauseRestart = CardButton(pauseCard, "RestartButton", "RESTART", UITheme.PanelRaised, new Vector2(0f, -95f), new Vector2(600f, 112f));
-            Button pauseMenu = CardButton(pauseCard, "MenuButton", "MAIN MENU", UITheme.PanelRaised, new Vector2(0f, -230f), new Vector2(600f, 112f));
+            GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(820f, 900f), "PAUSED", out Transform pauseCard, out _);
+            Button resume = Chief("ResumeButton", pauseCard, "RESUME", Center, new Vector2(0f, 70f), new Vector2(620f, 164f));
+            Button pauseRestart = Plain("RestartButton", pauseCard, "RESTART", Center, new Vector2(0f, -110f), new Vector2(620f, 128f));
+            Button pauseMenu = Plain("MenuButton", pauseCard, "MAIN MENU", Center, new Vector2(0f, -256f), new Vector2(620f, 128f));
 
-            // Win
-            GameObject winPanel = Overlay("WinPanel", canvas.transform, new Vector2(920f, 1240f), out Transform winCard);
-            Label(winCard, "Title", "MISSION COMPLETE", 66, UITheme.Gold, new Vector2(0f, 535f), new Vector2(860f, 90f));
-            TMP_Text winSubtitle = Label(winCard, "Subtitle", "Level 2 unlocked", 36, UITheme.Muted, new Vector2(0f, 460f), new Vector2(800f, 56f));
-
-            var stars = new Object[3];
+            // Won, in the campaign
+            GameObject winPanel = Overlay("WinPanel", canvas.transform, new Vector2(940f, 1300f), "COMPLETE", out Transform winCard, out _);
+            TMP_Text winSubtitle = Words("Subtitle", winCard, "Level 2 unlocked", 36f, UITheme.Muted, Center, new Vector2(0f, 400f), new Vector2(800f, 56f));
+            var stars = new Image[3];
+            var objectives = new TMP_Text[3];
+            string[] objectiveText = { "Target down", "Every guard down", "Unseen, unhurt" };
             for (int i = 0; i < 3; i++)
             {
-                bool middle = i == 1;
-                Image star = Icon($"Star_{i + 1}", winCard, _star, UITheme.Gold,
-                    new Vector2((i - 1) * 225f, middle ? 325f : 295f), middle ? 230f : 180f);
-                PopIn pop = star.gameObject.AddComponent<PopIn>();
+                stars[i] = Icon($"Star_{i + 1}", winCard, UiKit.Star, UITheme.Gold, new Vector2((i - 1) * 225f, i == 1 ? 275f : 245f), i == 1 ? 200f : 160f);
+                PopIn pop = stars[i].gameObject.AddComponent<PopIn>();
                 Set(pop, "delay", 0.25f + i * 0.22f);
                 Set(pop, "duration", 0.35f);
                 Set(pop, "startScale", 0f);
-                stars[i] = star;
+                objectives[i] = Words($"Objective_{i + 1}", winCard, objectiveText[i], 40f, UITheme.Text, Center, new Vector2(0f, 80f - i * 64f), new Vector2(700f, 56f));
             }
+            TMP_Text winTime = Words("TimeLabel", winCard, string.Empty, 34f, UITheme.Muted, Center, new Vector2(0f, -135f), new Vector2(800f, 50f));
+            TMP_Text winCoins = Words("CoinsEarnedLabel", winCard, string.Empty, 46f, UITheme.Gold, Center, new Vector2(0f, -195f), new Vector2(800f, 60f));
+            Button next = Chief("NextLevelButton", winCard, "NEXT", Center, new Vector2(0f, -330f), new Vector2(720f, 160f));
+            Button winReplay = Plain("ReplayButton", winCard, "REPLAY", Center, new Vector2(-185f, -500f), new Vector2(350f, 122f));
+            Button winMenu = Plain("MenuButton", winCard, "MENU", Center, new Vector2(185f, -500f), new Vector2(350f, 122f));
 
-            string[] objectiveText = { "Target eliminated", "Every guard down", "Unseen and unhurt" };
-            var objectives = new Object[3];
-            for (int i = 0; i < 3; i++)
-            {
-                Image row = Pill($"Objective_{i + 1}", winCard, UITheme.PanelRaised, Center, new Vector2(0f, 125f - i * 78f), new Vector2(700f, 66f));
-                objectives[i] = Label(row.transform, "Label", objectiveText[i], 34, UITheme.Text, Vector2.zero, new Vector2(660f, 56f));
-            }
-
-            TMP_Text winTime = Label(winCard, "TimeLabel", "", 34, UITheme.Muted, new Vector2(0f, -120f), new Vector2(800f, 50f));
-            TMP_Text winCoins = Label(winCard, "CoinsEarnedLabel", "", 44, UITheme.Gold, new Vector2(0f, -185f), new Vector2(800f, 60f));
-            Button next = CardButton(winCard, "NextLevelButton", "NEXT LEVEL", UITheme.Crimson, new Vector2(0f, -310f), new Vector2(720f, 140f));
-            Button winReplay = CardButton(winCard, "ReplayButton", "REPLAY", UITheme.PanelRaised, new Vector2(-185f, -475f), new Vector2(350f, 112f));
-            Button winMenu = CardButton(winCard, "MenuButton", "MENU", UITheme.PanelRaised, new Vector2(185f, -475f), new Vector2(350f, 112f));
-
-            // Fail. The dimmed backdrop is itself a retry button.
-            GameObject failPanel = Overlay("FailPanel", canvas.transform, new Vector2(860f, 760f), out Transform failCard);
-            failCard.GetComponent<Image>().raycastTarget = false;
+            // Lost. The dimmed backdrop is itself a retry button.
+            GameObject failPanel = Overlay("FailPanel", canvas.transform, new Vector2(840f, 800f), "DETECTED", out Transform failCard, out TMP_Text failTitle);
             Button tapAnywhere = failPanel.AddComponent<Button>();
             tapAnywhere.transition = Selectable.Transition.None;
-            TMP_Text failTitle = Label(failCard, "Title", "DETECTED", 84, UITheme.Crimson, new Vector2(0f, 250f), new Vector2(800f, 110f));
-            TMP_Text failReason = Label(failCard, "ReasonLabel", "", 38, UITheme.Text, new Vector2(0f, 150f), new Vector2(780f, 60f));
-            Label(failCard, "TapPrompt", "Tap anywhere to retry", 30, UITheme.Muted, new Vector2(0f, 80f), new Vector2(780f, 50f));
-            Button retry = CardButton(failCard, "RetryButton", "RETRY", UITheme.Crimson, new Vector2(0f, -70f), new Vector2(640f, 140f));
-            Button failMenu = CardButton(failCard, "MenuButton", "MAIN MENU", UITheme.PanelRaised, new Vector2(0f, -240f), new Vector2(640f, 108f));
+            TMP_Text failReason = Words("ReasonLabel", failCard, string.Empty, 38f, UITheme.Muted, Center, new Vector2(0f, 118f), new Vector2(700f, 56f));
+            Button retry = Chief("RetryButton", failCard, "AGAIN", Center, new Vector2(0f, -30f), new Vector2(620f, 176f));
+            Button failMenu = Plain("MenuButton", failCard, "MAIN MENU", Center, new Vector2(0f, -216f), new Vector2(620f, 128f));
 
             HUDController hud = canvas.AddComponent<HUDController>();
             Set(hud, "levelLabel", level);
             Set(hud, "levelTitleLabel", levelTitle);
             Set(hud, "hintToast", toast);
-            Set(hud, "hpFill", health);
-            Set(hud, "hpTrail", trail);
-            Set(hud, "hpPoison", poison);
+            Set(hud, "hpTrail", health[0]);
+            Set(hud, "hpPoison", health[1]);
+            Set(hud, "hpFill", health[2]);
             Set(hud, "hpLabel", healthLabel);
             Set(hud, "chimeButton", chime);
             Set(hud, "chimeLabel", chimeLabel);
             Set(hud, "superButton", super);
             Set(hud, "superLabel", superLabel);
-            Set(hud, "superFill", superFill);
+            Set(hud, "superFill", superRing);
             Set(hud, "alarmBar", alarm.gameObject);
             Set(hud, "alarmFill", alarmFill);
             Set(hud, "hiddenBadge", hidden.gameObject);
@@ -205,112 +157,107 @@ namespace ShadowStrike.Editor
             Object.DestroyImmediate(canvas);
         }
 
+        private static GameObject Overlay(string name, Transform canvas, Vector2 size, string title, out Transform card, out TMP_Text heading)
+        {
+            RectTransform root = Stretch(name, canvas);
+            root.gameObject.AddComponent<Image>().color = UITheme.Scrim;
+            CanvasGroup group = root.gameObject.AddComponent<CanvasGroup>();
+            Image panel = Frame("Card", root, Center, Vector2.zero, size);
+            Set(panel.gameObject.AddComponent<PopIn>(), "fade", group);
+            card = panel.transform;
+            heading = UiKit.Title(card, title, -128f);
+            return root.gameObject;
+        }
+
+        private static void BuildJoystick(Transform safe)
+        {
+            RectTransform zone = Stretch("JoystickZone", safe);
+            zone.anchorMax = new Vector2(1f, 0.34f);
+            zone.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.001f);
+            Image plate = Icon("JoystickBackground", zone, UiKit.Circle, new Color(0.05f, 0.045f, 0.055f, 0.34f), Vector2.zero, 240f);
+            Icon("Rim", plate.transform, UiKit.Shape("ui_thin_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.93f), new Color(0.95f, 0.92f, 0.86f, 0.4f), Vector2.zero, 240f);
+            Image handle = Icon("JoystickHandle", plate.transform, UiKit.Circle, new Color(0.95f, 0.92f, 0.86f, 0.78f), Vector2.zero, 92f);
+            VirtualJoystick joystick = zone.gameObject.AddComponent<VirtualJoystick>();
+            Set(joystick, "background", plate.rectTransform);
+            Set(joystick, "handle", handle.rectTransform);
+        }
+
+        // ------------------------------------------------------------------------------------ the menu
+
         /// <summary>Builds the menu canvas in the currently open scene.</summary>
         public static void BuildMainMenu(LevelRegistry registry, MenuStage stage)
         {
-            Prepare();
-            GameObject canvas = CreateCanvas("MenuCanvas", 0);
-            Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f), bottom = new Vector2(0.5f, 0f);
-
+            UiKit.Prepare();
+            GameObject canvas = UiKit.Canvas("MenuCanvas", 0);
             // The stage shows through; only the title and the buttons are darkened behind.
             foreach (bool high in new[] { true, false })
             {
-                RectTransform shade = Stretch(high ? "ShadeTop" : "ShadeBottom", canvas.transform);
-                shade.anchorMin = new Vector2(0f, high ? 0.62f : 0f);
-                shade.anchorMax = new Vector2(1f, high ? 1f : 0.42f);
-                Image dark = shade.gameObject.AddComponent<Image>();
-                dark.sprite = high ? _fade : FadeUpSprite();
+                Image dark = Stretch(high ? "ShadeTop" : "ShadeBottom", canvas.transform).gameObject.AddComponent<Image>();
+                dark.rectTransform.anchorMin = new Vector2(0f, high ? 0.66f : 0f);
+                dark.rectTransform.anchorMax = new Vector2(1f, high ? 1f : 0.4f);
+                dark.sprite = high ? FadeDown : FadeUp;
                 dark.color = UITheme.Background;
                 dark.raycastTarget = false;
             }
-
             RectTransform safe = Stretch("SafeArea", canvas.transform);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
-            // Main panel
-            RectTransform main = Screen("MainPanel", safe);
-            Image coinChip = Pill("Coins", main, UITheme.HudChip, topLeft, new Vector2(32f, -32f), new Vector2(230f, 84f));
-            Icon("Icon", coinChip.transform, _coin, UITheme.Gold, new Vector2(-64f, 0f), 52f);
-            TMP_Text coins = Label(coinChip.transform, "CoinsLabel", "50", 40, UITheme.Gold, new Vector2(30f, 0f), new Vector2(120f, 60f));
-            Image starChip = Pill("Stars", main, UITheme.HudChip, topRight, new Vector2(-32f, -32f), new Vector2(230f, 84f));
-            Icon("Icon", starChip.transform, _star, UITheme.Gold, new Vector2(-64f, 0f), 54f);
-            TMP_Text starTotal = Label(starChip.transform, "StarsLabel", "0/45", 38, UITheme.Text, new Vector2(30f, 0f), new Vector2(130f, 60f));
-
-            TMP_Text word1 = Label(main, "TitleTop", "SHADOW", 132, UITheme.Text, Vector2.zero, new Vector2(1000f, 160f));
-            Pin(word1.rectTransform, top, new Vector2(0f, -196f));
-            TMP_Text word2 = Label(main, "TitleBottom", "STRIKE", 132, UITheme.Crimson, Vector2.zero, new Vector2(1000f, 160f));
-            Pin(word2.rectTransform, top, new Vector2(0f, -304f));
-            word1.characterSpacing = word2.characterSpacing = 6f;
+            RectTransform main = Page("MainPanel", safe);
+            TMP_Text coins = Coins(main, TopLeft, new Vector2(36f, -36f));
+            Button settings = Square("SettingsButton", main, UiKit.Gear, TopRight, new Vector2(-32f, -32f), 92f);
+            Words("TitleTop", main, "SHADOW", 168f, UITheme.Text, Top, new Vector2(0f, -124f), new Vector2(1000f, 170f), spacing: 10f);
+            Words("TitleBottom", main, "STRIKE", 66f, UITheme.Crimson, Top, new Vector2(0f, -290f), new Vector2(700f, 76f), spacing: 74f);
+            Flourish(main, Top, new Vector2(0f, -384f), 460f, UITheme.Crimson);
 
             // Endless mode leads; the campaign waits behind a smaller button while its future is open.
-            Button endless = RoundButton("EndlessButton", main, UITheme.Crimson, bottom, new Vector2(0f, 372f), new Vector2(924f, 212f));
-            Label(endless.transform, "Label", "ENTER THE STORM", 72, UITheme.Text, new Vector2(0f, 26f), new Vector2(840f, 92f));
-            TMP_Text endlessDetail = Label(endless.transform, "Detail", "Outrun the Shadow Storm", 34, UITheme.Text, new Vector2(0f, -54f), new Vector2(840f, 46f));
+            Button endless = Chief("EndlessButton", main, null, Bottom, new Vector2(0f, 300f), new Vector2(900f, 214f));
+            Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
+            TMP_Text endlessDetail = Words("Detail", endless.transform, string.Empty, 30f, UITheme.Gold, Center, new Vector2(0f, -62f), new Vector2(700f, 40f), spacing: 4f);
 
-            Button MenuCard(string name, string label, float x, out TMP_Text detail)
+            Button Small(string name, string label, Sprite icon, int place)
             {
-                Button card = RoundButton(name, main, UITheme.PanelRaised, bottom, new Vector2(x, 188f), new Vector2(296f, 156f));
-                Label(card.transform, "Label", label, 40, UITheme.Text, new Vector2(0f, 22f), new Vector2(262f, 54f));
-                detail = Label(card.transform, "Detail", string.Empty, 24, UITheme.Muted, new Vector2(0f, -32f), new Vector2(262f, 36f));
-                return card;
+                Button button = Plain(name, main, null, Bottom, new Vector2((place - 1.5f) * 228f, 70f), new Vector2(214f, 190f));
+                Icon("Icon", button.transform, icon, UITheme.Text, new Vector2(0f, 24f), 74f);
+                Words("Label", button.transform, label, 28f, UITheme.Muted, Center, new Vector2(0f, -56f), new Vector2(190f, 38f), spacing: 3f);
+                Voice(button, UiSound.Page);
+                return button;
             }
-            Button skins = MenuCard("SkinsButton", "SKINS", -314f, out TMP_Text skinsDetail);
-            Button supers = MenuCard("SupersButton", "SUPERS", 0f, out TMP_Text supersDetail);
-            Button levels = MenuCard("LevelSelectButton", "CAMPAIGN", 314f, out TMP_Text playDetail);
+            Button skins = Small("SkinsButton", "SKINS", UiKit.Mask, 0);
+            Button supers = Small("SupersButton", "SUPERS", UiKit.Burst, 1);
+            Button records = Small("RecordsButton", "RECORDS", UiKit.Medal, 2);
+            Button levels = Small("LevelSelectButton", "CAMPAIGN", UiKit.Compass, 3);
 
-            Button fps = PillButton("FpsToggleButton", main, UITheme.Panel, bottom, new Vector2(-316f, 56f), new Vector2(290f, 96f));
-            TMP_Text fpsLabel = Label(fps.transform, "Label", "30 FPS", 32, UITheme.Muted, Vector2.zero, new Vector2(270f, 60f));
-            Button glowButton = PillButton("GlowToggleButton", main, UITheme.Panel, bottom, new Vector2(0f, 56f), new Vector2(290f, 96f));
-            TMP_Text glowLabel = Label(glowButton.transform, "Label", "GLOW ON", 32, UITheme.Muted, Vector2.zero, new Vector2(270f, 60f));
-            Button reset = PillButton("ResetProgressButton", main, UITheme.Panel, bottom, new Vector2(316f, 56f), new Vector2(290f, 96f));
-            TMP_Text resetLabel = Label(reset.transform, "Label", "RESET PROGRESS", 26, UITheme.Muted, Vector2.zero, new Vector2(270f, 60f));
-
-            // Level select
-            RectTransform select = Screen("LevelSelectPanel", safe);
-            Backdrop(select);
-            Button back = CircleButton("BackButton", select, UITheme.PanelRaised, topLeft, new Vector2(32f, -32f), 108f);
-            Icon("Icon", back.transform, _chevron, UITheme.Text, Vector2.zero, 56f);
-            TMP_Text selectTitle = Label(select, "SelectTitle", "CONTRACTS", 64, UITheme.Text, Vector2.zero, new Vector2(700f, 90f));
-            Pin(selectTitle.rectTransform, top, new Vector2(0f, -86f));
-
-            RectTransform scroll = Stretch("LevelScrollView", select);
-            scroll.offsetMin = new Vector2(40f, 24f);
-            scroll.offsetMax = new Vector2(-40f, -176f);
-            ScrollRect scrollRect = scroll.gameObject.AddComponent<ScrollRect>();
-            scrollRect.horizontal = false;
-
-            RectTransform viewport = Stretch("Viewport", scroll);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.gameObject.AddComponent<Image>().color = Color.clear; // lets drags start in the gaps
-            scrollRect.viewport = viewport;
-
-            RectTransform grid = Stretch("LevelGrid", viewport);
-            grid.anchorMin = new Vector2(0f, 1f);
-            grid.pivot = new Vector2(0.5f, 1f);
-            GridLayoutGroup layout = grid.gameObject.AddComponent<GridLayoutGroup>();
-            layout.cellSize = new Vector2(460f, 260f);
-            layout.spacing = new Vector2(28f, 28f);
-            layout.padding = new RectOffset(0, 0, 12, 24);
-            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            layout.constraintCount = 2;
-            layout.childAlignment = TextAnchor.UpperCenter;
-            grid.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            scrollRect.content = grid;
-
+            RectTransform select = SubPage("LevelSelectPanel", safe, "CAMPAIGN", 0.98f, out Button back);
+            RectTransform tally = Area("Stars", select, TopRight, new Vector2(-36f, -46f), new Vector2(220f, 70f));
+            Picture("Icon", tally, UiKit.Star, UITheme.Gold, new Vector2(1f, 0.5f), Vector2.zero, Vector2.one * 50f);
+            TMP_Text starTotal = Words("StarsLabel", tally, "0/45", 40f, UITheme.Text, new Vector2(1f, 0.5f), new Vector2(-62f, 0f), new Vector2(150f, 56f), TextAlignmentOptions.Right);
+            RectTransform grid = LevelGrid(select);
             LevelCard template = BuildLevelCard(select);
+
+            RectTransform settingsPage = SubPage("SettingsPanel", safe, "SETTINGS", 0.95f, out Button settingsBack);
+            Image sheet = Frame("Sheet", settingsPage, Center, new Vector2(0f, 60f), new Vector2(880f, 860f));
+            Outline("Outline", sheet.transform, Center, new Vector2(0f, 90f), new Vector2(720f, 520f));
+            Setting(sheet.transform, "Sound", SettingKind.Sound, new Vector2(0f, 240f), 600f);
+            Setting(sheet.transform, "Glow", SettingKind.Glow, new Vector2(0f, 90f), 600f);
+            Setting(sheet.transform, "60 frames", SettingKind.Smooth, new Vector2(0f, -60f), 600f);
+            Button reset = Plain("ResetProgressButton", sheet.transform, null, Center, new Vector2(0f, -290f), new Vector2(560f, 118f));
+            TMP_Text resetLabel = Words("Label", reset.transform, "RESET PROGRESS", 34f, UITheme.Muted, Center, Vector2.zero, new Vector2(500f, 60f), spacing: 4f);
+
+            RectTransform recordsPage = Records(safe, out Button recordsBack);
 
             MainMenuController controller = canvas.AddComponent<MainMenuController>();
             Set(controller, "levelRegistry", registry);
             Set(controller, "mainPanel", main.gameObject);
             Set(controller, "levelSelectPanel", select.gameObject);
-            Set(controller, "playDetailLabel", playDetail);
             Set(controller, "openLevelSelectButton", levels);
             Set(controller, "endlessButton", endless);
             Set(controller, "endlessDetailLabel", endlessDetail);
-            Set(controller, "fpsToggleButton", fps);
-            Set(controller, "fpsToggleLabel", fpsLabel);
-            Set(controller, "glowToggleButton", glowButton);
-            Set(controller, "glowToggleLabel", glowLabel);
+            Set(controller, "settingsButton", settings);
+            Set(controller, "settingsPanel", settingsPage.gameObject);
+            Set(controller, "settingsBack", settingsBack);
+            Set(controller, "recordsButton", records);
+            Set(controller, "recordsPanel", recordsPage.gameObject);
+            Set(controller, "recordsBack", recordsBack);
             Set(controller, "resetProgressButton", reset);
             Set(controller, "resetProgressLabel", resetLabel);
             Set(controller, "backToMainButton", back);
@@ -319,133 +266,61 @@ namespace ShadowStrike.Editor
             Set(controller, "levelButtonContainer", grid);
             Set(controller, "levelCardTemplate", template);
 
-            BuildSuperShop(canvas, safe, main, supers, supersDetail);
-            BuildSkinShop(canvas, safe, main, skins, skinsDetail, stage);
+            BuildSuperShop(canvas, safe, main, supers);
+            BuildSkinShop(canvas, safe, main, skins, stage);
             select.gameObject.SetActive(false);
+            settingsPage.gameObject.SetActive(false);
+            recordsPage.gameObject.SetActive(false);
         }
 
-        private static void BuildSuperShop(GameObject canvas, RectTransform safe, RectTransform main, Button open, TMP_Text openDetail)
+        // A page over the menu: dark behind, a heading, and the way back.
+        private static RectTransform SubPage(string name, Transform safe, string title, float dark, out Button back)
         {
-            Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f);
-            RectTransform shop = Screen("SuperShopPanel", safe);
-            Backdrop(shop);
-            Button back = CircleButton("BackButton", shop, UITheme.PanelRaised, topLeft, new Vector2(32f, -32f), 108f);
-            Icon("Icon", back.transform, _chevron, UITheme.Text, Vector2.zero, 56f);
-            TMP_Text title = Label(shop, "Title", "SUPERS", 64, UITheme.Text, Vector2.zero, new Vector2(500f, 90f));
-            Pin(title.rectTransform, top, new Vector2(0f, -86f));
-            Image coinChip = Pill("Coins", shop, UITheme.HudChip, topRight, new Vector2(-32f, -44f), new Vector2(230f, 84f));
-            Icon("Icon", coinChip.transform, _coin, UITheme.Gold, new Vector2(-64f, 0f), 52f);
-            TMP_Text coins = Label(coinChip.transform, "CoinsLabel", "50", 40, UITheme.Gold, new Vector2(30f, 0f), new Vector2(120f, 60f));
-
-            var buttons = new Object[SuperShop.Names.Length];
-            var states = new Object[SuperShop.Names.Length];
-            var backgrounds = new Object[SuperShop.Names.Length];
-            for (int i = 0; i < SuperShop.Names.Length; i++)
-            {
-                Button card = RoundButton($"SuperCard_{i + 1}", shop, UITheme.PanelRaised, Center, new Vector2(0f, 420f - i * 370f), new Vector2(940f, 330f));
-                Label(card.transform, "Name", SuperShop.Names[i], 58, UITheme.Text, new Vector2(0f, 95f), new Vector2(880f, 76f));
-                Label(card.transform, "Description", SuperShop.Descriptions[i], 34, UITheme.Text, new Vector2(0f, 0f), new Vector2(860f, 100f));
-                states[i] = Label(card.transform, "State", "", 40, UITheme.Text, new Vector2(0f, -102f), new Vector2(860f, 60f));
-                buttons[i] = card;
-                backgrounds[i] = card.GetComponent<Image>();
-                Voice(card, UiSound.None);
-            }
-
-            SuperShopController controller = canvas.AddComponent<SuperShopController>();
-            Set(controller, "mainPanel", main.gameObject);
-            Set(controller, "shopPanel", shop.gameObject);
-            Set(controller, "openButton", open);
-            Set(controller, "openDetailLabel", openDetail);
-            Set(controller, "backButton", back);
-            Set(controller, "coinsLabel", coins);
-            Set(controller, "cardButtons", buttons);
-            Set(controller, "cardStates", states);
-            Set(controller, "cardBackgrounds", backgrounds);
-            shop.gameObject.SetActive(false);
-        }
-
-        // Hides the stage behind a page of its own, out past the safe area's edges.
-        private static void Backdrop(Transform page)
-        {
-            RectTransform back = Stretch("Backdrop", page);
-            back.offsetMin = new Vector2(-300f, -300f);
-            back.offsetMax = new Vector2(300f, 300f);
-            Color dark = UITheme.Background;
-            dark.a = 0.93f;
-            back.gameObject.AddComponent<Image>().color = dark;
-        }
-
-        private static void BuildSkinShop(GameObject canvas, RectTransform safe, RectTransform main, Button open, TMP_Text openDetail, MenuStage stage)
-        {
-            Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f), bottom = new Vector2(0.5f, 0f);
-            RectTransform shop = Screen("SkinShopPanel", safe);
-            Button back = CircleButton("BackButton", shop, UITheme.PanelRaised, topLeft, new Vector2(32f, -32f), 120f);
-            Icon("Icon", back.transform, _chevron, UITheme.Text, Vector2.zero, 60f);
-            TMP_Text title = Label(shop, "Title", "SKINS", 72, UITheme.Text, Vector2.zero, new Vector2(500f, 90f));
-            Pin(title.rectTransform, top, new Vector2(0f, -90f));
-            Image coinChip = Pill("Coins", shop, UITheme.HudChip, topRight, new Vector2(-32f, -44f), new Vector2(230f, 84f));
-            Icon("Icon", coinChip.transform, _coin, UITheme.Gold, new Vector2(-64f, 0f), 52f);
-            TMP_Text coins = Label(coinChip.transform, "CoinsLabel", "50", 40, UITheme.Gold, new Vector2(30f, 0f), new Vector2(120f, 60f));
-
-            int count = SkinShop.Names.Length;
-            var buttons = new Object[count];
-            var states = new Object[count];
-            var backgrounds = new Object[count];
-            for (int i = 0; i < count; i++)
-            {
-                Button card = RoundButton($"SkinCard_{i + 1}", shop, UITheme.PanelRaised, bottom, new Vector2((i - (count - 1) * 0.5f) * 330f, 236f), new Vector2(312f, 200f));
-                Label(card.transform, "Name", SkinShop.Names[i], 34, UITheme.Text, new Vector2(0f, 30f), new Vector2(276f, 90f)).textWrappingMode = TextWrappingModes.Normal;
-                states[i] = Label(card.transform, "State", string.Empty, 28, UITheme.Muted, new Vector2(0f, -56f), new Vector2(276f, 42f));
-                buttons[i] = card;
-                backgrounds[i] = card.GetComponent<Image>();
-            }
-            Button wear = RoundButton("WearButton", shop, UITheme.Crimson, bottom, new Vector2(0f, 64f), new Vector2(972f, 148f));
-            TMP_Text wearLabel = Label(wear.transform, "Label", "WEAR", 50, UITheme.Text, Vector2.zero, new Vector2(900f, 80f));
-            Voice(wear, UiSound.None); // the shop itself answers, by whether it could be paid
-
-            SkinShopController controller = canvas.AddComponent<SkinShopController>();
-            Set(controller, "stage", stage);
-            Set(controller, "mainPanel", main.gameObject);
-            Set(controller, "shopPanel", shop.gameObject);
-            Set(controller, "openButton", open);
-            Set(controller, "openDetailLabel", openDetail);
-            Set(controller, "backButton", back);
-            Set(controller, "coinsLabel", coins);
-            Set(controller, "cardButtons", buttons);
-            Set(controller, "cardStates", states);
-            Set(controller, "cardBackgrounds", backgrounds);
-            Set(controller, "wearButton", wear);
-            Set(controller, "wearLabel", wearLabel);
-            Voice(open, UiSound.Page);
+            RectTransform page = Page(name, safe);
+            if (dark > 0f) Backdrop(page, dark);
+            UiKit.Title(page, title);
+            back = Square("BackButton", page, UiKit.Back, TopLeft, new Vector2(32f, -32f), 92f);
             Voice(back, UiSound.Page);
-            shop.gameObject.SetActive(false);
+            return page;
         }
 
-        internal static void Voice(Button button, UiSound sound) =>
-            Apply(button.GetComponent<PressFeedback>(), "sound", p => p.enumValueIndex = (int)sound);
+        private static RectTransform LevelGrid(Transform select)
+        {
+            RectTransform scroll = Stretch("LevelScrollView", select);
+            scroll.offsetMin = new Vector2(40f, 24f);
+            scroll.offsetMax = new Vector2(-40f, -210f);
+            ScrollRect scrollRect = scroll.gameObject.AddComponent<ScrollRect>();
+            scrollRect.horizontal = false;
+            RectTransform viewport = Stretch("Viewport", scroll);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            viewport.gameObject.AddComponent<Image>().color = Color.clear; // lets drags start in the gaps
+            scrollRect.viewport = viewport;
+            RectTransform grid = Stretch("LevelGrid", viewport);
+            grid.anchorMin = new Vector2(0f, 1f);
+            grid.pivot = new Vector2(0.5f, 1f);
+            GridLayoutGroup layout = grid.gameObject.AddComponent<GridLayoutGroup>();
+            layout.cellSize = new Vector2(460f, 250f);
+            layout.spacing = new Vector2(24f, 24f);
+            layout.padding = new RectOffset(0, 0, 12, 24);
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = 2;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            grid.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scrollRect.content = grid;
+            return grid;
+        }
 
         private static LevelCard BuildLevelCard(Transform parent)
         {
-            Button button = RoundButton("LevelCardTemplate", parent, Color.white, Center, Vector2.zero, new Vector2(460f, 260f));
-            Image background = button.GetComponent<Image>();
-            background.color = UITheme.PanelRaised;
-            ColorBlock colors = button.colors;
-            colors.disabledColor = Color.white; // locked cards are styled by LevelCard itself
-            button.colors = colors;
-
-            TMP_Text number = Label(button.transform, "Number", "01", 80, UITheme.Text, new Vector2(0f, 62f), new Vector2(420f, 96f));
-            TMP_Text title = Label(button.transform, "Title", "Title", 34, UITheme.Text, new Vector2(0f, -12f), new Vector2(430f, 48f));
-
+            Button button = Plain("LevelCardTemplate", parent, null, Center, Vector2.zero, new Vector2(460f, 250f));
+            TMP_Text number = Words("Number", button.transform, "01", 80f, UITheme.Text, Center, new Vector2(0f, 56f), new Vector2(420f, 90f));
+            TMP_Text title = Words("Title", button.transform, "Title", 32f, UITheme.Muted, Center, new Vector2(0f, -12f), new Vector2(400f, 44f));
             RectTransform row = Stretch("Stars", button.transform);
-            var stars = new Object[3];
-            for (int i = 0; i < 3; i++)
-            {
-                stars[i] = Icon($"Star_{i + 1}", row, _star, UITheme.Gold, new Vector2((i - 1) * 78f, -78f), 66f);
-            }
-            Image lockIcon = Icon("Lock", button.transform, _lock, UITheme.Muted, new Vector2(0f, -78f), 68f);
-
+            var stars = new Image[3];
+            for (int i = 0; i < 3; i++) stars[i] = Icon($"Star_{i + 1}", row, UiKit.Star, UITheme.Gold, new Vector2((i - 1) * 70f, -72f), 56f);
+            Image lockIcon = Icon("Lock", button.transform, UiKit.Lock, UITheme.Muted, new Vector2(0f, -72f), 58f);
             LevelCard card = button.gameObject.AddComponent<LevelCard>();
-            Set(card, "background", background);
+            Set(card, "background", button.GetComponent<Image>());
             Set(card, "button", button);
             Set(card, "numberLabel", number);
             Set(card, "titleLabel", title);
@@ -456,310 +331,174 @@ namespace ShadowStrike.Editor
             return card;
         }
 
-        // A bar segment whose right anchor is the filled fraction.
-        private static RectTransform Fill(string name, Transform parent, Color color)
+        private static void BuildSuperShop(GameObject canvas, Transform safe, RectTransform main, Button open)
         {
-            RectTransform rect = Stretch(name, parent);
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.sprite = _brush;
-            image.color = color;
-            image.raycastTarget = false;
-            return rect;
-        }
-
-        private static void BuildJoystick(Transform safe)
-        {
-            RectTransform zone = Stretch("JoystickZone", safe);
-            zone.anchorMax = new Vector2(1f, 0.34f);
-            zone.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.001f);
-
-            Image stickBase = Icon("JoystickBackground", zone, _disc, new Color(1f, 0.96f, 0.9f, 0.32f), Vector2.zero, 240f);
-            Image handle = Icon("JoystickHandle", stickBase.transform, _disc, new Color(1f, 0.96f, 0.9f, 0.85f), Vector2.zero, 112f);
-
-            VirtualJoystick joystick = zone.gameObject.AddComponent<VirtualJoystick>();
-            Set(joystick, "background", stickBase.rectTransform);
-            Set(joystick, "handle", handle.rectTransform);
-        }
-
-        // ---------------------------------------------------------------- Widgets
-
-        private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
-
-        private static GameObject CreateCanvas(string name, int sortingOrder)
-        {
-            var obj = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            Canvas canvas = obj.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = sortingOrder;
-
-            CanvasScaler scaler = obj.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            // Expand never makes the canvas smaller than the reference, so nothing is cut off.
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            return obj;
-        }
-
-        internal static RectTransform Stretch(string name, Transform parent)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            return rect;
-        }
-
-        // A full menu page that fades and scales in when shown.
-        private static RectTransform Screen(string name, Transform parent)
-        {
-            RectTransform rect = Stretch(name, parent);
-            CanvasGroup group = rect.gameObject.AddComponent<CanvasGroup>();
-            PopIn pop = rect.gameObject.AddComponent<PopIn>();
-            Set(pop, "startScale", 0.96f);
-            Set(pop, "fade", group);
-            return rect;
-        }
-
-        private static void Pin(RectTransform rect, Vector2 anchor, Vector2 position)
-        {
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.anchoredPosition = position;
-        }
-
-        internal static Image Box(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.pivot = anchor;
-            rect.sizeDelta = size;
-            Pin(rect, anchor, position);
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.sprite = sprite;
-            image.type = Image.Type.Sliced;
-            image.color = color;
-            return image;
-        }
-
-        internal static Image Pill(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            Image image = Box(name, parent, _ink, color, anchor, position, size);
-            image.pixelsPerUnitMultiplier = Mathf.Max(1f, 100f / size.y); // finer edges on small chips
-            return image;
-        }
-
-        internal static Image Icon(string name, Transform parent, Sprite sprite, Color color, Vector2 position, float size)
-        {
-            Image image = Box(name, parent, sprite, color, Center, position, new Vector2(size, size));
-            image.type = Image.Type.Simple;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        internal static TMP_Text Label(Transform parent, string name, string content, float size, Color color, Vector2 position, Vector2 area)
-        {
-            var obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-            obj.transform.SetParent(parent, false);
-            var text = obj.GetComponent<TextMeshProUGUI>();
-            text.font = _font;
-            text.text = content;
-            text.fontStyle = FontStyles.Normal; // the font itself is heavy
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = color;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 18f;
-            text.fontSizeMax = size;
-            text.raycastTarget = false;
-            text.rectTransform.sizeDelta = area;
-            text.rectTransform.anchoredPosition = position;
-            return text;
-        }
-
-        internal static Button AsButton(Image image)
-        {
-            Button button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            ColorBlock colors = button.colors;
-            colors.disabledColor = new Color(0.5f, 0.5f, 0.55f, 0.65f);
-            button.colors = colors;
-
-            Shadow shadow = image.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
-            shadow.effectDistance = new Vector2(0f, -8f);
-            image.gameObject.AddComponent<PressFeedback>();
-            return button;
-        }
-
-        internal static Button RoundButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size) =>
-            AsButton(Box(name, parent, _rounded, color, anchor, position, size));
-
-        internal static Button PillButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size) =>
-            AsButton(Box(name, parent, _rounded, color, anchor, position, size));
-
-        internal static Button CircleButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, float size) =>
-            AsButton(Round(name, parent, color, anchor, position, size));
-
-        /// <summary>A round plate with a ragged ring.</summary>
-        internal static Image Round(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, float size)
-        {
-            Image image = Box(name, parent, _disc, color, anchor, position, new Vector2(size, size));
-            image.type = Image.Type.Simple;
-            return image;
-        }
-
-        private static Button CardButton(Transform parent, string name, string label, Color color, Vector2 position, Vector2 size)
-        {
-            Button button = RoundButton(name, parent, color, Center, position, size);
-            Label(button.transform, "Label", label, 46, UITheme.Text, Vector2.zero, size - new Vector2(40f, 40f));
-            return button;
-        }
-
-        private static GameObject Overlay(string name, Transform canvas, Vector2 cardSize, out Transform card)
-        {
-            RectTransform root = Stretch(name, canvas);
-            root.gameObject.AddComponent<Image>().color = UITheme.Scrim;
-            CanvasGroup group = root.gameObject.AddComponent<CanvasGroup>();
-
-            Image panel = Box("Card", root, _panel, Color.white, Center, Vector2.zero, cardSize);
-            PopIn pop = panel.gameObject.AddComponent<PopIn>();
-            Set(pop, "fade", group);
-            card = panel.transform;
-            return root.gameObject;
-        }
-
-        // ---------------------------------------------------------------- Serialized field wiring
-
-        private static void Set(Object target, string field, Object value) => Apply(target, field, p => p.objectReferenceValue = value);
-
-        private static void Set(Object target, string field, float value) => Apply(target, field, p => p.floatValue = value);
-
-        private static void Set(Object target, string field, Object[] values) => Apply(target, field, p =>
-        {
-            p.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++)
+            RectTransform shop = SubPage("SuperShopPanel", safe, "SUPERS", 0.95f, out Button back);
+            TMP_Text coins = Coins(shop, TopRight, new Vector2(-36f, -46f));
+            int count = SuperShop.Names.Length;
+            Sprite[] icons = { UiKit.Dagger, UiKit.Compass, UiKit.Burst };
+            var buttons = new Button[count];
+            var states = new TMP_Text[count];
+            var marks = new Image[count];
+            for (int i = 0; i < count; i++)
             {
-                p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+                buttons[i] = Plain($"SuperCard_{i + 1}", shop, null, Center, new Vector2(0f, 400f - i * 320f), new Vector2(960f, 280f));
+                Transform card = buttons[i].transform;
+                marks[i] = Stretch("Mark", card).gameObject.AddComponent<Image>();
+                marks[i].sprite = Chosen;
+                marks[i].type = Image.Type.Sliced;
+                marks[i].raycastTarget = false;
+                Medallion("Medallion", card, new Vector2(-340f, 0f), 200f, out Image icon).color = UITheme.Crimson;
+                icon.sprite = icons[i];
+                Words("Name", card, SuperShop.Names[i].ToUpperInvariant(), 54f, UITheme.Text, Center, new Vector2(110f, 62f), new Vector2(640f, 70f), TextAlignmentOptions.Left, 3f);
+                Words("Description", card, SuperShop.Descriptions[i], 36f, UITheme.Muted, Center, new Vector2(110f, 2f), new Vector2(640f, 50f), TextAlignmentOptions.Left);
+                states[i] = Words("State", card, string.Empty, 40f, UITheme.Text, Center, new Vector2(110f, -66f), new Vector2(640f, 54f), TextAlignmentOptions.Left, 3f);
+                Voice(buttons[i], UiSound.None); // the shop itself answers, by whether it could be paid
             }
-        });
+            SuperShopController controller = canvas.AddComponent<SuperShopController>();
+            Set(controller, "mainPanel", main.gameObject);
+            Set(controller, "shopPanel", shop.gameObject);
+            Set(controller, "openButton", open);
+            Set(controller, "backButton", back);
+            Set(controller, "coinsLabel", coins);
+            Set(controller, "cardButtons", buttons);
+            Set(controller, "cardStates", states);
+            Set(controller, "cardMarks", marks);
+            shop.gameObject.SetActive(false);
+        }
 
-        private static void Apply(Object target, string field, Action<SerializedProperty> write)
+        private static void BuildSkinShop(GameObject canvas, Transform safe, RectTransform main, Button open, MenuStage stage)
         {
-            var serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            if (property == null)
+            RectTransform shop = SubPage("SkinShopPanel", safe, "SKINS", 0f, out Button back);
+            TMP_Text coins = Coins(shop, TopRight, new Vector2(-36f, -46f));
+            int count = SkinShop.Names.Length;
+            var buttons = new Button[count];
+            var states = new TMP_Text[count];
+            var marks = new Image[count];
+            for (int i = 0; i < count; i++)
             {
-                Debug.LogError($"[Shadow Strike] {target.GetType().Name} has no serialized field '{field}'.");
-                return;
+                buttons[i] = Plain($"SkinCard_{i + 1}", shop, null, Bottom, new Vector2((i - (count - 1) * 0.5f) * 316f, 258f), new Vector2(300f, 320f));
+                Transform card = buttons[i].transform;
+                marks[i] = Stretch("Mark", card).gameObject.AddComponent<Image>();
+                marks[i].sprite = Chosen;
+                marks[i].type = Image.Type.Sliced;
+                marks[i].raycastTarget = false;
+                Icon("Face", card, PortraitBuilder.Of(CharacterRole.Player + i), Color.white, new Vector2(0f, 46f), 208f);
+                Words("Name", card, SkinShop.Names[i], 30f, UITheme.Text, Center, new Vector2(0f, -76f), new Vector2(264f, 40f), spacing: 2f);
+                states[i] = Words("State", card, string.Empty, 30f, UITheme.Muted, Center, new Vector2(0f, -116f), new Vector2(264f, 40f));
             }
-            write(property);
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Button wear = Chief("WearButton", shop, null, Bottom, new Vector2(0f, 72f), new Vector2(932f, 164f));
+            TMP_Text wearLabel = Words("Label", wear.transform, "WEAR", 56f, UITheme.Text, Center, Vector2.zero, new Vector2(760f, 90f), spacing: 10f);
+            Voice(wear, UiSound.None);
+
+            SkinShopController controller = canvas.AddComponent<SkinShopController>();
+            Set(controller, "stage", stage);
+            Set(controller, "mainPanel", main.gameObject);
+            Set(controller, "shopPanel", shop.gameObject);
+            Set(controller, "openButton", open);
+            Set(controller, "backButton", back);
+            Set(controller, "coinsLabel", coins);
+            Set(controller, "cardButtons", buttons);
+            Set(controller, "cardStates", states);
+            Set(controller, "cardMarks", marks);
+            Set(controller, "wearButton", wear);
+            Set(controller, "wearLabel", wearLabel);
+            shop.gameObject.SetActive(false);
         }
 
-        // ---------------------------------------------------------------- Sprites
-        // Shapes are tested on a -1..1 square (y up) and supersampled for smooth edges.
+        // ------------------------------------------------------------------------------------ records
 
-        internal static void Prepare()
+        /// <summary>The trophy wall. The menu has one and so does endless mode's own HUD.</summary>
+        internal static RectTransform Records(Transform safe, out Button back)
         {
-            _font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
-            Directory.CreateDirectory(UiArtRoot);
-            AssetDatabase.Refresh();
+            RectTransform page = SubPage("RecordsPage", safe, "RECORDS", 0.985f, out back);
+            RecordsPage records = page.gameObject.AddComponent<RecordsPage>();
 
-            // The Bloodlines pack paints in black and red. These copies are painted in white instead, so that the
-            // game can go on tinting them, and keep the pack's ragged ink edges.
-            const string Pack = "Assets/Alebardium/Bloodlines UI/Textures/";
-            _rounded = Repaint("ui_button.png", Pack + "Button/Button1/Status_Pressed.png", 2, 18, new RectInt(0, 0, 610, 184),
-                c => { float light = Mathf.Clamp01(c.r / 0.74f); return new Color(0.1f + 0.9f * light, 0.1f + 0.9f * light, 0.1f + 0.9f * light, c.a); });
-            _ink = Repaint("ui_ink.png", Pack + "Button/Button1/Status_Grey_Default.png", 2, 18, new RectInt(0, 0, 606, 178),
-                c => { float light = 0.74f + 0.26f * Mathf.Clamp01(c.grayscale / 0.2f); return new Color(light, light, light, c.a); });
-            _panel = Repaint("ui_panel.png", Pack + "Frame/Frame_main_menu_red.png", 2, 44, new RectInt(0, 0, 1011, 1249), c => c);
-            _brush = Repaint("ui_brush.png", Pack + "Button/Button1/Status_Pressed.png", 2, 0, new RectInt(24, 24, 556, 130),
-                c => { float light = 0.45f + 0.55f * Mathf.Clamp01(c.r / 0.76f); return new Color(light, light, light, 1f); });
-            _disc = Repaint("ui_disc.png", Pack + "Progress_Bar/Round/Progress_Bar_Round_empty_v1_v4.png", 1, 0, new RectInt(0, 0, 330, 330),
-                c => { float light = 0.24f + 0.76f * Mathf.Clamp01((c.grayscale - 0.08f) / 0.3f); return new Color(light, light, light, c.a); });
+            Words("Caption", page, "FURTHEST RUN", 30f, UITheme.Muted, Top, new Vector2(0f, -224f), new Vector2(600f, 40f), spacing: 12f);
+            TMP_Text distance = Words("Distance", page, "0", 170f, UITheme.Gold, Top, new Vector2(0f, -258f), new Vector2(960f, 170f));
+            var figures = Figures(page, Top, new Vector2(0f, -450f), out _);
 
-            _circle = Shape("ui_circle.png", 128, 63, (x, y) => x * x + y * y <= 0.99f);
-            _ring = Shape("ui_ring.png", 128, 0, (x, y) => x * x + y * y <= 0.99f && x * x + y * y >= 0.86f);
-            _star = PackIcon("ui_star.png", 935, 113, 46);
-            _heart = PackIcon("ui_heart.png", 164, 268, 40);
-            _lock = PackIcon("ui_lock.png", 649, 264, 42);
-            _pause = PackIcon("ui_pause.png", 558, 268, 42);
-            _coin = PackIcon("ui_coin.png", 498, 427, 36);
-            _chevron = PackIcon("ui_chevron.png", 300, 910, 44);
-            _note = PackIcon("ui_note.png", 732, 420, 48);
-            _burst = PackIcon("ui_burst.png", 84, 587, 56);
-            _fade = Texture("ui_fade.png", 4, 64, 0, (px, py) => new Color(1f, 1f, 1f, py / 63f));
-        }
-
-        // One of the Modern GDR pack's white icons, by where its middle lies on their sheet, counted from the top left.
-        private static Sprite PackIcon(string fileName, int x, int y, int half) =>
-            Repaint(fileName, "Assets/Modern GDR - Free icons pack/00_Atlas/BrightIcons.png", 1, 0, new RectInt(x - half, 1024 - y - half, half * 2, half * 2), c => new Color(1f, 1f, 1f, c.a));
-
-        // Part of a pack's picture, made smaller and coloured anew, as a sprite of ours. The pack is only read.
-        private static Sprite Repaint(string fileName, string source, int shrink, int border, RectInt part, Func<Color, Color> paint)
-        {
-            var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            picture.LoadImage(File.ReadAllBytes(source));
-            Color[] pixels = picture.GetPixels();
-            int wide = picture.width;
-            Object.DestroyImmediate(picture);
-            return Texture(fileName, part.width / shrink, part.height / shrink, border, (px, py) =>
+            RectTransform blades = Area("Weapons", page, Top, new Vector2(0f, -650f), new Vector2(960f, 210f));
+            var best = new TMP_Text[Weapon.All.Length];
+            var icons = new Image[Weapon.All.Length];
+            Sprite[] pictures = WeaponIcons();
+            for (int i = 0; i < best.Length; i++)
             {
-                Color sum = Color.clear;
-                for (int y = 0; y < shrink; y++)
-                {
-                    for (int x = 0; x < shrink; x++)
-                    {
-                        Color c = pixels[(part.y + py * shrink + y) * wide + part.x + px * shrink + x];
-                        sum += new Color(c.r * c.a, c.g * c.a, c.b * c.a, c.a);
-                    }
-                }
-                float solid = sum.a / (shrink * shrink);
-                return paint(sum.a > 0f ? new Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a, solid) : Color.clear);
-            });
+                Image plate = Plate($"Weapon_{i + 1}", blades, Center, new Vector2((i - 1) * 320f, 0f), new Vector2(304f, 200f));
+                icons[i] = Icon("Icon", plate.transform, pictures[i], UITheme.Gold, new Vector2(0f, 32f), 96f);
+                Words("Name", plate.transform, Weapon.All[i].Name, 24f, UITheme.Muted, Center, new Vector2(0f, -36f), new Vector2(270f, 32f), spacing: 3f);
+                best[i] = Words("Best", plate.transform, "-", 36f, UITheme.Text, Center, new Vector2(0f, -68f), new Vector2(270f, 42f));
+            }
+
+            Flourish(page, Top, new Vector2(0f, -890f), 420f, UITheme.Crimson);
+            int count = EndlessProgress.Bosses.Length;
+            var faces = new Image[count];
+            var names = new TMP_Text[count];
+            var times = new TMP_Text[count];
+            for (int i = 0; i < count; i++)
+            {
+                // Two, one, two: the last of the five, whichever it is, sits in the middle.
+                bool middle = i == 0;
+                Vector2 at = middle ? new Vector2(0f, -940f) : new Vector2((i % 2 == 1 ? -1f : 1f) * (i < 3 ? 325f : 165f), i < 3 ? -940f : -1340f);
+                Image plate = Plate($"Boss_{i + 1}", page, Top, at, new Vector2(308f, 380f));
+                faces[i] = Icon("Face", plate.transform, PortraitBuilder.Of(PortraitBuilder.Bosses[i]), Color.white, new Vector2(0f, 48f), 256f);
+                names[i] = Words("Name", plate.transform, EndlessProgress.Bosses[i], 28f, UITheme.Text, Center, new Vector2(0f, -106f), new Vector2(276f, 38f), spacing: 2f);
+                times[i] = Words("Time", plate.transform, string.Empty, 32f, UITheme.Gold, Center, new Vector2(0f, -146f), new Vector2(276f, 40f));
+            }
+
+            Set(records, "distance", distance);
+            Set(records, "zone", figures[0]);
+            Set(records, "kills", figures[1]);
+            Set(records, "bosses", figures[2]);
+            Set(records, "weapons", best);
+            Set(records, "weaponIcons", icons);
+            Set(records, "faces", faces);
+            Set(records, "names", names);
+            Set(records, "times", times);
+            return page;
         }
 
-        private static Sprite Shape(string fileName, int size, int border, Func<float, float, bool> inside)
+        /// <summary>Zone, kills and bosses, side by side: a number over its name.</summary>
+        internal static TMP_Text[] Figures(Transform parent, Vector2 anchor, Vector2 position, out RectTransform[] cells)
         {
-            const int samples = 4;
-            return Texture(fileName, size, size, border, (px, py) =>
+            string[] names = { "ZONE", "KILLS", "BOSSES" };
+            RectTransform row = Area("Figures", parent, anchor, position, new Vector2(960f, 170f));
+            var numbers = new TMP_Text[names.Length];
+            cells = new RectTransform[names.Length];
+            for (int i = 0; i < names.Length; i++)
             {
-                int hits = 0;
-                for (int sy = 0; sy < samples; sy++)
-                {
-                    for (int sx = 0; sx < samples; sx++)
-                    {
-                        float x = (px + (sx + 0.5f) / samples) / size * 2f - 1f;
-                        float y = (py + (sy + 0.5f) / samples) / size * 2f - 1f;
-                        if (inside(x, y)) hits++;
-                    }
-                }
-                return new Color(1f, 1f, 1f, hits / (float)(samples * samples));
-            });
+                cells[i] = Area(names[i], row, Center, new Vector2((i - 1) * 300f, 0f), new Vector2(280f, 160f));
+                numbers[i] = Words("Number", cells[i], "0", 88f, UITheme.Text, Center, new Vector2(0f, 18f), new Vector2(270f, 96f));
+                Words("Name", cells[i], names[i], 26f, UITheme.Muted, Center, new Vector2(0f, -52f), new Vector2(270f, 36f), spacing: 10f);
+                if (i > 0) Picture("Divider", row, Band, new Color(1f, 1f, 1f, 0.3f), Center, new Vector2((i - 1.5f) * 300f, 0f), new Vector2(3f, 130f));
+            }
+            return numbers;
         }
+
+        // ------------------------------------------------------------------------------------ pictures of cards and weapons
+
+        internal static Sprite[] WeaponIcons() => new[]
+        {
+            Shape("ui_weapon_katana", 128, (x, y) => Sword(x, y, 0.88f, 0.075f)),
+            // Two short blades crossed.
+            Shape("ui_weapon_fangs", 128, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.62f, 0.12f) || Sword(-x * 1.25f, y * 1.25f, 0.62f, 0.12f)),
+            Shape("ui_weapon_nodachi", 128, (x, y) => Sword(x, y, 0.97f, 0.15f))
+        };
 
         /// <summary>Pictures for the card schools and then the weapons, in the order endless mode's HUD expects.</summary>
         internal static Sprite[] DraftIcons()
         {
+            Sprite[] weapons = WeaponIcons();
             return new[]
             {
-                Shape("ui_school_shadow.png", 128, 0, (x, y) => x * x + y * y <= 0.72f && (x - 0.38f) * (x - 0.38f) + (y - 0.2f) * (y - 0.2f) > 0.5f),
-                PackIcon("ui_school_blade.png", 534, 906, 48),
-                PackIcon("ui_school_storm.png", 178, 577, 42),
-                _heart,
-                _star,
-                PackIcon("ui_school_relic.png", 945, 752, 42),
+                Shape("ui_school_shadow", 128, (x, y) => x * x + y * y <= 0.72f && (x - 0.38f) * (x - 0.38f) + (y - 0.2f) * (y - 0.2f) > 0.5f),
+                UiKit.Dagger, UiKit.Bolt, UiKit.Heart, UiKit.Burst, UiKit.Gem,
                 // A drop of venom.
-                Shape("ui_school_venom.png", 128, 0, (x, y) => x * x + (y + 0.28f) * (y + 0.28f) <= 0.34f || y >= -0.05f && y <= 0.92f && Mathf.Abs(x) <= (0.92f - y) * 0.55f),
+                Shape("ui_school_venom", 128, (x, y) => x * x + (y + 0.28f) * (y + 0.28f) <= 0.34f || y >= -0.05f && y <= 0.92f && Mathf.Abs(x) <= (0.92f - y) * 0.55f),
                 // A spirit: a rounded head over a ragged hem, with two eyes.
-                Shape("ui_school_spirit.png", 128, 0, (x, y) => (x * x + (y - 0.2f) * (y - 0.2f) <= 0.4f || Mathf.Abs(x) <= 0.63f && y <= 0.2f && y >= -0.72f + 0.14f * Mathf.Sin(x * 14f))
+                Shape("ui_school_spirit", 128, (x, y) => (x * x + (y - 0.2f) * (y - 0.2f) <= 0.4f || Mathf.Abs(x) <= 0.63f && y <= 0.2f && y >= -0.72f + 0.14f * Mathf.Sin(x * 14f))
                     && (x - 0.23f) * (x - 0.23f) + (y - 0.26f) * (y - 0.26f) > 0.014f && (x + 0.23f) * (x + 0.23f) + (y - 0.26f) * (y - 0.26f) > 0.014f),
-                PackIcon("ui_school_dash.png", 424, 910, 44),
-                Shape("ui_weapon_katana.png", 128, 0, (x, y) => Sword(x, y, 0.88f, 0.075f)),
-                // Two short blades crossed.
-                Shape("ui_weapon_fangs.png", 128, 0, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.62f, 0.12f) || Sword(-x * 1.25f, y * 1.25f, 0.62f, 0.12f)),
-                Shape("ui_weapon_nodachi.png", 128, 0, (x, y) => Sword(x, y, 0.97f, 0.15f))
+                UiKit.Dash, weapons[0], weapons[1], weapons[2]
             };
         }
 
@@ -771,48 +510,6 @@ namespace ShadowStrike.Editor
             if (along > -0.42f && along < tip) return across <= width * Mathf.Clamp01((tip - along) / 0.3f);
             if (along > -0.56f && along <= -0.42f) return across <= 0.3f;
             return along > -1.05f && along <= -0.56f && across <= 0.085f;
-        }
-
-        /// <summary>Solid at the bottom, fading out upward: a glow along the screen's lower edge.</summary>
-        public static Sprite FadeUpSprite() => Texture("ui_fade_up.png", 4, 128, 0, (x, y) => new Color(1f, 1f, 1f, Mathf.Pow(1f - y / 127f, 1.8f)));
-
-        private static Sprite Texture(string fileName, int width, int height, int border, Func<int, int, Color> pixel)
-        {
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    texture.SetPixel(x, y, pixel(x, y));
-                }
-            }
-            texture.Apply();
-            byte[] png = texture.EncodeToPNG();
-            Object.DestroyImmediate(texture);
-
-            string path = $"{UiArtRoot}/{fileName}";
-            if (!File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(png))
-            {
-                File.WriteAllBytes(path, png);
-                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            }
-
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            Vector4 borders = Vector4.one * border;
-            if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single
-                || importer.spriteBorder != borders)
-            {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.spriteBorder = borders;
-                importer.mipmapEnabled = false;
-                importer.alphaIsTransparency = true;
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
-            }
-
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
     }
 }

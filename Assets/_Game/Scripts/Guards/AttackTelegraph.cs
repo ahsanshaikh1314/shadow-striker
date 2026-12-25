@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace ShadowStrike.Guards
@@ -13,6 +13,17 @@ namespace ShadowStrike.Guards
 
         private static readonly int[] LaneTriangles = { 0, 1, 2, 0, 2, 3 };
         private static readonly int[] FanTriangles = BuildFanTriangles();
+
+        // The first number is 0 or 1 at an edge and a half in the middle: the shader draws its line by it.
+        private static readonly Vector2[] LaneEdges = { Vector2.zero, Vector2.zero, Vector2.right, Vector2.right };
+        private static readonly Vector2[] FanEdges = System.Array.ConvertAll(new int[Segments + 2], _ => Vector2.right);
+        private static readonly Vector2[] BandEdges = new Vector2[(Segments + 1) * 2];
+
+        static AttackTelegraph()
+        {
+            FanEdges[0] = new Vector2(0.5f, 0f);
+            for (int i = 1; i < BandEdges.Length; i += 2) BandEdges[i] = Vector2.right;
+        }
 
         private readonly Vector3[] _lane = new Vector3[4];
         private readonly Vector3[] _fan = new Vector3[Segments + 2];
@@ -78,6 +89,7 @@ namespace ShadowStrike.Guards
             _lane[3] = new Vector3(half, 0f, 0f);
             _mesh.Clear();
             _mesh.vertices = _lane;
+            _mesh.uv = LaneEdges;
             _mesh.triangles = LaneTriangles;
             Show(origin, direction);
         }
@@ -91,6 +103,7 @@ namespace ShadowStrike.Guards
             }
             _mesh.Clear();
             _mesh.vertices = _fan;
+            _mesh.uv = FanEdges;
             _mesh.triangles = FanTriangles;
             Show(origin, direction);
         }
@@ -98,17 +111,21 @@ namespace ShadowStrike.Guards
         public void Disc(Vector3 center, float radius) => Wedge(center, Vector3.forward, radius, 180f);
 
         /// <summary>Part of a ring: between two distances, so many degrees to either side of a direction.</summary>
-        public void Band(Vector3 center, Vector3 direction, float inner, float outer, float halfAngle)
+        /// <param name="clear">How far it gets in a direction given in degrees round the compass; null for as far as it likes.</param>
+        public void Band(Vector3 center, Vector3 direction, float inner, float outer, float halfAngle, System.Func<float, float> clear = null)
         {
+            float heading = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
             for (int i = 0; i <= Segments; i++)
             {
-                float angle = Mathf.Lerp(-halfAngle, halfAngle, (float)i / Segments) * Mathf.Deg2Rad;
+                float degrees = Mathf.Lerp(-halfAngle, halfAngle, (float)i / Segments), angle = degrees * Mathf.Deg2Rad;
                 var way = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-                _band[i * 2] = way * inner;
-                _band[i * 2 + 1] = way * outer;
+                float most = clear != null ? clear(heading + degrees) : outer;
+                _band[i * 2] = way * Mathf.Min(inner, most);
+                _band[i * 2 + 1] = way * Mathf.Min(outer, most);
             }
             _mesh.Clear();
             _mesh.vertices = _band;
+            _mesh.uv = BandEdges;
             _mesh.triangles = BandTriangles;
             Show(center, direction);
         }

@@ -384,7 +384,7 @@ namespace ShadowStrike.Endless
             else if (_bossArena == null)
             {
                 int owed = Owed(0);
-                text = $"SEALED: {owed} TO KILL" + (lever != null ? " OR FIND THE PLATE" : string.Empty);
+                text = $"{owed} LEFT" + (lever != null ? "  OR GOLD PLATE" : string.Empty);
             }
             EndlessEvents.RaiseObjectiveChanged(text, gate.IsOpen ? gate.transform : null);
         }

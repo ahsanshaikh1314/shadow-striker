@@ -11,12 +11,12 @@ namespace ShadowStrike.UI
         [SerializeField] private GameObject mainPanel;
         [SerializeField] private GameObject shopPanel;
         [SerializeField] private Button openButton;
-        [SerializeField] private TMP_Text openDetailLabel;
         [SerializeField] private Button backButton;
         [SerializeField] private TMP_Text coinsLabel;
         [SerializeField] private Button[] cardButtons;
         [SerializeField] private TMP_Text[] cardStates;
-        [SerializeField] private Image[] cardBackgrounds;
+        [Tooltip("Lit on the one equipped.")]
+        [SerializeField] private Image[] cardMarks;
 
         private void Awake()
         {
@@ -45,16 +45,15 @@ namespace ShadowStrike.UI
 
         public void Refresh()
         {
-            openDetailLabel.text = SuperShop.Names[(int)SuperShop.Equipped] + " equipped";
             coinsLabel.text = Wallet.Balance.ToString();
             for (int i = 0; i < cardButtons.Length; i++)
             {
                 var type = (SuperType)i;
                 bool owned = SuperShop.Owns(type);
                 bool equipped = SuperShop.Equipped == type;
-                cardStates[i].text = equipped ? "EQUIPPED" : owned ? "TAP TO EQUIP" : $"BUY - {SuperShop.Prices[i]} COINS";
-                cardStates[i].color = equipped ? UITheme.Gold : UITheme.Text;
-                cardBackgrounds[i].color = equipped ? UITheme.Crimson : UITheme.PanelRaised;
+                cardStates[i].text = equipped ? "EQUIPPED" : owned ? "EQUIP" : SuperShop.Prices[i].ToString();
+                cardStates[i].color = equipped || !owned ? UITheme.Gold : UITheme.Text;
+                cardMarks[i].enabled = equipped;
                 cardButtons[i].interactable = owned || Wallet.Balance >= SuperShop.Prices[i];
             }
         }

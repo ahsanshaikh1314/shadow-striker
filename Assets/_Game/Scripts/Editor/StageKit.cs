@@ -79,8 +79,19 @@ namespace ShadowStrike.Editor
         /// <summary>Paving, gravel and earth mixed in patches, in a zone's colours.</summary>
         public static Material Ground(string name, Color stone, Color gravel, Color earth)
         {
-            const string Picture = "Assets/_Game/ArtSource/Ground/Ground.png";
-            var importer = (TextureImporter)AssetImporter.GetAtPath(Picture);
+            Material material = MaterialOf(name, "Shadow Strike/Ground");
+            material.SetTexture("_BaseMap", Surface("Ground"));
+            material.SetColor("_Stone", stone);
+            material.SetColor("_Gravel", gravel);
+            material.SetColor("_Earth", earth);
+            return material;
+        }
+
+        /// <summary>A picture drawn by Tools/Ground, imported as its shader expects: Ground or Walls.</summary>
+        internal static Texture2D Surface(string name)
+        {
+            string path = $"Assets/_Game/ArtSource/Ground/{name}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (!importer.sRGBTexture || importer.anisoLevel != 2)
             {
                 importer.sRGBTexture = true; // read this way the joints are deeper and the surfaces easier to tell apart
@@ -90,12 +101,7 @@ namespace ShadowStrike.Editor
                 importer.anisoLevel = 2;
                 importer.SaveAndReimport();
             }
-            Material material = MaterialOf(name, "Shadow Strike/Ground");
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Picture));
-            material.SetColor("_Stone", stone);
-            material.SetColor("_Gravel", gravel);
-            material.SetColor("_Earth", earth);
-            return material;
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Material MaterialOf(string name, string shader)
@@ -259,6 +265,30 @@ namespace ShadowStrike.Editor
             }
             for (int i = -3; i <= 3; i++) vent.Box(new Vector3(i * 0.175f, 0.045f, 0f), new Vector3(0.11f, 0.05f, 1.24f), C(Dark));
             return vent.Box(new Vector3(0f, 0.06f, 0f), new Vector3(1.24f, 0.05f, 0.1f), C(Steel));
+        });
+
+        /// <summary>A cloth hung from a rod, with a ring for a crest. It hangs down from where it is placed, on a wall to the north.</summary>
+        public static Mesh Banner() => Keep("Stage_Banner", null, () => new PropMesh()
+            .Box(new Vector3(0f, -0.03f, 0f), new Vector3(0.78f, 0.05f, 0.06f), C(Dark))
+            .Box(new Vector3(0f, -0.5f, 0f), new Vector3(0.6f, 0.9f, 0.025f), C(Gate))
+            .Taper(new Vector3(0f, -1.03f, 0f), new Vector3(0.6f, 0.16f, 0.025f), new Vector2(0.02f, 1f), C(Gate), new Vector3(180f, 0f, 0f))
+            .Box(new Vector3(-0.27f, -0.5f, -0.015f), new Vector3(0.03f, 0.9f, 0.01f), C(Dark)).Box(new Vector3(0.27f, -0.5f, -0.015f), new Vector3(0.03f, 0.9f, 0.01f), C(Dark))
+            .Ring(new Vector3(0f, -0.44f, -0.015f), 0.15f, 0.035f, C(15), new Vector3(90f, 0f, 0f), 14)
+            .Box(new Vector3(0f, -0.44f, -0.02f), new Vector3(0.09f, 0.09f, 0.02f), C(15), new Vector3(0f, 0f, 45f)));
+
+        /// <summary>A few stones fallen from a wall. There are three heaps to choose from.</summary>
+        public static Mesh Rubble(int kind) => Keep($"Stage_Rubble_{kind}", null, () =>
+        {
+            var random = new System.Random(40 + kind);
+            float Between(float low, float high) => low + (float)random.NextDouble() * (high - low);
+            var heap = new PropMesh();
+            for (int i = 0; i < 6; i++)
+            {
+                float size = Between(0.09f, 0.26f) * (i == 0 ? 1.3f : 1f);
+                heap.Taper(new Vector3(Between(-0.45f, 0.45f), size * 0.3f, Between(-0.13f, 0.13f)), new Vector3(size * 1.35f, size * 0.75f, size), Vector2.one * Between(0.6f, 0.9f),
+                    C(i % 3 == 0 ? Ridge : i % 3 == 1 ? Wall : Trim), new Vector3(Between(-14f, 14f), Between(0f, 180f), Between(-14f, 14f)));
+            }
+            return heap;
         });
 
         /// <summary>What a prize floats over.</summary>

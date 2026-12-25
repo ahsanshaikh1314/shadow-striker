@@ -17,6 +17,7 @@ namespace ShadowStrike.Endless
         private float _inner;
         private float _width;
         private float _halfAngle;
+        private System.Func<float, float> _clear;
 
         public Vector3 Origin { get; private set; }
 
@@ -28,8 +29,8 @@ namespace ShadowStrike.Endless
 
         public static FloorShape Disc(Vector3 centre, float radius) => Wedge(centre, Vector3.forward, radius, 180f);
 
-        public static FloorShape Band(Vector3 centre, Vector3 direction, float inner, float outer, float halfAngle) =>
-            new FloorShape { _form = Form.Band, Origin = centre, _forward = Flat(direction), _inner = inner, _reach = outer, _halfAngle = halfAngle };
+        public static FloorShape Band(Vector3 centre, Vector3 direction, float inner, float outer, float halfAngle, System.Func<float, float> clear = null) =>
+            new FloorShape { _form = Form.Band, _clear = clear, Origin = centre, _forward = Flat(direction), _inner = inner, _reach = outer, _halfAngle = halfAngle };
 
         public void Draw(AttackTelegraph telegraph)
         {
@@ -37,7 +38,7 @@ namespace ShadowStrike.Endless
             {
                 case Form.Lane: telegraph.Lane(Origin, _forward, _reach, _width); break;
                 case Form.Wedge: telegraph.Wedge(Origin, _forward, _reach, _halfAngle); break;
-                default: telegraph.Band(Origin, _forward, _inner, _reach, _halfAngle); break;
+                default: telegraph.Band(Origin, _forward, _inner, _reach, _halfAngle, _clear); break;
             }
         }
 

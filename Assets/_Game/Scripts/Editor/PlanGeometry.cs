@@ -141,6 +141,55 @@ namespace ShadowStrike.Editor
             return block;
         }
 
+        /// <summary>
+        /// Banners on the long walls that face the camera and rubble at the foot of others. They only decorate:
+        /// both keep within a hand's breadth or two of the wall.
+        /// </summary>
+        public void Wear(LevelPlan plan)
+        {
+            const float Apart = 3.4f, Half = LevelPlan.WallThickness * 0.5f;
+            int count = 0;
+            foreach (LevelPlan.Wall wall in plan.Walls)
+            {
+                float wide = wall.X1 - wall.X0, deep = wall.Z1 - wall.Z0;
+                if (wall.Glass || wall.GlassSlot != null) continue;
+                bool across = wide >= deep;
+                float middle = (wall.X0 + wall.X1) * 0.5f, line = (wall.Z0 + wall.Z1) * 0.5f;
+                if (across && wall.Height >= LevelPlan.InteriorHeight && wide > 2.6f && plan.RoomAt(middle, line - 0.6f) != null)
+                {
+                    int banners = Mathf.Max(1, Mathf.FloorToInt((wide - 0.8f) / Apart));
+                    for (int i = 0; i < banners; i++)
+                    {
+                        float x = middle + (i - (banners - 1) * 0.5f) * Apart;
+                        if (plan.IsEndless && Mathf.Abs(line - plan.Length) < 0.5f && Mathf.Abs(x - plan.Out) < 3.1f) continue; // the gate and its lanterns
+                        PropMesh.Place("Banner", Shell, StageKit.Banner(), new Vector3(x, wall.Height - 0.14f, line - Half - 0.045f), Quaternion.identity, Vector3.one, SharedMat);
+                    }
+                }
+
+                // One heap to a wall, somewhere along it, on a side with floor.
+                float length = across ? wide : deep;
+                if (length < 2.8f) continue;
+                count++;
+                float along = (Mathf.Repeat(count * 0.618f, 1f) - 0.5f) * (length - 1.6f);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 at = across ? new Vector3(middle + along, 0f, line + side * (Half + 0.16f)) : new Vector3(middle + side * (Half + 0.16f), 0f, line + along);
+                    if (plan.RoomAt(at.x, at.z) == null || plan.Doors.Exists(d => (new Vector2(at.x, at.z) - DoorSpot(plan, d)).magnitude < 1.8f)) continue;
+                    PropMesh.Place("Rubble", Shell, StageKit.Rubble(count % 3), at, Quaternion.Euler(0f, across ? 0f : 90f, 0f), Vector3.one, SharedMat);
+                    break;
+                }
+            }
+        }
+
+        // Where along the wall between two rooms their door is.
+        private static Vector2 DoorSpot(LevelPlan plan, LevelPlan.Door door)
+        {
+            LevelPlan.Room a = plan.FindRoom(door.A), b = plan.FindRoom(door.B);
+            if (Mathf.Approximately(a.Z1, b.Z0)) return new Vector2(door.At, a.Z1);
+            if (Mathf.Approximately(b.Z1, a.Z0)) return new Vector2(door.At, b.Z1);
+            return new Vector2(Mathf.Approximately(a.X1, b.X0) ? a.X1 : b.X1, door.At);
+        }
+
         public GameObject Vent(LevelPlan.Item spot) => Place(_hidingSpot, new Vector3(spot.X, 0f, spot.Z), Quaternion.identity);
 
         // A beam runs across the way; the prefab is 3.6 m long along its own z.

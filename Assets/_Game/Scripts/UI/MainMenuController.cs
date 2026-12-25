@@ -1,4 +1,4 @@
-﻿using ShadowStrike.Core;
+using ShadowStrike.Core;
 using ShadowStrike.Endless;
 using ShadowStrike.Level;
 using TMPro;
@@ -29,10 +29,15 @@ namespace ShadowStrike.UI
         [SerializeField] private Button openLevelSelectButton;
         [SerializeField] private Button endlessButton;
         [SerializeField] private TMP_Text endlessDetailLabel;
-        [SerializeField] private Button fpsToggleButton;
-        [SerializeField] private TMP_Text fpsToggleLabel;
-        [SerializeField] private Button glowToggleButton;
-        [SerializeField] private TMP_Text glowToggleLabel;
+        [Header("Pages of their own")]
+        [SerializeField] private Button settingsButton;
+        [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private Button settingsBack;
+        [SerializeField] private Button recordsButton;
+        [SerializeField] private GameObject recordsPanel;
+        [SerializeField] private Button recordsBack;
+
+        [Header("Resetting")]
         [SerializeField] private Button resetProgressButton;
         [SerializeField] private TMP_Text resetProgressLabel;
         [SerializeField] private Button backToMainButton;
@@ -53,24 +58,25 @@ namespace ShadowStrike.UI
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
             if (openLevelSelectButton != null) openLevelSelectButton.onClick.AddListener(ShowLevelSelect);
             if (endlessButton != null) endlessButton.onClick.AddListener(OnEndlessClicked);
-            if (fpsToggleButton != null) fpsToggleButton.onClick.AddListener(OnToggleFpsClicked);
             if (backToMainButton != null) backToMainButton.onClick.AddListener(ShowMain);
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
-            if (glowToggleButton != null)
-            {
-                glowToggleButton.onClick.AddListener(() =>
-                {
-                    GlowSetting.IsOn = !GlowSetting.IsOn;
-                    RefreshGlowLabel();
-                });
-            }
-            RefreshFpsToggleLabel();
-            RefreshGlowLabel();
+            Wire(settingsButton, settingsBack, settingsPanel);
+            Wire(recordsButton, recordsBack, recordsPanel);
         }
 
-        private void RefreshGlowLabel()
+        private void Wire(Button open, Button back, GameObject page)
         {
-            if (glowToggleLabel != null) glowToggleLabel.text = GlowSetting.IsOn ? "GLOW ON" : "GLOW OFF";
+            if (open == null || page == null) return;
+            open.onClick.AddListener(() =>
+            {
+                page.SetActive(true);
+                mainPanel.SetActive(false);
+            });
+            back.onClick.AddListener(() =>
+            {
+                page.SetActive(false);
+                ShowMain();
+            });
         }
 
         private void Start() => ShowMain();
@@ -118,8 +124,8 @@ namespace ShadowStrike.UI
             if (endlessDetailLabel != null)
             {
                 endlessDetailLabel.text = EndlessProgress.BestDistance > 0
-                    ? $"Best run {EndlessProgress.BestDistance}m"
-                    : "Outrun the Shadow Storm";
+                    ? $"BEST  {EndlessProgress.BestDistance:N0} m"
+                    : string.Empty;
             }
             if (playDetailLabel != null)
             {
@@ -156,23 +162,8 @@ namespace ShadowStrike.UI
         {
             if (resetProgressLabel != null)
             {
-                resetProgressLabel.text = confirming ? "TAP TO CONFIRM" : "RESET PROGRESS";
+                resetProgressLabel.text = confirming ? "TAP AGAIN" : "RESET PROGRESS";
                 resetProgressLabel.color = confirming ? UITheme.Crimson : UITheme.Muted;
-            }
-        }
-
-        private void OnToggleFpsClicked()
-        {
-            int nextFps = GameManager.GetSavedTargetFrameRate() >= 60 ? 30 : 60;
-            GameManager.SetTargetFrameRate(nextFps);
-            RefreshFpsToggleLabel();
-        }
-
-        private void RefreshFpsToggleLabel()
-        {
-            if (fpsToggleLabel != null)
-            {
-                fpsToggleLabel.text = $"{GameManager.GetSavedTargetFrameRate()} FPS";
             }
         }
 

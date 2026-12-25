@@ -27,7 +27,6 @@ namespace ShadowStrike.Endless
         [SerializeField] private Image stormVignetteImage;
         [SerializeField] private Image stormFill;
         [SerializeField] private TMP_Text stormDistanceText;
-        [SerializeField] private TMP_Text stormStageText;
 
         [Header("Boss Health")]
         [SerializeField] private GameObject bossBarRoot;
@@ -36,7 +35,6 @@ namespace ShadowStrike.Endless
 
         [Header("The way on")]
         [SerializeField] private GameObject objectiveRoot;
-        [SerializeField] private Image objectiveBack;
         [SerializeField] private TMP_Text objectiveText;
         [Tooltip("Points at an open gate that is off the screen.")]
         [SerializeField] private RectTransform exitArrow;
@@ -75,14 +73,12 @@ namespace ShadowStrike.Endless
 
         [Header("Run Summary")]
         [SerializeField] private GameObject summaryRoot;
-        [SerializeField] private TMP_Text summaryTitle;
-        [SerializeField] private TMP_Text summaryText;
+        [SerializeField] private RunSummaryPage summaryPage;
         [SerializeField] private Button summaryButton;
 
         [Header("Records")]
         [SerializeField] private Button recordsButton;
         [SerializeField] private GameObject recordsRoot;
-        [SerializeField] private TMP_Text recordsText;
         [SerializeField] private Button recordsBack;
 
         [Tooltip("Flashes red round the screen when the player is hurt.")]
@@ -116,7 +112,6 @@ namespace ShadowStrike.Endless
             });
             recordsButton.onClick.AddListener(() =>
             {
-                recordsText.text = EndlessProgress.Describe();
                 recordsRoot.SetActive(true);
             });
             recordsBack.onClick.AddListener(() => recordsRoot.SetActive(false));
@@ -149,6 +144,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnObjectiveChanged += HandleObjectiveChanged;
             GameEvents.OnLevelStarted += HandleLevelStarted;
             GameEvents.OnPlayerHit += HandlePlayerHit;
+            GameEvents.OnGamePausedChanged += HandlePaused;
         }
 
         private void OnDisable()
@@ -167,6 +163,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnObjectiveChanged -= HandleObjectiveChanged;
             GameEvents.OnLevelStarted -= HandleLevelStarted;
             GameEvents.OnPlayerHit -= HandlePlayerHit;
+            GameEvents.OnGamePausedChanged -= HandlePaused;
         }
 
         private void Update()
@@ -227,7 +224,9 @@ namespace ShadowStrike.Endless
             {
                 if (!_draft.Choices[i].Shines) continue;
                 Color edge = _draft.Choices[i].TagColour;
-                cardEdges[i].color = Color.Lerp(edge * 0.55f, Color.Lerp(edge, Color.white, 0.35f), glow) + new Color(0f, 0f, 0f, 1f);
+                edge = Color.Lerp(edge, Color.white, 0.35f * glow);
+                edge.a = glow;
+                cardEdges[i].color = edge;
             }
         }
 
@@ -237,7 +236,7 @@ namespace ShadowStrike.Endless
             if (objectiveRoot == null || objectiveText == null) return;
             objectiveRoot.SetActive(text.Length > 0);
             objectiveText.text = text;
-            if (objectiveBack != null) objectiveBack.color = openGate != null ? new Color(0.13f, 0.48f, 0.45f, 0.92f) : new Color(0.42f, 0.13f, 0.18f, 0.92f);
+            objectiveText.color = openGate != null ? new Color(0.36f, 0.95f, 0.86f, 1f) : UITheme.Text;
         }
 
         // An open gate that has slipped off the screen gets an arrow at the edge nearest to it.
@@ -265,16 +264,21 @@ namespace ShadowStrike.Endless
             if (exitArrow.gameObject.activeSelf != show) exitArrow.gameObject.SetActive(show);
         }
 
-        public void ShowRunSummary(string title, string text)
+        public void ShowRunSummary(RunResult run)
         {
-            if (summaryRoot == null || summaryText == null) return;
-            summaryTitle.text = title;
-            summaryText.text = text;
+            if (summaryRoot == null) return;
+            summaryPage.Fill(run);
             _summaryIn = SummaryDelay;
             runGroup.alpha = 0f; // the run is over, and the way on lies under its buttons
             runGroup.blocksRaycasts = false;
             if (objectiveRoot != null) objectiveRoot.SetActive(false);
             _openGate = null;
+        }
+
+        private void HandlePaused(bool paused)
+        {
+            runGroup.alpha = paused ? 0f : 1f;
+            runGroup.blocksRaycasts = !paused;
         }
 
         // The harder the blow, the redder.
@@ -301,6 +305,7 @@ namespace ShadowStrike.Endless
         {
             if (introRoot == null) return;
             introName.text = title;
+            if (bossText != null) bossText.text = title;
             introHint.text = hint;
             introRoot.SetActive(true);
             _introTimer = 3.5f;
@@ -308,13 +313,13 @@ namespace ShadowStrike.Endless
 
         private void HandleXPChanged(int xp, int xpToNext, int runLevel)
         {
-            if (levelText != null) levelText.text = $"LV {runLevel}";
+            if (levelText != null) levelText.text = runLevel.ToString();
             if (xpFillImage != null) xpFillImage.fillAmount = xpToNext > 0 ? Mathf.Clamp01((float)xp / xpToNext) : 0f;
         }
 
         private void HandleRunMetricsChanged(int distanceMeters, int tier, int kills)
         {
-            if (distanceText != null) distanceText.text = $"{distanceMeters}m";
+            if (distanceText != null) distanceText.text = $"{distanceMeters:N0}<size=60%> m</size>";
             if (tierText != null) tierText.text = $"ZONE {tier}";
         }
 
@@ -331,18 +336,19 @@ namespace ShadowStrike.Endless
             {
                 stormFill.fillAmount = safe;
                 stormFill.color = safe > 0.5f
-                    ? Color.Lerp(new Color(0.96f, 0.77f, 0.26f), new Color(0.22f, 0.70f, 0.67f), (safe - 0.5f) * 2f)
-                    : Color.Lerp(new Color(0.90f, 0.22f, 0.31f), new Color(0.96f, 0.77f, 0.26f), safe * 2f);
+                    ? Color.Lerp(new Color(0.89f, 0.68f, 0.29f), new Color(0.62f, 0.6f, 0.57f), (safe - 0.5f) * 2f)
+                    : Color.Lerp(new Color(0.86f, 0.1f, 0.1f), new Color(0.89f, 0.68f, 0.29f), safe * 2f);
             }
-            if (stormDistanceText != null) stormDistanceText.text = gap > 0.05f ? $"STORM {gap:0} m" : "IN THE STORM!";
-            if (stormStageText != null)
+            // Words only when it is worth looking up; each new stage of the storm is announced by a banner.
+            if (stormDistanceText != null)
             {
-                string now = ShadowStormController.StageNames[(int)stage];
-                stormStageText.text = secondsToNext > 0f ? $"{now}  {Mathf.CeilToInt(secondsToNext)}" : now;
+                bool near = safe < 0.5f;
+                if (stormDistanceText.enabled != near) stormDistanceText.enabled = near;
+                if (near) stormDistanceText.text = gap > 0.05f ? $"STORM  {gap:0} m" : "IN THE STORM";
             }
         }
 
-        private void HandleLevelUp(int level) => HandleStatusBanner($"LEVEL {level}!");
+        private void HandleLevelUp(int level) => HandleStatusBanner($"LEVEL {level}");
 
         private void HandleBossMilestoneUpdated(bool active, int health, int fullHealth)
         {
@@ -353,7 +359,6 @@ namespace ShadowStrike.Endless
             }
             if (!active) return;
             _bossTarget = fullHealth > 0 ? Mathf.Clamp01(health / (float)fullHealth) : 0f;
-            if (bossText != null) bossText.text = $"{health} / {fullHealth}";
         }
 
         private void HandleStreakChanged(int streakCount, float multiplier)
@@ -364,7 +369,7 @@ namespace ShadowStrike.Endless
             }
             if (streakText != null && streakCount >= 2)
             {
-                streakText.text = $"{streakCount}x STREAK ({multiplier:0.0}x)";
+                streakText.text = $"x{streakCount}";
             }
         }
 
@@ -416,9 +421,9 @@ namespace ShadowStrike.Endless
         // Three cards stand tall; a fourth has them all draw in.
         private void Place(int slot, int count)
         {
-            float step = count > 3 ? 0.168f : 0.222f, top = 0.785f - slot * step;
+            float step = count > 3 ? 0.165f : 0.2f, top = 0.79f - slot * step;
             var rect = (RectTransform)cardButtons[slot].transform;
-            rect.anchorMin = new Vector2(rect.anchorMin.x, top - step + 0.014f);
+            rect.anchorMin = new Vector2(rect.anchorMin.x, top - step + 0.022f);
             rect.anchorMax = new Vector2(rect.anchorMax.x, top);
         }
 
@@ -429,14 +434,14 @@ namespace ShadowStrike.Endless
             cardNames[slot].text = choice.Name;
             cardTexts[slot].text = choice.Text;
             cardIcons[slot].sprite = icons[choice.Icon];
-            cardDiscs[slot].color = new Color(choice.Colour.r * 0.55f, choice.Colour.g * 0.55f, choice.Colour.b * 0.55f, 1f);
-            cardEdges[slot].color = new Color(choice.TagColour.r * 0.45f, choice.TagColour.g * 0.45f, choice.TagColour.b * 0.45f, 1f);
+            cardDiscs[slot].color = choice.Colour;
+            cardIcons[slot].color = Color.Lerp(choice.Colour, Color.white, 0.55f);
+            cardEdges[slot].color = new Color(choice.TagColour.r, choice.TagColour.g, choice.TagColour.b, string.IsNullOrEmpty(choice.Tag) ? 0f : 0.8f);
             for (int pip = 0; pip < MostPips; pip++)
             {
                 Image dot = cardPips[slot * MostPips + pip];
-                // They fill from the left and sit against the right edge.
-                int rank = pip - (MostPips - choice.Ranks);
-                dot.gameObject.SetActive(choice.Rank > 0 && rank >= 0);
+                int rank = pip;
+                dot.gameObject.SetActive(choice.Rank > 0 && rank < choice.Ranks);
                 dot.color = rank < choice.Rank - 1 ? choice.Colour : rank == choice.Rank - 1 ? Color.white : new Color(1f, 1f, 1f, 0.16f);
             }
             cardButtons[slot].gameObject.SetActive(true);

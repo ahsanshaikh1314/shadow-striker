@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ShadowStrike.Endless
 {
     /// <summary>
-    /// A false Puppeteer. It walks like the real one but leaves no footprints. Strike it and it falls apart,
+    /// A false Puppeteer. It walks and throws like the real one but leaves no footprints. Strike it and it falls apart,
     /// leaving a bomb: no kill, no experience, no streak.
     /// </summary>
     public class PuppetCopy : GuardBase
@@ -19,12 +19,19 @@ namespace ShadowStrike.Endless
 
         // Planned on the next step: a copy just brought out still has its first reset to come.
         private Vector3? _goal;
+        private float _facing;
 
         public override bool IgnoresBlasts => true;
         public bool IsUp => gameObject.activeSelf;
         protected override bool IsBusy => true;
         protected override bool HoldsPosition => true;
         protected override bool CanBeAutoKilled() => true;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            if (visionConeVisual != null) visionConeVisual.Mute();
+        }
 
         public void Deploy(Vector3 at)
         {
@@ -36,6 +43,15 @@ namespace ShadowStrike.Endless
         }
 
         public void WalkTo(Vector3 goal) => _goal = goal;
+
+        /// <summary>Goes through a motion with nothing behind it.</summary>
+        public void Pretend(string trigger)
+        {
+            if (CharacterAnimator != null) CharacterAnimator.SetTrigger(trigger);
+        }
+
+        /// <summary>Squares up to the player for a while, as if about to throw the hook.</summary>
+        public void Face(float seconds) => _facing = seconds;
 
         public void MoveTo(Vector3 at) => transform.position = new Vector3(at.x, transform.position.y, at.z);
 
@@ -53,6 +69,12 @@ namespace ShadowStrike.Endless
             {
                 PlanPathTo(_goal.Value);
                 _goal = null;
+            }
+            if (_facing > 0f && Player != null)
+            {
+                _facing -= deltaTime;
+                RotateTowardPosition(Player.transform.position, 360f, deltaTime);
+                return;
             }
             if (!FollowPath(WalkSpeed, true, deltaTime) && Player != null) RotateTowardPosition(Player.transform.position, 90f, deltaTime);
         }

@@ -116,6 +116,8 @@ namespace ShadowStrike.Editor
             return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>($"{AnimationsRoot}/{name}Animator.controller");
         }
 
+        internal static AnimationClip Clip(string fbx, string clip) => LoadBlinkClip(fbx, clip);
+
         private static AnimationClip LoadBlinkClip(string relativeFbxPath, string clipName)
         {
             string fullPath = $"{BlinkAnimRoot}/{relativeFbxPath}";

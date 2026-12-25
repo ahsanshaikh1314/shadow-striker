@@ -6,8 +6,8 @@ Start here. Last updated 2026-12-25.
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
 - **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. The owner then played it: it works, looks and feel aside, but upgrades came too thick. Levels are now half as frequent and stronger, with bosses and enemy growth eased to match ([endless.md](endless.md)); those numbers have not been played. Left to do: balance from play.
-- **Visual and UI overhaul: built** (2026-12-25; made for endless, though the campaign shares the pieces). Characters, rooms, blended ground, steam vents and invisibility, bloom, the Bloodlines-style UI in Jost, a 3D main menu, skins, coins from endless, UI sounds, slashes, smoke, sparks and hit flashes. The owner approved characters, rooms and ground from pictures; the UI and effects came after that and he has not seen them move. How it is made: [asset-generation.md](asset-generation.md).
-- The main menu leads with endless (ENTER THE STORM). The campaign is behind a smaller button that opens its level list; the old PLAY button is gone.
+- **Visual and UI overhaul: built** (2026-12-25; made for endless, though the campaign shares the pieces). Characters, rooms, blended ground, steam vents and invisibility, bloom, the Bloodlines-style UI (rebuilt once at the owner's request, now in Ibarra Real Nova), a 3D main menu, skins, coins from endless, UI sounds, slashes, smoke, sparks and hit flashes. The owner approved characters, rooms and ground from pictures; the UI and effects came after that and he has not seen them move. How it is made: [asset-generation.md](asset-generation.md).
+- The main menu leads with endless (PLAY). The campaign is behind a smaller button that opens its level list; the old PLAY button is gone.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now
@@ -25,6 +25,7 @@ Do not reverse these without being asked.
 
 - **The campaign is on hold and may be removed (2026-12-25).** Work on and test endless only. Leave the campaign as it is; do not delete it until the owner decides. (Before that, the campaign came first.)
 - Endless pays coins, for skins (2026-12-25): 1 for each 20 m and 15 for each boss.
+- **Little to read (2026-12-25):** names, cards and hints must explain themselves at a glance. No sentences on cards.
 - Joystick movement; kills are automatic. No instant-death guards or lasers. Lasers damage; later ones also raise the alarm.
 - Two-hit enemies react: knocked back, briefly untouchable, aware of the attacker.
 - **Only the guard that sees a body is alerted.** No alarm, nobody else is called.
@@ -56,7 +57,7 @@ Do not reverse these without being asked.
 - Endless mode has no floor coins. Its balance rests on a paper model and on bots, not on people, and phases 4 to 6 (bosses, relics, Venom, Spirit, fusions, traits) have had no balance runs at all.
 - Never run at all: the records page and the campaign after the phase 4 to 6 changes and the overhaul. Never heard by anyone: the UI sounds, which were picked by length and pitch.
 - `Assets/Modern GDR - Free icons pack/01_Demo/Resources` (5.4 MB, unused) ships in every build because of its folder name; removing it is the owner's call.
-- Not checked by script either: how anything looks or sounds; the effects of Shadow Twin, Ghost Lightning, Mirror Counter, Rolling Thunder, Plague Crow, Blood Fog, Black Lotus, Caltrops, Blade Step and Smoke Step; bosses in Nightmare; boss fights in Workshop or TwinRing without the test forcing their fall.
+- Not checked by script either: how anything looks or sounds; the effects of Shadow Twin, Ghost Bolt, Mirror, Thunder Rush, Plague Crow, Blood Fog, Black Lotus, Caltrops, Blade Step and Smoke Step; bosses in Nightmare; boss fights in Workshop or TwinRing without the test forcing their fall.
 - No on-screen icon shows that a key is held.
 - The automated route check ignores attacks, second hits and bodies.
 

@@ -15,7 +15,7 @@ namespace ShadowStrike.UI
         public static readonly Color Scrim = Rgb(4, 3, 5, 214);
         public static readonly Color HudChip = Rgb(22, 19, 23, 222);
 
-        public static readonly Color Crimson = Rgb(196, 22, 34);
+        public static readonly Color Crimson = Rgb(204, 20, 16);
         public static readonly Color Teal = Rgb(28, 150, 138);
         public static readonly Color Gold = Rgb(226, 174, 74);
 

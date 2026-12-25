@@ -1,4 +1,3 @@
-using System.Text;
 using UnityEngine;
 
 namespace ShadowStrike.Endless
@@ -59,29 +58,6 @@ namespace ShadowStrike.Endless
         private static void Raise(string key, int value)
         {
             if (value > PlayerPrefs.GetInt(key, 0)) PlayerPrefs.SetInt(key, value);
-        }
-
-        /// <summary>One figure of a run beside the record it had to beat.</summary>
-        public static string Against(string what, int now, int best, string unit)
-        {
-            string standing = now > best ? "<color=#F2C94C>NEW RECORD</color>"
-                : best > now ? $"<color=#8A97B5>{best - now}{unit} short of {best}{unit}</color>"
-                : "<color=#8A97B5>equals your best</color>";
-            return $"{what}  {now}{unit}    {standing}";
-        }
-
-        /// <summary>The records page.</summary>
-        public static string Describe()
-        {
-            var text = new StringBuilder();
-            text.Append("<color=#F2C94C>FURTHEST RUN</color>\n")
-                .Append(BestDistance > 0 ? $"{BestDistance} m, zone {Mathf.Max(1, BestZone)}" : "no run yet")
-                .Append($"\nmost kills {BestKills}, most bosses {BestBosses}\n\n");
-            text.Append("<color=#F2C94C>BY WEAPON</color>\n");
-            foreach (Weapon weapon in Weapon.All) text.Append(weapon.Name).Append("  ").Append(BestWith(weapon) > 0 ? $"{BestWith(weapon)} m" : "-").Append('\n');
-            text.Append("\n<color=#F2C94C>FASTEST KILLS</color>\n");
-            foreach (string boss in Bosses) text.Append(boss).Append("  ").Append(FastestKill(boss) > 0f ? $"{FastestKill(boss):0.0} s" : "-").Append('\n');
-            return text.ToString();
         }
     }
 }

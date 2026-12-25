@@ -11,7 +11,7 @@ namespace ShadowStrike.Endless
     {
         private const float Share = 1.5f;
 
-        public override string Text(int rank) => "Your smoke is poisonous.";
+        public override string Text(int rank) => "Your smoke poisons";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -29,7 +29,7 @@ namespace ShadowStrike.Endless
 
         private bool _was;
 
-        public override string Text(int rank) => $"As you reappear from Vanish, lightning strikes everyone within {Number("4 m")} for {Percent(Share)} of a strike.";
+        public override string Text(int rank) => "Reappear with lightning";
 
         public override void Tick(float deltaTime)
         {
@@ -49,7 +49,7 @@ namespace ShadowStrike.Endless
 
     public sealed class MirrorCounter : Card
     {
-        public override string Text(int rank) => "A guard that goes for your afterimage is countered for triple.";
+        public override string Text(int rank) => $"Decoys counter for {Number("x3")}";
         public override void Apply(RunModifiers mods) => mods.MirrorCounter = true;
     }
 
@@ -60,7 +60,7 @@ namespace ShadowStrike.Endless
 
         private float _left;
 
-        public override string Text(int rank) => $"Each strike within {Seconds(Window)} of the last brings your dash back sooner.";
+        public override string Text(int rank) => "Strikes recharge your dash";
 
         public override void Landed(in Blow blow)
         {
@@ -75,7 +75,7 @@ namespace ShadowStrike.Endless
     {
         private const float Reach = 12f;
 
-        public override string Text(int rank) => "Killing the guard the crow has marked poisons everyone in the room.";
+        public override string Text(int rank) => "The crow's kill poisons the room";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -97,7 +97,7 @@ namespace ShadowStrike.Endless
 
         private int _shield;
 
-        public override string Text(int rank) => $"Every hit heals {Number(Heal)}. Healing you have no room for becomes a shield, up to {Number(MostShield)}.";
+        public override string Text(int rank) => $"Hits heal {Number(Heal)}, spare turns to shield";
 
         public override void Landed(in Blow blow)
         {

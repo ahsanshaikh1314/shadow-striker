@@ -39,6 +39,13 @@ namespace ShadowStrike.Endless
         protected bool SecondHalf => (Arena != null && Arena.Nightmare) || HitsLeft * 2 <= FullHealth;
         protected static int Walls => LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
 
+        // A boss always knows where you are, so its sight would only paint the floor its warnings are drawn on.
+        protected override void Awake()
+        {
+            base.Awake();
+            if (visionConeVisual != null) visionConeVisual.Mute();
+        }
+
         protected override bool IsBusy => true;
         protected override bool IsOpenFromAnySide => IsOpen;
         protected override bool CanBeAutoKilled() => !IsShielded;

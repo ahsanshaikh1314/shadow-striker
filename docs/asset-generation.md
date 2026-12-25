@@ -8,7 +8,7 @@ Palette 64×64; 4×4 16×16 cells, row 0 bottom.
 |---|---|---|---|
 | 8 Unused | 9 Steel | 10 Crate bands | 11 Dark |
 | 4 Gate red | 5 Trims and joints | 6 Ledges | 7 Boss Gold |
-| 0 Unused | 1 Wall boards | 2 Crate | 3 Unused |
+| 0 Unused | 1 Wall | 2 Crate | 3 Unused |
 
 The cells have names in `StageKit`. A cell's alpha is how strongly it glows.
 
@@ -18,15 +18,16 @@ Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/
 
 ## UI
 
-`ShadowStrikeUIBuilder` builds `GameHUD` and the main menu, `ShadowStrikeEndlessBuilder` endless mode's own HUD, cards and pages. Colours are in `Scripts/UI/UITheme.cs` (ink, crimson, bone, gold; teal only for what is safe or hidden); rebuild after changing them.
+`UiKit` cuts the pieces out of the Bloodlines pack (framed buttons with pressed and disabled faces, pointed bars redrawn to size, rings that fill, square icon frames, check boxes, frames) and icons out of the Modern GDR sheet, all into `Art/UI/`, and has a function for each kind of widget. `ShadowStrikeUIBuilder` lays out `GameHUD`, the main menu and the records page; `EndlessHudBuilder` endless mode's HUD, cards and summary. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
 
-- The sprites in `Art/UI/` are made on every build. `Repaint` turns the Bloodlines pack's black and red pictures white, so the game can go on tinting them: button, ink plate, brush for bars, round plate, card frame. `PackIcon` cuts icons out of the Modern GDR sheet; a few (weapons, shadow, venom, spirit) are still drawn in code.
-- The font is Jost SemiBold (`GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it.
+- **Style:** one framed red button to a screen, everything else grey; numbers and icons before words; in a run only thin lines and bare numbers, with one soft shade along the top edge instead of plates. Cards say what they do in six words or fewer.
+- The font is Ibarra Real Nova SemiBold (`GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it. The owner has ruled out the pack's gothic font and Jost.
+- `PortraitBuilder` photographs bosses and skins from their models. It needs a graphics card, so a `-nographics` build keeps the pictures it finds.
 - `MenuStageBuilder` builds the corridor behind the menu, with the worn skin in it, and picks the menus' sounds (`Resources/UiSounds.asset`; any button with `PressFeedback` plays them).
 
 ## Effects
 
-`CharacterVfxHelper` draws every slash, puff and spark: one particle system for all smoke, one for all sparks, and arcs that are used again. `EffectBuilder` draws the three blades' streaks and gathers the materials in `Resources/EffectArt.asset`, which also keeps their shaders in a build. `HitFlash` lights a guard up when hurt and puts its lights out when it falls. Sight cones wear `Shadow Strike/Sight`: a light wash with a line where sight ends.
+`CharacterVfxHelper` draws every slash, puff and spark: one particle system for all smoke, one for all sparks, and arcs that are used again. `EffectBuilder` draws the three blades' streaks and gathers the materials in `Resources/EffectArt.asset`, which also keeps their shaders in a build. `HitFlash` lights a guard up when hurt and puts its lights out when it falls. Sight cones wear `Shadow Strike/Sight`, a breath of colour with a thin line where sight ends; they fade for guards far from the player, and bosses have none. Attack warnings wear `Shadow Strike/Warning`: a light wash with a clear edge.
 
 ## Blink Input
 
@@ -58,7 +59,9 @@ Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **
 
 ## Rooms
 
-`StageKit` makes the pieces and `PlanGeometry` places them. Walls and pillars are the Maze pack's models resized to a plan's measurements; crates, torii gates, lanterns, vents, bells and laser posts are made there. A piece's collider stays the plain box it always was: only looks may change here. Every piece must be symmetrical, as endless mirrors its rooms. The ground is one seamless picture (`Tools/Ground/ground.py`: paving, gravel, earth and a noise) that `Shadow Strike/Ground` mixes in patches by place in the world, so it has no tiles and runs on from room to room. Each zone has three ground colours (`Mat_Zone_n_Ground`). When endless moves the world back, `GroundPattern` tells the shader, or the ground would jump; the sizes in the shader must keep fitting into 120 m.
+`StageKit` makes the pieces and `PlanGeometry` places them. Walls and pillars are the Maze pack's models resized to a plan's measurements; crates, torii gates, lanterns, vents, bells and laser posts are made there. A piece's collider stays the plain box it always was: only looks may change here. Every piece must be symmetrical, as endless mirrors its rooms. Walls, crates and gates take their colour from the palette and their surface from `Tools/Ground/walls.py` (masonry, boards, dirt), read by place in the world by `Shadow Strike/Room`; dirt and moss climb from the ground in the zone's earth colour. `PlanGeometry.Wear` hangs banners and drops rubble.
+
+The ground is one seamless picture (`Tools/Ground/ground.py`: paving, gravel, earth and a noise) that `Shadow Strike/Ground` mixes in patches by place in the world, so it has no tiles and runs on from room to room. Each zone has three ground colours (`Mat_Zone_n_Ground`). When endless moves the world back, `GroundPattern` tells the shader, or the ground would jump; the sizes in the shader must keep fitting into 120 m.
 
 Bloom is a volume in the endless scene (`Art/Glow.asset`, made by `GlowProfile`) at a quarter of the screen's size; the menu's GLOW button switches all post-processing off (`GlowSetting`). Things that should spill light need a colour above 1. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
 
