@@ -8,7 +8,6 @@ namespace ShadowStrike.Hazards
     public class TurretSwitch : MonoBehaviour, IResettable
     {
         private const float StepRadius = 0.8f;
-        private const float EndlessOffSeconds = 10f;
 
         [SerializeField] private TurretHazard[] turrets = new TurretHazard[0];
         [SerializeField] private Renderer plate;
@@ -34,11 +33,9 @@ namespace ShadowStrike.Hazards
 
             _used = true;
             if (plate != null) plate.sharedMaterial = usedMaterial;
-            // Endless chunks come round again, so there the power only stays off for a while.
-            float seconds = RunModifiers.Active.IsEndlessMode ? EndlessOffSeconds : float.MaxValue;
             foreach (TurretHazard turret in turrets)
             {
-                if (turret != null) turret.PowerDown(seconds);
+                if (turret != null) turret.PowerDown(float.MaxValue);
             }
         }
 

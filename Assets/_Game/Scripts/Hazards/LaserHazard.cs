@@ -30,6 +30,7 @@ namespace ShadowStrike.Hazards
         private Collider _collider;
         private Renderer[] _renderers;
         private float _empDisableTimer;
+        private float _swing = 1f;
 
         private void Awake()
         {
@@ -79,7 +80,7 @@ namespace ShadowStrike.Hazards
                 wave = Mathf.Sin((time / oscillationPeriod) * Mathf.PI * 2f);
             }
 
-            transform.position = _startPosition + oscillationOffset * wave;
+            transform.position = _startPosition + oscillationOffset * (wave * _swing);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -114,6 +115,9 @@ namespace ShadowStrike.Hazards
         }
 
         public void ShiftOrigin(Vector3 delta) => _startPosition += delta;
+
+        /// <summary>Sweeps the other way first, for a room built left to right reversed.</summary>
+        public void SetMirrored(bool mirrored) => _swing = mirrored ? -1f : 1f;
 
         public void RebindStartPosition(Vector3 worldPos)
         {

@@ -4,9 +4,10 @@ namespace ShadowStrike.Endless
 {
     public static class EndlessProgress
     {
-        private const string BestDistanceKey = "ShadowStrike_Endless_BestDistance";
-        private const string BestKillsKey = "ShadowStrike_Endless_BestKills";
-        private const string BestBossesKey = "ShadowStrike_Endless_BestBosses";
+        // Numbered anew when the rooms were rebuilt: distances from the old corridors do not compare.
+        private const string BestDistanceKey = "ShadowStrike_Endless2_BestDistance";
+        private const string BestKillsKey = "ShadowStrike_Endless2_BestKills";
+        private const string BestBossesKey = "ShadowStrike_Endless2_BestBosses";
 
         public static int BestDistance => PlayerPrefs.GetInt(BestDistanceKey, 0);
         public static int BestKills => PlayerPrefs.GetInt(BestKillsKey, 0);

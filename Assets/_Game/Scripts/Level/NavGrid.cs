@@ -34,6 +34,7 @@ namespace ShadowStrike.Level
             return null;
         }
 
+        private bool _mirrored;
         private int _columns;
         private int _rows;
         private bool[] _walkable;
@@ -82,6 +83,15 @@ namespace ShadowStrike.Level
 
         /// <summary>Re-reads the colliders, for when a door opens or shuts.</summary>
         public void Rebuild() => _walkable = null;
+
+        /// <summary>For an endless room built left to right reversed, or put back.</summary>
+        public void SetMirrored(bool mirrored)
+        {
+            if (mirrored == _mirrored) return;
+            _mirrored = mirrored;
+            origin.x = -origin.x - width;
+            Rebuild();
+        }
 
         /// <summary>Picks a random reachable spot within the radius.</summary>
         public bool TryGetRandomPath(Vector3 from, float radius, List<Vector3> path)

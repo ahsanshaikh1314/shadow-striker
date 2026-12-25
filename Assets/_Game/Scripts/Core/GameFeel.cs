@@ -53,8 +53,12 @@ namespace ShadowStrike.Core
             }
         }
 
+        // A menu that has stopped the clock owns the time scale until it closes.
+        private static bool TimeHeld => GameManager.Instance != null && GameManager.Instance.IsTimeHeld;
+
         private void HitStop(float duration)
         {
+            if (TimeHeld) return;
             if (_hitStop != null)
             {
                 StopCoroutine(_hitStop);
@@ -67,11 +71,7 @@ namespace ShadowStrike.Core
             Time.timeScale = HitStopTimeScale;
             yield return new WaitForSecondsRealtime(duration);
 
-            // Pausing during the freeze owns the time scale until resume.
-            if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Paused)
-            {
-                Time.timeScale = 1f;
-            }
+            if (!TimeHeld) Time.timeScale = 1f;
             _hitStop = null;
         }
     }

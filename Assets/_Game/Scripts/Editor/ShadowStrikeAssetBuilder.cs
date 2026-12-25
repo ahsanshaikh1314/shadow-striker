@@ -58,8 +58,8 @@ namespace ShadowStrike.Editor
             ShadowStrikeProjectSetup.EnsureTagsAndLayers();
             EnsureDirectories();
 
-            Texture2D paletteTex = CreatePaletteTexture();
-            Material sharedMat = CreateSharedLitMaterial(paletteTex);
+            Texture2D paletteTex = CreatePaletteTexture("ShadowStrike_Palette.png");
+            Material sharedMat = CreateLitMaterial("Mat_ShadowStrike_Shared.mat", paletteTex);
             Material yellowConeMat = CreateUnlitMaterial("Mat_VisionCone_Yellow.mat", new Color(1f, 0.85f, 0.15f, 0.30f), transparent: true);
             Material redConeMat = CreateUnlitMaterial("Mat_VisionCone_Red.mat", new Color(0.95f, 0.18f, 0.18f, 0.33f), transparent: true);
             Material ringMat = CreateUnlitMaterial("Mat_TargetRing.mat", new Color(1f, 0.2f, 0.24f, 0.9f), transparent: true);
@@ -68,6 +68,7 @@ namespace ShadowStrike.Editor
             Material shadowMat = CreateUnlitMaterial("Mat_BlobShadow.mat", new Color(0f, 0f, 0f, 0.35f), transparent: true);
 
             CreatePaletteMeshes();
+            if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters()) ShadowStrikeAnimationBuilder.EnsureAllControllersAndMaterials();
 
             GuardSettings sentinelSettings = CreateOrUpdateGuardSettings("SentinelSettings.asset", isGunner: false, isBoss: false);
             GuardSettings gunnerSettings = CreateOrUpdateGuardSettings("GunnerSettings.asset", isGunner: true, isBoss: false);
@@ -93,11 +94,12 @@ namespace ShadowStrike.Editor
             _alarmLaserMat = CreateUnlitMaterial("Mat_LaserAlarm.mat", new Color(0.75f, 0.2f, 1f, 1f), transparent: false);
             BuildLaserPrefab("Laser_Static.prefab", sharedMat, laserMat, isOscillating: false);
             BuildLaserPrefab("Laser_Oscillating.prefab", sharedMat, laserMat, isOscillating: true);
-            BuildHidingSpotPrefab(sharedMat, ringMat);
+            BuildHidingSpotPrefab(sharedMat, CreateUnlitMaterial("Mat_HideRing.mat", new Color(0.2f, 0.95f, 0.82f, 0.85f), transparent: true));
             ShadowStrikeUIBuilder.BuildHud($"{PrefabsRoot}/GameHUD.prefab");
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            ShadowStrikeAnimationBuilder.MendLoadedCharacters();
             Debug.Log("[Shadow Strike] Materials, meshes, ScriptableObjects, and prefabs generated.");
         }
 
@@ -126,9 +128,10 @@ namespace ShadowStrike.Editor
             }
         }
 
-        private static Texture2D CreatePaletteTexture()
+        /// <summary>The palette, or a zone's version of it with some of its sixteen colours changed.</summary>
+        internal static Texture2D CreatePaletteTexture(string fileName, Dictionary<int, Color> changes = null)
         {
-            string texPath = $"{ArtRoot}/ShadowStrike_Palette.png";
+            string texPath = $"{ArtRoot}/{fileName}";
             const int cellSize = 16;
             const int grid = 4;
             int size = cellSize * grid;
@@ -138,7 +141,7 @@ namespace ShadowStrike.Editor
             {
                 int col = idx % grid;
                 int row = idx / grid;
-                Color c = PaletteColors[idx];
+                Color c = changes != null && changes.TryGetValue(idx, out Color changed) ? changed : PaletteColors[idx];
                 for (int y = row * cellSize; y < (row + 1) * cellSize; y++)
                 {
                     for (int x = col * cellSize; x < (col + 1) * cellSize; x++)
@@ -165,9 +168,9 @@ namespace ShadowStrike.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
         }
 
-        private static Material CreateSharedLitMaterial(Texture2D paletteTex)
+        internal static Material CreateLitMaterial(string fileName, Texture2D paletteTex)
         {
-            string matPath = $"{MaterialsRoot}/Mat_ShadowStrike_Shared.mat";
+            string matPath = $"{MaterialsRoot}/{fileName}";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
             if (mat == null)
@@ -289,7 +292,7 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
 
-            LevelPlan.Vision(isBoss ? LevelPlan.GuardKind.GunnerBoss : LevelPlan.GuardKind.Sentinel, out float sightRange, out float sightHalf);
+            LevelPlan.Vision(isBoss ? GuardKind.GunnerBoss : GuardKind.Sentinel, out float sightRange, out float sightHalf);
             asset.visionRange = sightRange;
             asset.visionHalfAngle = sightHalf;
             asset.eyeHeight = 1.2f;
@@ -331,6 +334,8 @@ namespace ShadowStrike.Editor
             asset.bombDamage = 40;
             asset.fireInterval = isBoss ? 0.9f : 1.0f;
             asset.attackTurnSpeedDegPerSec = isBoss ? 75f : 90f;
+            asset.healthPoints = isBoss ? 770 : isGunner ? 100 : 120;
+            asset.xpValue = isBoss ? 120 : 20;
 
             EditorUtility.SetDirty(asset);
             return asset;
@@ -340,7 +345,7 @@ namespace ShadowStrike.Editor
         private static GuardSettings CreateOrUpdateHunterSettings(string fileName)
         {
             GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
-            LevelPlan.Vision(LevelPlan.GuardKind.Hunter, out float range, out float halfAngle);
+            LevelPlan.Vision(GuardKind.Hunter, out float range, out float halfAngle);
             asset.visionRange = range;
             asset.visionHalfAngle = halfAngle;
             asset.fireInterval = 1.4f;
@@ -348,6 +353,8 @@ namespace ShadowStrike.Editor
             asset.roamMoveSpeed = 1.4f;
             asset.chaseStopDistance = 2.5f;
             asset.roamRadius = 5f;
+            asset.healthPoints = 130;
+            asset.xpValue = 30;
             EditorUtility.SetDirty(asset);
             return asset;
         }
@@ -610,11 +617,13 @@ namespace ShadowStrike.Editor
             text.rectTransform.sizeDelta = new Vector2(2f, 0.8f);
             pips.SetActive(false);
 
+            Material gold = CreateUnlitMaterial("Mat_EliteRing.mat", new Color(1f, 0.78f, 0.2f, 0.85f), transparent: true);
+            guard.FindProperty("eliteRing").objectReferenceValue = CreateRing("EliteRing", root, gold, 0.75f, 1.04f);
             guard.FindProperty("hitPips").objectReferenceValue = text;
             guard.FindProperty("telegraphMaterial").objectReferenceValue = _telegraphMat;
         }
 
-        private static GuardSettings KindSettings(string fileName, LevelPlan.GuardKind kind, Action<GuardSettings> tune)
+        private static GuardSettings KindSettings(string fileName, GuardKind kind, Action<GuardSettings> tune)
         {
             GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
             LevelPlan.Vision(kind, out float range, out float halfAngle);
@@ -648,7 +657,7 @@ namespace ShadowStrike.Editor
             EditorUtility.SetDirty(dart);
             Projectile dartPrefab = BuildProjectilePrefab(poisonMat, "PoisonDart.prefab", dart);
 
-            GuardSettings sniper = KindSettings("SniperSettings.asset", LevelPlan.GuardKind.Sniper, a =>
+            GuardSettings sniper = KindSettings("SniperSettings.asset", GuardKind.Sniper, a =>
             {
                 a.lookTurnSpeedDegPerSec = 25f;
                 a.attackTurnSpeedDegPerSec = 45f;
@@ -657,30 +666,40 @@ namespace ShadowStrike.Editor
                 a.aimLineLength = 10.4f;
                 a.fireInterval = 2.5f;
                 a.reaimEveryShot = true;
+                a.healthPoints = 80;
+                a.xpValue = 30;
             });
-            GuardSettings lookout = KindSettings("LookoutSettings.asset", LevelPlan.GuardKind.Lookout, a =>
+            GuardSettings lookout = KindSettings("LookoutSettings.asset", GuardKind.Lookout, a =>
             {
                 a.aimWindUpTime = 0.5f;
                 a.fireInterval = 1.6f;
                 a.bulletsPerShot = 3;
                 a.bulletSpreadDegrees = 18f;
+                a.healthPoints = 80;
+                a.xpValue = 20;
             });
-            GuardSettings spitter = KindSettings("SpitterSettings.asset", LevelPlan.GuardKind.Spitter, a =>
+            GuardSettings spitter = KindSettings("SpitterSettings.asset", GuardKind.Spitter, a =>
             {
                 a.aimWindUpTime = 0.6f;
                 a.fireInterval = 2.5f;
                 a.aimLockTime = 0.2f;
                 a.aimLineLength = 6f;
+                a.healthPoints = 90;
+                a.xpValue = 30;
             });
-            GuardSettings bomber = KindSettings("BomberSettings.asset", LevelPlan.GuardKind.Bomber, a =>
+            GuardSettings bomber = KindSettings("BomberSettings.asset", GuardKind.Bomber, a =>
             {
                 a.aimWindUpTime = 0.7f;
                 a.fireInterval = 3f;
+                a.healthPoints = 110;
+                a.xpValue = 30;
             });
-            GuardSettings ninja = KindSettings("NinjaSettings.asset", LevelPlan.GuardKind.Ninja, a =>
+            GuardSettings ninja = KindSettings("NinjaSettings.asset", GuardKind.Ninja, a =>
             {
                 a.dashWindUp = 0.5f;
                 a.dashRecovery = 1f;
+                a.healthPoints = 100;
+                a.xpValue = 30;
             });
 
             BuildSpecialGuard<GunnerGuard>("Guard_Sniper", sniper, rifle, projectile, new Color(0.55f, 0.35f, 1f), sharedMat, ringMat, shadowMat);
@@ -912,12 +931,26 @@ namespace ShadowStrike.Editor
             coneSo.FindProperty("sensor").objectReferenceValue = sensor;
             coneSo.ApplyModifiedPropertiesWithoutUndo();
 
-            targetRingObj = new GameObject("TargetRing", typeof(MeshFilter), typeof(MeshRenderer), typeof(TargetRingVisual));
-            targetRingObj.transform.SetParent(root.transform, false);
-            targetRingObj.GetComponent<MeshRenderer>().sharedMaterial = ringMat;
-            targetRingObj.SetActive(false);
+            targetRingObj = CreateRing("TargetRing", root.transform, ringMat, 0.65f, 0.9f);
 
             return root;
+        }
+
+        // A flat pulsing ring, off until something turns it on.
+        private static GameObject CreateRing(string name, Transform parent, Material material, float inner, float outer,
+            float pulseSpeed = 8f, float pulseAmount = 0.08f)
+        {
+            GameObject ring = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(TargetRingVisual));
+            ring.transform.SetParent(parent, false);
+            ring.GetComponent<MeshRenderer>().sharedMaterial = material;
+            SerializedObject so = new SerializedObject(ring.GetComponent<TargetRingVisual>());
+            so.FindProperty("innerRadius").floatValue = inner;
+            so.FindProperty("outerRadius").floatValue = outer;
+            so.FindProperty("pulseSpeed").floatValue = pulseSpeed;
+            so.FindProperty("pulseScaleAmount").floatValue = pulseAmount;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            ring.SetActive(false);
+            return ring;
         }
 
         private static AlertMarkVisual CreateAlertMark(Transform parent)
@@ -993,11 +1026,10 @@ namespace ShadowStrike.Editor
             CreateMeshPart("FoliageBase", root.transform, LoadMesh("Mesh_HidingBush.asset"), sharedMat, new Vector3(0f, 0.55f, 0f), new Vector3(1.5f, 1.1f, 1.5f));
             CreateMeshPart("FoliageTop", root.transform, LoadMesh("Mesh_HidingBush.asset"), sharedMat, new Vector3(0f, 1.1f, 0f), new Vector3(1.15f, 0.45f, 1.15f));
 
-            GameObject highlight = new GameObject("ActiveHighlight", typeof(MeshFilter), typeof(MeshRenderer), typeof(TargetRingVisual));
-            highlight.transform.SetParent(root.transform, false);
-            highlight.transform.localScale = new Vector3(1.1f, 1f, 1.1f);
-            highlight.GetComponent<MeshRenderer>().sharedMaterial = ringMat;
-            highlight.SetActive(false);
+            // Level with the top of the leaves, where the low walls beside a bush do not cover it. Bushes stand
+            // against walls whose far side is 1.25 m away, so a larger ring would come out through them.
+            GameObject highlight = CreateRing("ActiveHighlight", root.transform, ringMat, 1.07f, 1.21f, pulseSpeed: 3f, pulseAmount: 0.02f);
+            highlight.transform.localPosition = new Vector3(0f, 1f, 0f);
 
             HidingSpot spot = root.AddComponent<HidingSpot>();
             SerializedObject so = new SerializedObject(spot);

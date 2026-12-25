@@ -22,8 +22,8 @@ using UnityEngine.UI;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// Procedurally generates all Endless Mode ScriptableObjects, chunk prefabs,
-    /// StormWall prefab, and EndlessMode.unity scene.
+    /// Generates endless mode's cards, settings, storm, HUD and scene. The rooms come from
+    /// EndlessRoomBuilder.
     /// </summary>
     public static class ShadowStrikeEndlessBuilder
     {
@@ -33,26 +33,9 @@ namespace ShadowStrike.Editor
 
         private class BuilderAssets
         {
-            public Material SharedMat;
-            public Material StormTrailMat;
+            public Material StormCloudMat;
             public Material StormEdgeMat;
-            public Material BarrierMat;
-            public Mesh FloorMesh;
-            public Mesh WallMesh;
-            public Mesh CrateMesh;
-            public GameObject SentinelPrefab;
-            public GameObject GunnerPrefab;
-            public GameObject BossPrefab;
-            public GameObject StaticLaserPrefab;
-            public GameObject OscillatingLaserPrefab;
-            public GameObject HidingSpotPrefab;
-            public GameObject SniperPrefab;
-            public GameObject LookoutPrefab;
-            public GameObject NinjaPrefab;
-            public GameObject BomberPrefab;
-            public GameObject SpitterPrefab;
-            public GameObject TurretPrefab;
-            public int ObstacleLayer;
+            public Material RainMat;
         }
 
         [MenuItem("Shadow Strike/Endless/Build Endless Mode Assets & Scene", false, 30)]
@@ -69,11 +52,11 @@ namespace ShadowStrike.Editor
             BuilderAssets assets = LoadBuilderAssets();
 
             List<EndlessBuffDefinition> buffs = CreateAllBuffs();
-            List<EndlessChunkDefinition> chunks = CreateStandardChunks(assets);
-            EndlessChunkDefinition bossChunk = CreateBossArenaChunk(assets);
-            GameObject stormPrefab = CreateStormWallPrefab(assets);
+            List<EndlessChunkDefinition> rooms = EndlessRoomBuilder.BuildAll(EndlessDataRoot, EndlessPrefabsRoot);
+            RemoveStaleRooms(rooms);
+            CreateStormWallPrefab(assets);
 
-            EndlessModeConfig config = CreateOrUpdateModeConfig(buffs, chunks, bossChunk);
+            CreateOrUpdateModeConfig(buffs, rooms, EndlessRoomBuilder.BuildLooks());
             BuildEndlessScene();
             RegisterSceneInBuildSettings();
 
@@ -107,72 +90,84 @@ namespace ShadowStrike.Editor
             }
         }
 
-        private static GameObject Prefab(string name) =>
-            AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/{name}.prefab");
+        // Rooms that are no longer in EndlessRooms, such as the corridors of the first version.
+        private static void RemoveStaleRooms(List<EndlessChunkDefinition> rooms)
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:EndlessChunkDefinition", new[] { EndlessDataRoot }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!rooms.Exists(r => AssetDatabase.GetAssetPath(r) == path)) AssetDatabase.DeleteAsset(path);
+            }
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { EndlessPrefabsRoot }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab.GetComponent<EndlessChunkInstance>() != null && !rooms.Exists(r => r.prefab.gameObject == prefab)) AssetDatabase.DeleteAsset(path);
+            }
+        }
 
         private static BuilderAssets LoadBuilderAssets()
         {
             return new BuilderAssets
             {
-                SharedMat = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat"),
-                StormTrailMat = CreateUnlitMaterial("Mat_Endless_StormTrail.mat", new Color(0.08f, 0.02f, 0.04f, 0.92f), transparent: true),
-                StormEdgeMat = CreateUnlitMaterial("Mat_Endless_StormEdge.mat", new Color(0.95f, 0.14f, 0.20f, 1f), transparent: false),
-                BarrierMat = CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(0.95f, 0.18f, 0.20f, 0.45f), transparent: true),
-                FloorMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Floor.asset"),
-                WallMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Wall.asset"),
-                CrateMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Crate.asset"),
-                SentinelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Sentinel.prefab"),
-                GunnerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Gunner.prefab"),
-                BossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Boss.prefab"),
-                StaticLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Static.prefab"),
-                OscillatingLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Oscillating.prefab"),
-                HidingSpotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/HidingSpot.prefab"),
-                ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle),
-                SniperPrefab = Prefab("Guard_Sniper"),
-                LookoutPrefab = Prefab("Guard_Lookout"),
-                NinjaPrefab = Prefab("Guard_Ninja"),
-                BomberPrefab = Prefab("Guard_Bomber"),
-                SpitterPrefab = Prefab("Guard_Spitter"),
-                TurretPrefab = Prefab("Turret")
+                StormCloudMat = CreateCloudMaterial(),
+                RainMat = CreateUnlitMaterial("Mat_Endless_Rain.mat", new Color(0.65f, 0.75f, 0.95f, 0.45f), transparent: true),
+                StormEdgeMat = CreateUnlitMaterial("Mat_Endless_StormEdge.mat", new Color(0.95f, 0.14f, 0.20f, 1f), transparent: false)
             };
         }
 
-        private static Material CreateUnlitMaterial(string fileName, Color color, bool transparent)
+        private static Material CreateUnlitMaterial(string fileName, Color color, bool transparent) =>
+            ShadowStrikeAssetBuilder.CreateUnlitMaterial(fileName, color, transparent);
+
+        // Cloud seen from above: solid at the back, breaking into wisps toward the front edge (top of the
+        // picture). It tiles sideways, so it can roll for ever.
+        private static Material CreateCloudMaterial()
         {
-            string matPath = $"{ShadowStrikeAssetBuilder.MaterialsRoot}/{fileName}";
-            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (mat == null)
+            const int W = 256, H = 128;
+            string path = $"{ShadowStrikeAssetBuilder.ArtRoot}/Tex_StormCloud.png";
+            var picture = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            for (int y = 0; y < H; y++)
             {
-                mat = new Material(unlitShader);
-                AssetDatabase.CreateAsset(mat, matPath);
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (float)x / W, v = (float)y / (H - 1), noise = 0f, weight = 0f;
+                    for (int octave = 0; octave < 4; octave++)
+                    {
+                        // Walking round a circle makes the noise meet itself at the edges.
+                        float size = 1.3f * (1 << octave), angle = u * Mathf.PI * 2f, share = 1f / (1 << octave);
+                        noise += share * Mathf.PerlinNoise(10f + octave * 7f + Mathf.Cos(angle) * size, 20f + Mathf.Sin(angle) * size + v * size * 1.6f);
+                        weight += share;
+                    }
+                    noise /= weight;
+                    // Solid within about a metre and a half of the edge, ragged before that.
+                    float alpha = Mathf.Clamp01((1f - v) * 15f + (noise - 0.6f) * 2.4f) * 0.96f;
+                    float light = Mathf.Clamp01((noise - 0.36f) * 2.4f);
+                    Color colour = Color.Lerp(new Color(0.03f, 0.025f, 0.06f), new Color(0.27f, 0.22f, 0.40f), light * light);
+                    colour = Color.Lerp(colour, new Color(0.60f, 0.10f, 0.24f), Mathf.Clamp01((v - 0.86f) / 0.14f) * 0.5f);
+                    colour.a = alpha;
+                    picture.SetPixel(x, y, colour);
+                }
             }
-            else
+            byte[] png = picture.EncodeToPNG();
+            Object.DestroyImmediate(picture);
+            if (!File.Exists(path) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(path), png))
             {
-                mat.shader = unlitShader;
+                File.WriteAllBytes(path, png);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.wrapModeV != TextureWrapMode.Clamp || !importer.alphaIsTransparency)
+            {
+                importer.wrapModeU = TextureWrapMode.Repeat;
+                importer.wrapModeV = TextureWrapMode.Clamp;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
             }
 
-            mat.SetColor("_BaseColor", color);
-            if (transparent)
-            {
-                mat.SetFloat("_Surface", 1f);
-                mat.SetFloat("_Blend", 0f);
-                mat.SetFloat("_ZWrite", 0f);
-                mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                mat.renderQueue = (int)RenderQueue.Transparent;
-            }
-            else
-            {
-                mat.SetFloat("_Surface", 0f);
-                mat.SetFloat("_ZWrite", 1f);
-                mat.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                mat.renderQueue = (int)RenderQueue.Geometry;
-            }
-
-            EditorUtility.SetDirty(mat);
-            return mat;
+            Material cloud = CreateUnlitMaterial("Mat_Endless_StormCloud.mat", Color.white, transparent: true);
+            cloud.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+            EditorUtility.SetDirty(cloud);
+            return cloud;
         }
 
         private static List<EndlessBuffDefinition> CreateAllBuffs()
@@ -201,6 +196,18 @@ namespace ShadowStrike.Editor
                 {
                     b.killWindUpMultDelta = -0.20f;
                     b.xpMultAdd = 0.15f;
+                }),
+                CreateBuff("Buff_KeenEdge", "KEEN EDGE", "+20% damage with every strike.", BuffRarity.Common, commonCol, 5, 1.6f, b =>
+                {
+                    b.strikeAdd = 0.20f;
+                }),
+                CreateBuff("Buff_AssassinsPatience", "ASSASSIN'S PATIENCE", "Ambushes do x2.5 damage instead of x2, and more with each rank.", BuffRarity.Common, commonCol, 3, 1.4f, b =>
+                {
+                    b.ambushAdd = 0.5f;
+                }),
+                CreateBuff("Buff_BloodOath", "BLOOD OATH", "Every kill heals 4.", BuffRarity.Rare, rareCol, 3, 0.9f, b =>
+                {
+                    b.healOnKill = 4;
                 }),
                 CreateBuff("Buff_PhantomReach", "PHANTOM REACH", "+0.55m kill range and wider back-arc assassination angle.", BuffRarity.Rare, rareCol, 2, 0.85f, b =>
                 {
@@ -284,6 +291,9 @@ namespace ShadowStrike.Editor
             asset.visionRangeMultDelta = 0f;
             asset.sentinelFillRateMultDelta = 0f;
             asset.xpMultAdd = 0f;
+            asset.strikeAdd = 0f;
+            asset.ambushAdd = 0f;
+            asset.healOnKill = 0;
             asset.stormStallBonus = 0f;
             asset.stormPushbackOnKill = 0f;
             asset.specialEffect = BuffEffectType.None;
@@ -294,336 +304,27 @@ namespace ShadowStrike.Editor
             return asset;
         }
 
-        private static List<EndlessChunkDefinition> CreateStandardChunks(BuilderAssets assets)
-        {
-            var defs = new List<EndlessChunkDefinition>
-            {
-                BuildStandardChunk("Chunk_01_PatrolHall", EndlessChunkKind.Standard, 1, 1.2f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 9.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 17.5f));
-                    AddCrate(root, assets, new Vector3(-2.2f, 0.9f, 9f), new Vector3(2.4f, 1.8f, 1.6f));
-                    AddCrate(root, assets, new Vector3(2.2f, 0.9f, 16f), new Vector3(2.4f, 1.8f, 1.6f));
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.5f, 0f, 11.5f), 90f,
-                        new Vector3(-2.5f, 0f, 11.5f), new Vector3(2.5f, 0f, 11.5f));
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(2.5f, 0f, 19.5f), -90f,
-                        new Vector3(2.5f, 0f, 19.5f), new Vector3(-2.5f, 0f, 19.5f));
-                }),
-                BuildStandardChunk("Chunk_02_TwinCrates", EndlessChunkKind.Standard, 1, 1.1f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 10.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 17.5f));
-                    AddCrate(root, assets, new Vector3(0f, 0.9f, 8.5f), new Vector3(2.2f, 1.8f, 2.2f));
-                    AddCrate(root, assets, new Vector3(-2.6f, 0.9f, 15.5f), new Vector3(2.2f, 1.8f, 2.0f));
-                    AddCrate(root, assets, new Vector3(2.6f, 0.9f, 15.5f), new Vector3(2.2f, 1.8f, 2.0f));
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 12.5f), 180f,
-                        new Vector3(-3.0f, 0f, 12.5f), new Vector3(3.0f, 0f, 12.5f));
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.6f, 0f, 19.5f), 90f);
-                    SpawnGuard(root, assets.LookoutPrefab, new Vector3(2.6f, 0f, 19.5f), -90f);
-                }),
-                BuildStandardChunk("Chunk_03_LaserCorridor", EndlessChunkKind.Standard, 1, 1.0f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 10f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 17f));
-                    SpawnLaser(root, assets.StaticLaserPrefab, new Vector3(1.6f, 0f, 7.5f), 90f);
-                    SpawnLaser(root, assets.StaticLaserPrefab, new Vector3(-1.6f, 0f, 14.5f), 90f);
-                    AddCrate(root, assets, new Vector3(-2.4f, 0.9f, 11f), new Vector3(2.2f, 1.8f, 1.6f));
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 18.5f), 180f,
-                        new Vector3(-2.8f, 0f, 18.5f), new Vector3(2.8f, 0f, 18.5f));
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(0f, 0f, 21.5f), 180f);
-                }),
-                BuildStandardChunk("Chunk_04_SweepingGrid", EndlessChunkKind.LaserSprint, 2, 0.9f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 9.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 15.5f));
-                    AddCrate(root, assets, new Vector3(-3.2f, 0.9f, 12f), new Vector3(1.8f, 1.8f, 2.0f));
-                    AddCrate(root, assets, new Vector3(3.2f, 0.9f, 12f), new Vector3(1.8f, 1.8f, 2.0f));
-                    SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 6.5f), 90f, 0f);
-                    SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 12.5f), 90f, 1.0f);
-                    SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 18.5f), 90f, 0.5f);
-                }),
-                BuildStandardChunk("Chunk_05_CrossfireWard", EndlessChunkKind.Standard, 2, 1.0f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 11f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18f));
-                    AddCrate(root, assets, new Vector3(0f, 0.9f, 9.5f), new Vector3(2.6f, 1.8f, 2.0f));
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(-3.2f, 0f, 15.5f), 165f);
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(3.2f, 0f, 15.5f), -165f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 20.5f), 180f,
-                        new Vector3(-3.2f, 0f, 20.5f), new Vector3(3.2f, 0f, 20.5f));
-                }),
-                BuildStandardChunk("Chunk_06_AmbushHall", EndlessChunkKind.AmbushHall, 2, 0.85f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 9.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 15f));
-                    AddCrate(root, assets, new Vector3(-2.5f, 0.9f, 8.5f), new Vector3(2.0f, 1.8f, 2.2f));
-                    AddCrate(root, assets, new Vector3(2.5f, 0.9f, 15.5f), new Vector3(2.0f, 1.8f, 2.2f));
-                    ShadowStrikeAssetBuilder.SetToughness(SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.5f, 0f, 11.5f), 0f), 2, true);
-                    SpawnGuard(root, assets.NinjaPrefab, new Vector3(2.5f, 0f, 12.5f), 180f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(0f, 0f, 17.5f), 180f,
-                        new Vector3(-3.0f, 0f, 17.5f), new Vector3(3.0f, 0f, 17.5f));
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(0f, 0f, 21f), 180f);
-                }),
-                BuildStandardChunk("Chunk_07_LaserGauntlet", EndlessChunkKind.Standard, 3, 1.0f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 11f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18f));
-                    SpawnLaser(root, assets.StaticLaserPrefab, new Vector3(0f, 0f, 6.5f), 90f);
-                    AddCrate(root, assets, new Vector3(0f, 0.9f, 12f), new Vector3(2.4f, 1.8f, 1.8f));
-                    SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 15.5f), 90f, 0f);
-                    SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 20.5f), 90f, 1.0f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(-2.6f, 0f, 13.5f), 90f);
-                    SpawnGuard(root, assets.SpitterPrefab, new Vector3(-2.8f, 0f, 22f), 170f);
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(2.8f, 0f, 22f), -170f);
-                }),
-                BuildStandardChunk("Chunk_08_ShogunCourtyard", EndlessChunkKind.Standard, 3, 1.0f, assets, root =>
-                {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 9.5f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18.5f));
-                    AddCrate(root, assets, new Vector3(-2.8f, 0.9f, 7.5f), new Vector3(2.2f, 1.8f, 1.8f));
-                    AddCrate(root, assets, new Vector3(2.8f, 0.9f, 7.5f), new Vector3(2.2f, 1.8f, 1.8f));
-                    AddCrate(root, assets, new Vector3(-2.8f, 0.9f, 16.5f), new Vector3(2.2f, 1.8f, 1.8f));
-                    AddCrate(root, assets, new Vector3(2.8f, 0.9f, 16.5f), new Vector3(2.2f, 1.8f, 1.8f));
-                    SpawnLaser(root, assets.OscillatingLaserPrefab, new Vector3(0f, 0f, 13.5f), 90f, 0.5f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3.0f, 0f, 11.5f), 90f);
-                    SpawnGuard(root, assets.SentinelPrefab, new Vector3(3.0f, 0f, 11.5f), -90f);
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(-3.2f, 0f, 20.5f), 170f);
-                    SpawnGuard(root, assets.GunnerPrefab, new Vector3(3.2f, 0f, 20.5f), -170f);
-                })
-            };
-
-            defs.Add(BuildStandardChunk("Chunk_09_TurretHall", EndlessChunkKind.Standard, 2, 0.9f, assets, root =>
-            {
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 8f));
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 17f));
-                TurretHazard turret = SpawnTurret(root, assets, new Vector3(5.6f, 0f, 15f), 270f);
-                ShadowStrikeAssetBuilder.CreateSwitch(root, new Vector3(-4f, 0f, 7f), new List<TurretHazard> { turret });
-                AddCrate(root, assets, new Vector3(-2.2f, 0.9f, 15f), new Vector3(2f, 1.8f, 1.6f));
-                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3f, 0f, 19f), 90f);
-                SpawnGuard(root, assets.SentinelPrefab, new Vector3(2.5f, 0f, 21f), 180f);
-            }));
-            defs.Add(BuildStandardChunk("Chunk_10_BombYard", EndlessChunkKind.Standard, 3, 0.9f, assets, root =>
-            {
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 12f));
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 18f));
-                AddCrate(root, assets, new Vector3(-2.5f, 0.9f, 9f), new Vector3(2.2f, 1.8f, 1.8f));
-                AddCrate(root, assets, new Vector3(2.5f, 0.9f, 16f), new Vector3(2.2f, 1.8f, 1.8f));
-                SpawnGuard(root, assets.BomberPrefab, new Vector3(0f, 0f, 20f), 180f);
-                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3f, 0f, 14f), 90f);
-            }));
-            defs.Add(BuildStandardChunk("Chunk_11_VenomWalk", EndlessChunkKind.Standard, 3, 0.9f, assets, root =>
-            {
-                    SpawnHidingSpot(root, assets, new Vector3(-5.2f, 0f, 10f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 15.5f));
-                AddCrate(root, assets, new Vector3(0f, 0.9f, 12f), new Vector3(2.4f, 1.8f, 1.8f));
-                SpawnGuard(root, assets.SpitterPrefab, new Vector3(3f, 0f, 20f), 180f);
-                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3f, 0f, 15f), 90f);
-            }));
-            defs.Add(BuildStandardChunk("Chunk_12_SniperLane", EndlessChunkKind.Standard, 4, 0.8f, assets, root =>
-            {
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 11f));
-                    SpawnHidingSpot(root, assets, new Vector3(5.2f, 0f, 18f));
-                // One sniper at the far end, with two crates to break its lane.
-                AddCrate(root, assets, new Vector3(0f, 0.9f, 8f), new Vector3(2f, 1.8f, 1.4f));
-                AddCrate(root, assets, new Vector3(0f, 0.9f, 15f), new Vector3(2f, 1.8f, 1.4f));
-                SpawnGuard(root, assets.SniperPrefab, new Vector3(0f, 0f, 22f), 180f);
-                SpawnGuard(root, assets.SentinelPrefab, new Vector3(-3.5f, 0f, 18f), 90f);
-                SpawnTurret(root, assets, new Vector3(-5.6f, 0f, 12f), 90f);
-            }));
-
-            return defs;
-        }
-
-        private static EndlessChunkDefinition BuildStandardChunk(
-            string chunkName,
-            EndlessChunkKind kind,
-            int minTier,
-            float weight,
-            BuilderAssets assets,
-            System.Action<Transform> populate)
-        {
-            GameObject root = new GameObject(chunkName);
-            root.AddComponent<EndlessChunkInstance>();
-
-            BuildChunkCorridorBounds(root.transform, assets, 12f, 24f);
-            populate?.Invoke(root.transform);
-
-            string prefabPath = $"{EndlessPrefabsRoot}/{chunkName}.prefab";
-            GameObject prefabObj = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            Object.DestroyImmediate(root);
-
-            string defPath = $"{EndlessDataRoot}/Def_{chunkName}.asset";
-            EndlessChunkDefinition def = AssetDatabase.LoadAssetAtPath<EndlessChunkDefinition>(defPath);
-            if (def == null)
-            {
-                def = ScriptableObject.CreateInstance<EndlessChunkDefinition>();
-                AssetDatabase.CreateAsset(def, defPath);
-            }
-
-            def.chunkId = chunkName;
-            def.kind = kind;
-            def.minTier = minTier;
-            def.weight = weight;
-            def.lengthZ = 24f;
-            def.prefab = prefabObj.GetComponent<EndlessChunkInstance>();
-            EditorUtility.SetDirty(def);
-            return def;
-        }
-
-        private static EndlessChunkDefinition CreateBossArenaChunk(BuilderAssets assets)
-        {
-            const string chunkName = "Chunk_BossArena";
-            GameObject root = new GameObject(chunkName);
-            root.AddComponent<EndlessChunkInstance>();
-
-            float width = 14f;
-            float length = 28f;
-            BuildChunkCorridorBounds(root.transform, assets, width, length);
-
-            // Funnel walls at Z=0 and Z=28 leaving a 4m wide center doorway (X in [-2, +2])
-            AddWall(root.transform, assets, "Funnel_Entry_L", new Vector3(-4.5f, 1.25f, 0.5f), new Vector3(5f, 2.5f, 0.8f));
-            AddWall(root.transform, assets, "Funnel_Entry_R", new Vector3(4.5f, 1.25f, 0.5f), new Vector3(5f, 2.5f, 0.8f));
-            AddWall(root.transform, assets, "Funnel_Exit_L", new Vector3(-4.5f, 1.25f, 27.5f), new Vector3(5f, 2.5f, 0.8f));
-            AddWall(root.transform, assets, "Funnel_Exit_R", new Vector3(4.5f, 1.25f, 27.5f), new Vector3(5f, 2.5f, 0.8f));
-
-            // 4 Cover Crates & 2 Hiding Spots
-            AddCrate(root.transform, assets, new Vector3(-3.0f, 0.9f, 9f), new Vector3(2.2f, 1.8f, 2.0f));
-            AddCrate(root.transform, assets, new Vector3(3.0f, 0.9f, 9f), new Vector3(2.2f, 1.8f, 2.0f));
-            AddCrate(root.transform, assets, new Vector3(-3.0f, 0.9f, 19f), new Vector3(2.2f, 1.8f, 2.0f));
-            AddCrate(root.transform, assets, new Vector3(3.0f, 0.9f, 19f), new Vector3(2.2f, 1.8f, 2.0f));
-            SpawnHidingSpot(root.transform, assets, new Vector3(-6.2f, 0f, 14f));
-            SpawnHidingSpot(root.transform, assets, new Vector3(6.2f, 0f, 14f));
-
-            // Rear & Exit Barriers
-            GameObject rearBarrier = CreateBarrier(root.transform, assets, "RearBarrier", new Vector3(0f, 1.25f, 0.5f), new Vector3(4.2f, 2.5f, 0.6f));
-            rearBarrier.SetActive(false);
-            GameObject exitBarrier = CreateBarrier(root.transform, assets, "ExitBarrier", new Vector3(0f, 1.25f, 27.5f), new Vector3(4.2f, 2.5f, 0.6f));
-            exitBarrier.SetActive(true);
-
-            // 4 Corner Reposition Points
-            Transform[] reposPoints = new Transform[4];
-            Vector3[] cornerPos =
-            {
-                new Vector3(-4.5f, 0f, 8f),
-                new Vector3(4.5f, 0f, 8f),
-                new Vector3(-4.5f, 0f, 20f),
-                new Vector3(4.5f, 0f, 20f)
-            };
-            for (int i = 0; i < 4; i++)
-            {
-                GameObject pt = new GameObject($"BossRepos_{i + 1}");
-                pt.transform.SetParent(root.transform, false);
-                pt.transform.position = cornerPos[i];
-                reposPoints[i] = pt.transform;
-            }
-
-            // Endless Boss Guard converted from Guard_Boss.prefab
-            GameObject bossObj = (GameObject)PrefabUtility.InstantiatePrefab(assets.BossPrefab, root.transform);
-            PrefabUtility.UnpackPrefabInstance(bossObj, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
-            bossObj.transform.position = new Vector3(0f, 0f, 22f);
-            bossObj.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-
-            // The campaign boss prefab uses HunterGuard, so copy the shared fields only and
-            // leave the script reference alone.
-            GunnerGuard oldGunner = bossObj.GetComponent<GunnerGuard>();
-            EndlessBossGuard endlessBoss = bossObj.AddComponent<EndlessBossGuard>();
-            CopySharedFields(oldGunner, endlessBoss);
-            Object.DestroyImmediate(oldGunner);
-
-            // EntryTrigger + BossArenaController
-            GameObject triggerObj = new GameObject("EntryTrigger", typeof(BoxCollider), typeof(BossArenaController));
-            triggerObj.transform.SetParent(root.transform, false);
-            triggerObj.transform.position = new Vector3(0f, 1.0f, 2.5f);
-            BoxCollider trigCol = triggerObj.GetComponent<BoxCollider>();
-            trigCol.isTrigger = true;
-            trigCol.size = new Vector3(12f, 2.5f, 1.5f);
-
-            BossArenaController controller = triggerObj.GetComponent<BossArenaController>();
-            SerializedObject ctrlSo = new SerializedObject(controller);
-            ctrlSo.FindProperty("rearBarrier").objectReferenceValue = rearBarrier;
-            ctrlSo.FindProperty("exitBarrier").objectReferenceValue = exitBarrier;
-            ctrlSo.FindProperty("boss").objectReferenceValue = endlessBoss;
-            SerializedProperty ptsProp = ctrlSo.FindProperty("repositionPoints");
-            ptsProp.arraySize = 4;
-            for (int i = 0; i < 4; i++)
-            {
-                ptsProp.GetArrayElementAtIndex(i).objectReferenceValue = reposPoints[i];
-            }
-            ctrlSo.ApplyModifiedPropertiesWithoutUndo();
-
-            string prefabPath = $"{EndlessPrefabsRoot}/{chunkName}.prefab";
-            GameObject prefabObj = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            Object.DestroyImmediate(root);
-
-            string defPath = $"{EndlessDataRoot}/Def_{chunkName}.asset";
-            EndlessChunkDefinition def = AssetDatabase.LoadAssetAtPath<EndlessChunkDefinition>(defPath);
-            if (def == null)
-            {
-                def = ScriptableObject.CreateInstance<EndlessChunkDefinition>();
-                AssetDatabase.CreateAsset(def, defPath);
-            }
-
-            def.chunkId = chunkName;
-            def.kind = EndlessChunkKind.BossArena;
-            def.minTier = 1;
-            def.weight = 1f;
-            def.lengthZ = length;
-            def.prefab = prefabObj.GetComponent<EndlessChunkInstance>();
-            EditorUtility.SetDirty(def);
-            return def;
-        }
-
-        private static void CopySharedFields(Object source, Object destination)
-        {
-            SerializedObject from = new SerializedObject(source);
-            SerializedObject to = new SerializedObject(destination);
-            SerializedProperty property = from.GetIterator();
-            for (bool enter = true; property.NextVisible(enter); enter = false)
-            {
-                if (property.name != "m_Script" && to.FindProperty(property.propertyPath) != null)
-                {
-                    to.CopyFromSerializedProperty(property);
-                }
-            }
-            to.ApplyModifiedPropertiesWithoutUndo();
-        }
-
+        // StormVisuals makes its own cloud, rain and sound when the scene starts; it only needs the ingredients.
         private static GameObject CreateStormWallPrefab(BuilderAssets assets)
         {
             GameObject root = new GameObject("StormWall");
+            SerializedObject so = new SerializedObject(root.AddComponent<StormVisuals>());
+            so.FindProperty("cloudMaterial").objectReferenceValue = assets.StormCloudMat;
+            so.FindProperty("edgeMaterial").objectReferenceValue = assets.StormEdgeMat;
+            so.FindProperty("rainMaterial").objectReferenceValue = assets.RainMat;
+            so.FindProperty("windLoop").objectReferenceValue = ShadowStrikeAudioBuilder.Wind();
+            so.FindProperty("thunderClip").objectReferenceValue = ShadowStrikeAudioBuilder.Thunder();
+            so.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject trail = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            trail.name = "ShadowTrail";
-            trail.transform.SetParent(root.transform, false);
-            trail.transform.position = new Vector3(0f, 0.08f, -9f);
-            trail.transform.localScale = new Vector3(16f, 0.04f, 18f);
-            Object.DestroyImmediate(trail.GetComponent<Collider>());
-            MeshRenderer trailMr = trail.GetComponent<MeshRenderer>();
-            trailMr.sharedMaterial = assets.StormTrailMat;
-            trailMr.shadowCastingMode = ShadowCastingMode.Off;
-            trailMr.receiveShadows = false;
-
-            GameObject edge = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            edge.name = "LeadingEdge";
-            edge.transform.SetParent(root.transform, false);
-            edge.transform.position = new Vector3(0f, 0.12f, 0f);
-            edge.transform.localScale = new Vector3(16f, 0.08f, 0.4f);
-            Object.DestroyImmediate(edge.GetComponent<Collider>());
-            MeshRenderer edgeMr = edge.GetComponent<MeshRenderer>();
-            edgeMr.sharedMaterial = assets.StormEdgeMat;
-            edgeMr.shadowCastingMode = ShadowCastingMode.Off;
-            edgeMr.receiveShadows = false;
-
-            string prefabPath = $"{EndlessPrefabsRoot}/StormWall.prefab";
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, $"{EndlessPrefabsRoot}/StormWall.prefab");
             Object.DestroyImmediate(root);
             return saved;
         }
 
         private static EndlessModeConfig CreateOrUpdateModeConfig(
             List<EndlessBuffDefinition> buffs,
-            List<EndlessChunkDefinition> chunks,
-            EndlessChunkDefinition bossChunk)
+            List<EndlessChunkDefinition> rooms,
+            ZoneLook[] looks)
         {
             string path = $"{EndlessDataRoot}/EndlessModeConfig.asset";
             EndlessModeConfig config = AssetDatabase.LoadAssetAtPath<EndlessModeConfig>(path);
@@ -633,9 +334,16 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(config, path);
             }
 
+            // The numbers written in EndlessModeConfig are the source of truth, so start from them each time.
+            EndlessModeConfig defaults = ScriptableObject.CreateInstance<EndlessModeConfig>();
+            string assetName = config.name;
+            EditorUtility.CopySerialized(defaults, config);
+            config.name = assetName;
+            Object.DestroyImmediate(defaults);
+
             config.buffCatalog = new List<EndlessBuffDefinition>(buffs);
-            config.chunkCatalog = new List<EndlessChunkDefinition>(chunks);
-            config.bossArenaDefinition = bossChunk;
+            config.chunkCatalog = new List<EndlessChunkDefinition>(rooms);
+            config.zoneLooks = looks;
             EditorUtility.SetDirty(config);
             return config;
         }
@@ -676,7 +384,7 @@ namespace ShadowStrike.Editor
             GameObject hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/GameHUD.prefab");
             GameObject hudObj = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab);
             VirtualJoystick joystick = hudObj.GetComponentInChildren<VirtualJoystick>(true);
-            CreateEventSystem();
+            ShadowStrikeLevelBuilder.CreateEventSystem();
 
             // Player
             GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Player.prefab");
@@ -691,7 +399,7 @@ namespace ShadowStrike.Editor
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow));
             camObj.tag = "MainCamera";
             Camera cam = camObj.GetComponent<Camera>();
-            cam.fieldOfView = 50f;
+            cam.fieldOfView = CameraConfig.FieldOfView;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.10f, 0.14f, 1f);
             TopDownCameraFollow camFollow = camObj.GetComponent<TopDownCameraFollow>();
@@ -705,7 +413,9 @@ namespace ShadowStrike.Editor
 
             // StormWall instance
             GameObject stormObj = (GameObject)PrefabUtility.InstantiatePrefab(stormPrefab);
-            Transform leadingEdge = stormObj.transform.Find("LeadingEdge");
+
+            GuardPool guardPool = new GameObject("GuardPool", typeof(GuardPool)).GetComponent<GuardPool>();
+            StockGuardPool(guardPool);
 
             // EndlessSystem
             GameObject sysObj = new GameObject(
@@ -715,6 +425,8 @@ namespace ShadowStrike.Editor
                 typeof(ShadowStormController),
                 typeof(EndlessProgressionController),
                 typeof(EndlessSpecialEffects),
+                typeof(CombatFeedback),
+                typeof(XpOrbs),
                 typeof(EndlessDebugHarness));
 
             EndlessRunManager runMgr = sysObj.GetComponent<EndlessRunManager>();
@@ -728,20 +440,37 @@ namespace ShadowStrike.Editor
             stormSo.FindProperty("config").objectReferenceValue = config;
             stormSo.FindProperty("playerTransform").objectReferenceValue = playerObj.transform;
             stormSo.FindProperty("playerController").objectReferenceValue = player;
-            stormSo.FindProperty("stormVisualRoot").objectReferenceValue = stormObj.transform;
-            stormSo.FindProperty("leadingEdgeRenderer").objectReferenceValue = leadingEdge != null ? leadingEdge.GetComponent<Renderer>() : null;
+            stormSo.FindProperty("streamer").objectReferenceValue = streamer;
+            stormSo.FindProperty("visuals").objectReferenceValue = stormObj.GetComponent<StormVisuals>();
+            stormSo.FindProperty("boltMarkMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_BoltMark.mat", new Color(0.45f, 0.62f, 1f, 0.38f), transparent: true);
+            stormSo.FindProperty("boltMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Bolt.mat", new Color(0.85f, 0.93f, 1f, 1f), transparent: false);
             stormSo.ApplyModifiedPropertiesWithoutUndo();
+
+            XpOrbs orbs = sysObj.GetComponent<XpOrbs>();
+            SerializedObject orbSo = new SerializedObject(orbs);
+            orbSo.FindProperty("orbMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_XpOrb.mat", new Color(0.35f, 0.95f, 0.85f, 1f), transparent: false);
+            orbSo.FindProperty("orbClip").objectReferenceValue = ShadowStrikeAudioBuilder.Orb();
+            orbSo.FindProperty("player").objectReferenceValue = player;
+            orbSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject feedbackSo = new SerializedObject(sysObj.GetComponent<CombatFeedback>());
+            feedbackSo.FindProperty("font").objectReferenceValue = LoadTmpFont();
+            feedbackSo.FindProperty("barMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_HealthBar.mat", Color.white, transparent: false);
+            feedbackSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject streamerSo = new SerializedObject(streamer);
             streamerSo.FindProperty("config").objectReferenceValue = config;
             streamerSo.FindProperty("player").objectReferenceValue = player;
             streamerSo.FindProperty("cameraFollow").objectReferenceValue = camFollow;
             streamerSo.FindProperty("stormController").objectReferenceValue = storm;
+            streamerSo.FindProperty("guardPool").objectReferenceValue = guardPool;
             streamerSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject progSo = new SerializedObject(prog);
             progSo.FindProperty("config").objectReferenceValue = config;
             progSo.FindProperty("player").objectReferenceValue = player;
+            progSo.FindProperty("streamer").objectReferenceValue = streamer;
+            progSo.FindProperty("orbs").objectReferenceValue = orbs;
             progSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject fxSo = new SerializedObject(fx);
@@ -760,6 +489,8 @@ namespace ShadowStrike.Editor
             runSo.FindProperty("specialEffects").objectReferenceValue = fx;
             runSo.FindProperty("endlessHud").objectReferenceValue = endlessHud;
             runSo.FindProperty("directionalLight").objectReferenceValue = dirLight;
+            runSo.FindProperty("gateClip").objectReferenceValue = ShadowStrikeAudioBuilder.Gate();
+            runSo.FindProperty("prizeClip").objectReferenceValue = ShadowStrikeAudioBuilder.Prize();
             runSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject dbgSo = new SerializedObject(debug);
@@ -769,6 +500,28 @@ namespace ShadowStrike.Editor
             dbgSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, EndlessScenePath);
+        }
+
+        // Enough of each kind for three rooms in a row; a rare fourth is made on the spot.
+        private static void StockGuardPool(GuardPool pool)
+        {
+            var stock = new (GuardKind kind, string prefab, int ready)[]
+            {
+                (GuardKind.Sentinel, "Guard_Sentinel", 7), (GuardKind.Gunner, "Guard_Gunner", 6), (GuardKind.Lookout, "Guard_Lookout", 4),
+                (GuardKind.Hunter, "Guard_Hunter", 4), (GuardKind.Spitter, "Guard_Spitter", 3), (GuardKind.Bomber, "Guard_Bomber", 2),
+                (GuardKind.Sniper, "Guard_Sniper", 2), (GuardKind.Ninja, "Guard_Ninja", 3)
+            };
+            SerializedObject so = new SerializedObject(pool);
+            SerializedProperty kinds = so.FindProperty("kinds");
+            kinds.arraySize = stock.Length;
+            for (int i = 0; i < stock.Length; i++)
+            {
+                SerializedProperty entry = kinds.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("kind").intValue = (int)stock[i].kind;
+                entry.FindPropertyRelative("prefab").objectReferenceValue = PlanGeometry.Prefab(stock[i].prefab).GetComponent<GuardBase>();
+                entry.FindPropertyRelative("ready").intValue = stock[i].ready;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static EndlessHUDController BuildEndlessHUDCanvas()
@@ -787,8 +540,9 @@ namespace ShadowStrike.Editor
             scaler.matchWidthOrHeight = 0.5f;
 
             // Storm Vignette (full-screen bottom tint, non-raycast)
-            GameObject vigObj = CreateRect("StormVignette", canvasObj.transform, new Vector2(0f, 0f), new Vector2(1f, 0.35f));
+            GameObject vigObj = CreateRect("StormVignette", canvasObj.transform, new Vector2(0f, 0f), new Vector2(1f, 0.42f));
             Image vigImg = vigObj.AddComponent<Image>();
+            vigImg.sprite = ShadowStrikeUIBuilder.FadeUpSprite(); // a glow from the bottom edge, so the storm shows through
             vigImg.color = new Color(0.85f, 0.08f, 0.14f, 0f);
             vigImg.raycastTarget = false;
 
@@ -812,35 +566,53 @@ namespace ShadowStrike.Editor
             xpFillImg.type = Image.Type.Filled;
             xpFillImg.fillMethod = Image.FillMethod.Horizontal;
             xpFillImg.fillAmount = 0f;
-            xpFillImg.color = new Color(0.22f, 0.70f, 0.67f, 1f);
+            xpFillImg.color = new Color(0.58f, 0.47f, 0.96f, 1f);
             xpFillImg.raycastTarget = false;
 
+            // Storm meter: the safe ground left behind the player, and how bad the storm is
+            GameObject stormBar = CreateRect("StormBar", safe.transform, new Vector2(0.04f, 0.803f), new Vector2(0.96f, 0.832f));
+            Image stormBg = stormBar.AddComponent<Image>();
+            stormBg.color = new Color(0.08f, 0.09f, 0.14f, 0.9f);
+            stormBg.raycastTarget = false;
+            Image stormFillImg = CreateFill("StormFill", stormBar.transform, whiteSprite, new Color(0.22f, 0.70f, 0.67f, 1f));
+            stormFillImg.fillAmount = 1f;
+            TMP_Text stormDistTxt = CreateHudText("StormDistance", stormBar.transform, font, "STORM", 28, new Vector2(0.02f, 0f), new Vector2(0.45f, 1f), TextAlignmentOptions.Left, Color.white);
+            TMP_Text stormStageTxt = CreateHudText("StormStage", stormBar.transform, font, "RISING WIND", 28, new Vector2(0.40f, 0f), new Vector2(0.98f, 1f), TextAlignmentOptions.Right, Color.white);
+
             // Streak Badge
-            GameObject streakObj = CreateRect("StreakBadge", safe.transform, new Vector2(0.04f, 0.79f), new Vector2(0.46f, 0.83f));
+            GameObject streakObj = CreateRect("StreakBadge", safe.transform, new Vector2(0.04f, 0.762f), new Vector2(0.46f, 0.796f));
             Image streakBg = streakObj.AddComponent<Image>();
             streakBg.color = new Color(0.85f, 0.24f, 0.28f, 0.90f);
             streakBg.raycastTarget = false;
             TMP_Text streakTxt = CreateHudText("StreakText", streakObj.transform, font, "2x STREAK", 24, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, Color.white);
 
-            // Boss Armor Pip Bar
-            GameObject bossBar = CreateRect("BossPipBar", safe.transform, new Vector2(0.25f, 0.78f), new Vector2(0.75f, 0.83f));
-            HorizontalLayoutGroup hlg = bossBar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 12f;
-            hlg.childAlignment = TextAnchor.MiddleCenter;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            Image[] bossPips = new Image[4];
-            for (int i = 0; i < 4; i++)
-            {
-                GameObject pip = new GameObject($"BossPip_{i}", typeof(RectTransform), typeof(Image));
-                pip.transform.SetParent(bossBar.transform, false);
-                bossPips[i] = pip.GetComponent<Image>();
-                bossPips[i].color = new Color(0.95f, 0.79f, 0.30f, 1f);
-                bossPips[i].raycastTarget = false;
-            }
+            // What the gate is waiting for, and an arrow to it once it is open
+            GameObject objective = CreateRect("ObjectiveBadge", safe.transform, new Vector2(0.48f, 0.762f), new Vector2(0.96f, 0.796f));
+            Image objectiveBg = objective.AddComponent<Image>();
+            objectiveBg.color = new Color(0.42f, 0.13f, 0.18f, 0.92f);
+            objectiveBg.raycastTarget = false;
+            TMP_Text objectiveTxt = CreateHudText("ObjectiveText", objective.transform, font, string.Empty, 26, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f), TextAlignmentOptions.Center, Color.white);
+            objectiveTxt.enableAutoSizing = true;
+            objectiveTxt.fontSizeMin = 16;
+            objectiveTxt.fontSizeMax = 26;
+
+            GameObject arrow = CreateRect("ExitArrow", safe.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            arrow.GetComponent<RectTransform>().sizeDelta = new Vector2(110f, 110f);
+            Image arrowImg = arrow.AddComponent<Image>();
+            arrowImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{ShadowStrikeAssetBuilder.ArtRoot}/UI/ui_chevron.png");
+            arrowImg.color = new Color(0.35f, 0.95f, 0.85f, 0.95f);
+            arrowImg.raycastTarget = false;
+
+            // Boss health
+            GameObject bossBar = CreateRect("BossBar", safe.transform, new Vector2(0.12f, 0.715f), new Vector2(0.88f, 0.752f));
+            Image bossBg = bossBar.AddComponent<Image>();
+            bossBg.color = new Color(0.08f, 0.09f, 0.14f, 0.92f);
+            bossBg.raycastTarget = false;
+            Image bossFillImg = CreateFill("BossFill", bossBar.transform, whiteSprite, new Color(0.88f, 0.22f, 0.30f, 1f));
+            TMP_Text bossTxt = CreateHudText("BossText", bossBar.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, Color.white);
 
             // Status Banner
-            GameObject bannerObj = CreateRect("StatusBanner", safe.transform, new Vector2(0.10f, 0.70f), new Vector2(0.90f, 0.76f));
+            GameObject bannerObj = CreateRect("StatusBanner", safe.transform, new Vector2(0.10f, 0.655f), new Vector2(0.90f, 0.705f));
             Image bannerBg = bannerObj.AddComponent<Image>();
             bannerBg.color = new Color(0.08f, 0.10f, 0.14f, 0.85f);
             bannerBg.raycastTarget = false;
@@ -896,8 +668,16 @@ namespace ShadowStrike.Editor
             so.FindProperty("streakBadge").objectReferenceValue = streakObj;
             so.FindProperty("streakText").objectReferenceValue = streakTxt;
             so.FindProperty("stormVignetteImage").objectReferenceValue = vigImg;
-            so.FindProperty("bossPipBarRoot").objectReferenceValue = bossBar;
-            SetArrayProp(so.FindProperty("bossPipImages"), bossPips);
+            so.FindProperty("stormFill").objectReferenceValue = stormFillImg;
+            so.FindProperty("stormDistanceText").objectReferenceValue = stormDistTxt;
+            so.FindProperty("stormStageText").objectReferenceValue = stormStageTxt;
+            so.FindProperty("objectiveRoot").objectReferenceValue = objective;
+            so.FindProperty("objectiveBack").objectReferenceValue = objectiveBg;
+            so.FindProperty("objectiveText").objectReferenceValue = objectiveTxt;
+            so.FindProperty("exitArrow").objectReferenceValue = arrow.GetComponent<RectTransform>();
+            so.FindProperty("bossBarRoot").objectReferenceValue = bossBar;
+            so.FindProperty("bossFill").objectReferenceValue = bossFillImg;
+            so.FindProperty("bossText").objectReferenceValue = bossTxt;
             so.FindProperty("bannerRoot").objectReferenceValue = bannerObj;
             so.FindProperty("bannerText").objectReferenceValue = bannerTxt;
             so.FindProperty("draftModalRoot").objectReferenceValue = modalObj;
@@ -929,185 +709,6 @@ namespace ShadowStrike.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        private static void BuildChunkCorridorBounds(Transform parent, BuilderAssets assets, float width, float length)
-        {
-            // Each chunk paths on its own grid, which travels with it.
-            GameObject nav = new GameObject("NavGrid", typeof(ShadowStrike.Level.NavGrid));
-            nav.transform.SetParent(parent, false);
-            SerializedObject navSo = new SerializedObject(nav.GetComponent<ShadowStrike.Level.NavGrid>());
-            navSo.FindProperty("width").floatValue = width;
-            navSo.FindProperty("length").floatValue = length;
-            navSo.FindProperty("origin").vector2Value = new Vector2(-width * 0.5f, 0f);
-            navSo.ApplyModifiedPropertiesWithoutUndo();
-
-            float halfW = width * 0.5f;
-            float centerZ = length * 0.5f;
-
-            GameObject floor = new GameObject("Floor", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            floor.transform.SetParent(parent, false);
-            floor.transform.position = new Vector3(0f, -0.25f, centerZ);
-            floor.transform.localScale = new Vector3(width + 1f, 0.5f, length);
-            floor.GetComponent<MeshFilter>().sharedMesh = assets.FloorMesh;
-            MeshRenderer mr = floor.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = assets.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-
-            AddWall(parent, assets, "Wall_Left", new Vector3(-halfW - 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length));
-            AddWall(parent, assets, "Wall_Right", new Vector3(halfW + 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length));
-        }
-
-        private static void AddWall(Transform parent, BuilderAssets assets, string name, Vector3 pos, Vector3 scale)
-        {
-            GameObject wall = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            wall.transform.SetParent(parent, false);
-            wall.transform.position = pos;
-            wall.transform.localScale = scale;
-            wall.layer = assets.ObstacleLayer;
-            wall.GetComponent<MeshFilter>().sharedMesh = assets.WallMesh;
-            MeshRenderer mr = wall.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = assets.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-        }
-
-        private static void AddCrate(Transform parent, BuilderAssets assets, Vector3 pos, Vector3 scale)
-        {
-            GameObject crate = new GameObject("CoverObstacle", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            crate.transform.SetParent(parent, false);
-            crate.transform.position = pos;
-            crate.transform.localScale = scale;
-            crate.layer = assets.ObstacleLayer;
-            crate.GetComponent<MeshFilter>().sharedMesh = assets.CrateMesh;
-            MeshRenderer mr = crate.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = assets.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-        }
-
-        private static GameObject CreateBarrier(Transform parent, BuilderAssets assets, string name, Vector3 pos, Vector3 scale)
-        {
-            GameObject barrier = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            barrier.transform.SetParent(parent, false);
-            barrier.transform.position = pos;
-            barrier.transform.localScale = scale;
-            barrier.layer = assets.ObstacleLayer;
-            barrier.GetComponent<MeshFilter>().sharedMesh = assets.WallMesh;
-            MeshRenderer mr = barrier.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = assets.BarrierMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            return barrier;
-        }
-
-        private static GameObject SpawnGuard(Transform parent, GameObject prefab, Vector3 pos, float yawDeg, params Vector3[] waypoints)
-        {
-            GameObject guardObj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            guardObj.transform.position = pos;
-            guardObj.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
-
-            if (prefab.name == "Guard_Sniper")
-            {
-                SerializedObject sweep = new SerializedObject(guardObj.GetComponent<GuardBase>());
-                SerializedProperty headings = sweep.FindProperty("lookHeadings");
-                headings.arraySize = 2;
-                headings.GetArrayElementAtIndex(0).floatValue = -LevelPlan.SniperSweep;
-                headings.GetArrayElementAtIndex(1).floatValue = LevelPlan.SniperSweep;
-                sweep.ApplyModifiedPropertiesWithoutUndo();
-            }
-
-            if (waypoints != null && waypoints.Length > 0)
-            {
-                GameObject wpContainer = new GameObject($"{guardObj.name}_Waypoints");
-                wpContainer.transform.SetParent(parent, false);
-                for (int i = 0; i < waypoints.Length; i++)
-                {
-                    GameObject wp = new GameObject($"WP_{i + 1}");
-                    wp.transform.SetParent(wpContainer.transform, false);
-                    wp.transform.position = waypoints[i];
-                }
-
-                GuardBase guard = guardObj.GetComponent<GuardBase>();
-                SerializedObject so = new SerializedObject(guard);
-                so.FindProperty("waypointContainer").objectReferenceValue = wpContainer.transform;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
-
-            return guardObj;
-        }
-
-        private static TurretHazard SpawnTurret(Transform parent, BuilderAssets assets, Vector3 pos, float yawDeg)
-        {
-            GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(assets.TurretPrefab, parent);
-            obj.transform.position = pos;
-            obj.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
-            return obj.GetComponent<TurretHazard>();
-        }
-
-        private static void SpawnLaser(Transform parent, GameObject prefab, Vector3 pos, float yawDeg, float phaseOffset = 0f)
-        {
-            GameObject laserObj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            laserObj.transform.position = pos;
-            laserObj.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
-            if (phaseOffset != 0f)
-            {
-                SerializedObject so = new SerializedObject(laserObj.GetComponent<ShadowStrike.Hazards.LaserHazard>());
-                so.FindProperty("phaseOffsetSeconds").floatValue = phaseOffset;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
-        }
-
-        private static void SpawnHidingSpot(Transform parent, BuilderAssets assets, Vector3 pos)
-        {
-            GameObject spotObj = (GameObject)PrefabUtility.InstantiatePrefab(assets.HidingSpotPrefab, parent);
-            spotObj.transform.position = pos;
-        }
-
-        private static void CreateEventSystem()
-        {
-            GameObject es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            es.GetComponent<EventSystem>().sendNavigationEvents = false;
-            InputSystemUIInputModule uiModule = es.GetComponent<InputSystemUIInputModule>();
-
-            const string actionsPath = "Assets/InputSystem_Actions.inputactions";
-            InputActionAsset actionsAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(actionsPath);
-            if (actionsAsset != null)
-            {
-                uiModule.actionsAsset = actionsAsset;
-                Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(actionsPath);
-                uiModule.point = FindActionRef(subAssets, "UI/Point");
-                uiModule.leftClick = FindActionRef(subAssets, "UI/Click");
-                uiModule.rightClick = FindActionRef(subAssets, "UI/RightClick");
-                uiModule.middleClick = FindActionRef(subAssets, "UI/MiddleClick");
-                uiModule.scrollWheel = FindActionRef(subAssets, "UI/ScrollWheel");
-                uiModule.move = FindActionRef(subAssets, "UI/Navigate");
-                uiModule.submit = FindActionRef(subAssets, "UI/Submit");
-                uiModule.cancel = FindActionRef(subAssets, "UI/Cancel");
-            }
-            else
-            {
-                uiModule.AssignDefaultActions();
-            }
-        }
-
-        private static InputActionReference FindActionRef(Object[] subAssets, string actionName)
-        {
-            for (int i = 0; i < subAssets.Length; i++)
-            {
-                if (subAssets[i] is InputActionReference actionRef && actionRef.action != null)
-                {
-                    string fullName = actionRef.action.actionMap != null
-                        ? $"{actionRef.action.actionMap.name}/{actionRef.action.name}"
-                        : actionRef.action.name;
-                    if (fullName == actionName)
-                    {
-                        return actionRef;
-                    }
-                }
-            }
-            return null;
-        }
-
         private static TMP_FontAsset LoadTmpFont()
         {
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>($"{ShadowStrikeAssetBuilder.ArtRoot}/Fonts/ShadowStrike_TMP_Font.asset");
@@ -1124,6 +725,17 @@ namespace ShadowStrike.Editor
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
             return obj;
+        }
+
+        private static Image CreateFill(string name, Transform parent, Sprite sprite, Color colour)
+        {
+            Image fill = CreateRect(name, parent, Vector2.zero, Vector2.one).AddComponent<Image>();
+            fill.sprite = sprite;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.color = colour;
+            fill.raycastTarget = false;
+            return fill;
         }
 
         private static TMP_Text CreateHudText(string name, Transform parent, TMP_FontAsset font, string textValue, int fontSize, Vector2 anchorMin, Vector2 anchorMax, TextAlignmentOptions align, Color color)

@@ -62,6 +62,27 @@ namespace ShadowStrike.Editor
             {
                 RebuildAllAnimatedCharacters();
             }
+            MendLoadedCharacters();
+        }
+
+        /// <summary>
+        /// Characters the open editor has loaded can be left pointing at a controller that has since been deleted,
+        /// though their files are right, and stand in a T-pose. Reading those files again mends them.
+        /// </summary>
+        public static void MendLoadedCharacters()
+        {
+            HashSet<string> broken = new HashSet<string>();
+            foreach (Animator animator in Resources.FindObjectsOfTypeAll<Animator>())
+            {
+                if (animator.runtimeAnimatorController != null || !EditorUtility.IsPersistent(animator)) continue;
+                string path = AssetDatabase.GetAssetPath(animator);
+                if (path.StartsWith(ShadowStrikeAssetBuilder.PrefabsRoot)) broken.Add(path);
+            }
+            foreach (string path in broken)
+            {
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            if (broken.Count > 0) Debug.Log($"[Shadow Strike] Reloaded characters that had lost their animations: {string.Join(", ", broken)}");
         }
 
         [MenuItem("Shadow Strike/5. Rebuild Animated Characters & Controllers", false, 24)]
@@ -102,8 +123,6 @@ namespace ShadowStrike.Editor
                 return null;
             }
 
-            EnsureAllControllersAndMaterials();
-
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(blinkPrefab);
             PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             instance.name = "CharacterModel";
@@ -131,10 +150,7 @@ namespace ShadowStrike.Editor
 
             animator.runtimeAnimatorController = GetControllerForRole(role);
             animator.applyRootMotion = false;
-            // Off-screen guards keep their state but skip posing the skeleton.
-            animator.cullingMode = role == BlinkCharacterRole.Player
-                ? AnimatorCullingMode.AlwaysAnimate
-                : AnimatorCullingMode.CullUpdateTransforms;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.updateMode = AnimatorUpdateMode.Normal;
 
             Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
@@ -199,20 +215,29 @@ namespace ShadowStrike.Editor
             return null;
         }
 
+        // An existing controller is emptied and refilled, never deleted: characters the open editor has already
+        // loaded would go on pointing at the deleted one and stand in a T-pose until Unity was restarted.
         private static AnimatorController CreateController(string fileName)
         {
             string path = $"{AnimationsRoot}/{fileName}";
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(path) != null)
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (controller == null) return AnimatorController.CreateAnimatorControllerAtPath(path);
+
+            controller.parameters = new AnimatorControllerParameter[0];
+            controller.layers = new AnimatorControllerLayer[0];
+            foreach (Object part in AssetDatabase.LoadAllAssetsAtPath(path))
             {
-                AssetDatabase.DeleteAsset(path);
+                if (part != null && part != controller) Object.DestroyImmediate(part, true);
             }
-            return AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.AddLayer("Base Layer");
+            return controller;
         }
 
         private static void BuildPlayerController()
         {
             AnimatorController controller = CreateController("PlayerAnimator.controller");
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Moving", AnimatorControllerParameterType.Bool);
             controller.AddParameter("IsHidden", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("AttackIndex", AnimatorControllerParameterType.Int);
@@ -263,9 +288,9 @@ namespace ShadowStrike.Editor
             AddExitTransition(atkSlash, locomotion, 0.82f, 0.1f);
             AddExitTransition(atkSpin, locomotion, 0.78f, 0.12f);
             AddExitTransition(atkRoll, locomotion, 0.85f, 0.1f);
-            AddMoveInterrupt(atkSlash, locomotion, 0.35f);
-            AddMoveInterrupt(atkSpin, locomotion, 0.25f);
-            AddMoveInterrupt(atkRoll, locomotion, 0.45f);
+            AddMoveInterrupt(atkSlash, locomotion);
+            AddMoveInterrupt(atkSpin, locomotion);
+            AddMoveInterrupt(atkRoll, locomotion);
 
             // 4. Hit Stagger
             AnimatorState getHit = sm.AddState("GetHit");
@@ -281,7 +306,7 @@ namespace ShadowStrike.Editor
             hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Caught");
             hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Victory");
             AddExitTransition(getHit, locomotion, 0.85f, 0.1f);
-            AddMoveInterrupt(getHit, locomotion, 0.3f);
+            AddMoveInterrupt(getHit, locomotion);
 
             // 5. Caught by Sentinel (StunnedLoop), Death, and Level Victory (Buff)
             AnimatorState caught = sm.AddState("Caught");
@@ -302,7 +327,6 @@ namespace ShadowStrike.Editor
         private static void BuildSentinelController()
         {
             AnimatorController controller = CreateController("SentinelAnimator.controller");
-            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("IsSuspicious", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Alert", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
@@ -310,20 +334,15 @@ namespace ShadowStrike.Editor
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
-            AnimatorState patrol = controller.CreateBlendTreeInController("Patrol", out BlendTree patrolTree, 0);
-            patrolTree.blendParameter = "Speed";
-            patrolTree.blendType = BlendTreeType.Simple1D;
-            patrolTree.AddChild(LoadBlinkClip("Movement/Idle.fbx", "Idle"), 0f);
-            patrolTree.AddChild(LoadBlinkClip("Movement/RunForward.fbx", "RunForward"), 1f);
-            patrol.speed = 0.78f;
+            AnimatorState patrol = AddStance(sm, "Patrol", "Movement/Idle.fbx", "Idle", 0.78f);
+            AnimatorState suspicious = AddStance(sm, "Suspicious", "Combat/IdleCombat.fbx", "IdleCombat", 0.92f);
             sm.defaultState = patrol;
 
-            AnimatorState suspicious = controller.CreateBlendTreeInController("Suspicious", out BlendTree suspTree, 0);
-            suspTree.blendParameter = "Speed";
-            suspTree.blendType = BlendTreeType.Simple1D;
-            suspTree.AddChild(LoadBlinkClip("Combat/IdleCombat.fbx", "IdleCombat"), 0f);
-            suspTree.AddChild(LoadBlinkClip("Movement/RunForward.fbx", "RunForward"), 1f);
-            suspicious.speed = 0.92f;
+            AnimatorState walk = AddWalk(controller, "Movement/Idle.fbx", "Idle");
+            AddMoveInterrupt(patrol, walk);
+            AddMoveInterrupt(suspicious, walk);
+            AddStop(walk, suspicious, "IsSuspicious");
+            AddStop(walk, patrol);
 
             AddBoolTransition(patrol, suspicious, "IsSuspicious", true, 0.1f);
             AddBoolTransition(suspicious, patrol, "IsSuspicious", false, 0.15f);
@@ -333,17 +352,16 @@ namespace ShadowStrike.Editor
             alertShout.speed = 1.35f;
             AddAnyStateTrigger(sm, alertShout, "Alert", 0.06f);
             AddExitTransition(alertShout, suspicious, 0.7f, 0.12f);
-            AddMoveInterrupt(alertShout, suspicious, 0.3f);
-            AddStrike(controller, sm, suspicious);
+            AddMoveInterrupt(alertShout, walk);
+            AddStrike(controller, sm, suspicious, walk);
 
-            AddGuardHitAndDeath(sm, patrol);
+            AddGuardHitAndDeath(sm, patrol, walk);
             EditorUtility.SetDirty(controller);
         }
 
         private static void BuildGunnerController()
         {
             AnimatorController controller = CreateController("GunnerAnimator.controller");
-            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("IsAttacking", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Fire", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
@@ -351,16 +369,15 @@ namespace ShadowStrike.Editor
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
-            AnimatorState patrol = controller.CreateBlendTreeInController("Patrol", out BlendTree patrolTree, 0);
-            patrolTree.blendParameter = "Speed";
-            patrolTree.blendType = BlendTreeType.Simple1D;
-            patrolTree.AddChild(LoadBlinkClip("Movement/Idle.fbx", "Idle"), 0f);
-            patrolTree.AddChild(LoadBlinkClip("Movement/RunForward.fbx", "RunForward"), 1f);
-            patrol.speed = 0.82f;
+            AnimatorState patrol = AddStance(sm, "Patrol", "Movement/Idle.fbx", "Idle", 0.82f);
+            AnimatorState aimReady = AddStance(sm, "AimReady", "Combat/IdleCombat.fbx", "IdleCombat", 1f);
             sm.defaultState = patrol;
 
-            AnimatorState aimReady = sm.AddState("AimReady");
-            aimReady.motion = LoadBlinkClip("Combat/IdleCombat.fbx", "IdleCombat");
+            AnimatorState walk = AddWalk(controller, "Movement/Idle.fbx", "Idle");
+            AddMoveInterrupt(patrol, walk);
+            AddMoveInterrupt(aimReady, walk);
+            AddStop(walk, aimReady, "IsAttacking");
+            AddStop(walk, patrol);
 
             AnimatorState fireShot = sm.AddState("FireShot");
             fireShot.motion = LoadBlinkClip("Combat/BowShot.fbx", "BowShot");
@@ -371,17 +388,16 @@ namespace ShadowStrike.Editor
 
             AddAnyStateTrigger(sm, fireShot, "Fire", 0.04f);
             AddExitTransition(fireShot, aimReady, 0.85f, 0.08f);
-            AddMoveInterrupt(fireShot, patrol, 0.2f);
-            AddStrike(controller, sm, patrol);
+            AddMoveInterrupt(fireShot, walk);
+            AddStrike(controller, sm, patrol, walk);
 
-            AddGuardHitAndDeath(sm, patrol);
+            AddGuardHitAndDeath(sm, patrol, walk);
             EditorUtility.SetDirty(controller);
         }
 
         private static void BuildBossController()
         {
             AnimatorController controller = CreateController("BossAnimator.controller");
-            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("IsSuspicious", AnimatorControllerParameterType.Bool);
             controller.AddParameter("IsAttacking", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Fire", AnimatorControllerParameterType.Trigger);
@@ -391,16 +407,16 @@ namespace ShadowStrike.Editor
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
-            AnimatorState patrol = controller.CreateBlendTreeInController("BossPatrol", out BlendTree patrolTree, 0);
-            patrolTree.blendParameter = "Speed";
-            patrolTree.blendType = BlendTreeType.Simple1D;
-            patrolTree.AddChild(LoadBlinkClip("Combat/IdleCombat.fbx", "IdleCombat"), 0f);
-            patrolTree.AddChild(LoadBlinkClip("Movement/RunForward.fbx", "RunForward"), 1f);
-            patrol.speed = 0.68f;
+            AnimatorState patrol = AddStance(sm, "BossPatrol", "Combat/IdleCombat.fbx", "IdleCombat", 0.68f);
+            AnimatorState combatStance = AddStance(sm, "BossStance", "Combat/BlockingLoop.fbx", "BlockingLoop", 1f);
             sm.defaultState = patrol;
 
-            AnimatorState combatStance = sm.AddState("BossStance");
-            combatStance.motion = LoadBlinkClip("Combat/BlockingLoop.fbx", "BlockingLoop");
+            AnimatorState walk = AddWalk(controller, "Combat/IdleCombat.fbx", "IdleCombat");
+            AddMoveInterrupt(patrol, walk);
+            AddMoveInterrupt(combatStance, walk);
+            AddStop(walk, combatStance, "IsAttacking");
+            AddStop(walk, combatStance, "IsSuspicious");
+            AddStop(walk, patrol);
 
             AnimatorState bossFire = sm.AddState("BossCastFire");
             bossFire.motion = LoadBlinkClip("Combat/SpellCast.fbx", "SpellCast");
@@ -412,15 +428,11 @@ namespace ShadowStrike.Editor
 
             AddBoolTransition(patrol, combatStance, "IsAttacking", true, 0.08f);
             AddBoolTransition(patrol, combatStance, "IsSuspicious", true, 0.1f);
-            // Only stand in the stance while standing, or a running boss would flicker between the two.
-            foreach (AnimatorStateTransition enter in patrol.transitions)
-            {
-                enter.AddCondition(AnimatorConditionMode.Less, 0.5f, "Speed");
-            }
 
             AnimatorStateTransition backToPatrol = combatStance.AddTransition(patrol);
             backToPatrol.hasExitTime = false;
             backToPatrol.duration = 0.14f;
+            backToPatrol.interruptionSource = TransitionInterruptionSource.Destination;
             backToPatrol.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsAttacking");
             backToPatrol.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsSuspicious");
 
@@ -429,23 +441,22 @@ namespace ShadowStrike.Editor
 
             AddAnyStateTrigger(sm, bossAlert, "Alert", 0.06f);
             AddExitTransition(bossAlert, combatStance, 0.7f, 0.12f);
-            AddMoveInterrupt(bossAlert, patrol, 0.3f);
-            AddMoveInterrupt(bossFire, patrol, 0.2f);
-            AddMoveInterrupt(combatStance, patrol, 0f);
-            AddStrike(controller, sm, patrol);
+            AddMoveInterrupt(bossAlert, walk);
+            AddMoveInterrupt(bossFire, walk);
+            AddStrike(controller, sm, patrol, walk);
 
-            AddGuardHitAndDeath(sm, patrol, deathSpeed: 0.85f);
+            AddGuardHitAndDeath(sm, patrol, walk, deathSpeed: 0.85f);
             EditorUtility.SetDirty(controller);
         }
 
-        private static void AddGuardHitAndDeath(AnimatorStateMachine sm, AnimatorState returnState, float deathSpeed = 1.0f)
+        private static void AddGuardHitAndDeath(AnimatorStateMachine sm, AnimatorState returnState, AnimatorState walk, float deathSpeed = 1.0f)
         {
             AnimatorState hitState = sm.AddState("GetHit");
             hitState.motion = LoadBlinkClip("Combat/GetHit.fbx", "GetHit");
             hitState.speed = 1.4f;
             AddAnyStateTrigger(sm, hitState, "Hit", 0.04f);
             AddExitTransition(hitState, returnState, 0.88f, 0.1f);
-            AddMoveInterrupt(hitState, returnState, 0.3f);
+            AddMoveInterrupt(hitState, walk);
 
             AnimatorState deathState = sm.AddState("Death");
             deathState.motion = LoadBlinkClip("Combat/Death.fbx", "Death");
@@ -453,18 +464,90 @@ namespace ShadowStrike.Editor
             AddAnyStateTrigger(sm, deathState, "Dead", 0.06f);
         }
 
-        // Once the body is moving, the legs must run: leave the pose after this much of it.
-        private static void AddMoveInterrupt(AnimatorState from, AnimatorState to, float earliest)
+        private static AnimatorState AddStance(AnimatorStateMachine sm, string stateName, string fbx, string clip, float speed)
         {
-            AnimatorStateTransition tr = from.AddTransition(to);
-            tr.hasExitTime = earliest > 0f;
-            tr.exitTime = earliest;
+            AnimatorState stance = sm.AddState(stateName);
+            stance.motion = LoadBlinkClip(fbx, clip);
+            stance.speed = speed;
+            return stance;
+        }
+
+        // All a guard's walking happens in this one state: the running clips laid out by direction round
+        // a standing pose. GuardBase sets the direction, the length of the step and the cadence.
+        private static AnimatorState AddWalk(AnimatorController controller, string standingFbx, string standingClip)
+        {
+            controller.AddParameter("Moving", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("MoveX", AnimatorControllerParameterType.Float);
+            controller.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = "Cadence",
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = 1f
+            });
+
+            AnimatorState walk = controller.CreateBlendTreeInController("Walk", out BlendTree tree, 0);
+            walk.speedParameterActive = true;
+            walk.speedParameter = "Cadence";
+            tree.blendType = BlendTreeType.FreeformDirectional2D;
+            tree.blendParameter = "MoveX";
+            tree.blendParameterY = "MoveZ";
+
+            // The offsets bring every clip's left foot down at the same moment as RunForward's.
+            // The pack has the names of its two forward diagonals the wrong way round.
+            AddStep(tree, "RunForward", 0f, 0f);
+            AddStep(tree, "RunLeft", 45f, 0f);
+            AddStep(tree, "StrafeRight", 90f, 0.44f);
+            AddStep(tree, "RunBackwardRight", 135f, 0.1f);
+            AddStep(tree, "RunBackward", 180f, 0.1f);
+            AddStep(tree, "RunBackwardLeft", 225f, 0.1f);
+            AddStep(tree, "StrafeLeft", 270f, 0.89f);
+            AddStep(tree, "RunRight", 315f, 0f);
+
+            // Mixed in to shorten the step. Clips in a blend share one length, so the standing clip,
+            // which is far longer, is sped up to match or it would drag the legs down with it.
+            AnimationClip standing = LoadBlinkClip(standingFbx, standingClip);
+            tree.AddChild(standing, Vector2.zero);
+            ChildMotion[] steps = tree.children;
+            float runLength = ((AnimationClip)steps[0].motion).length;
+            steps[steps.Length - 1].timeScale = standing.length / runLength;
+            tree.children = steps;
+            return walk;
+        }
+
+        private static void AddStep(BlendTree tree, string clip, float degrees, float cycleOffset)
+        {
+            float radians = degrees * Mathf.Deg2Rad;
+            tree.AddChild(LoadBlinkClip($"Movement/{clip}.fbx", clip), new Vector2(Mathf.Sin(radians), Mathf.Cos(radians)));
+            ChildMotion[] steps = tree.children;
+            steps[steps.Length - 1].cycleOffset = cycleOffset;
+            tree.children = steps;
+        }
+
+        // The moment the body travels the legs must carry it, whatever pose it was in. Deliberately no
+        // exit time: Unity tests such a condition on the single frame that passes it, and nearly always misses.
+        private static void AddMoveInterrupt(AnimatorState from, AnimatorState walk)
+        {
+            AnimatorStateTransition tr = from.AddTransition(walk);
+            tr.hasExitTime = false;
             tr.duration = 0.1f;
-            tr.AddCondition(AnimatorConditionMode.Greater, 0.5f, "Speed");
+            tr.interruptionSource = TransitionInterruptionSource.Destination;
+            tr.AddCondition(AnimatorConditionMode.If, 0f, "Moving");
+        }
+
+        // Standing still again. Add the poses that need a flag first; the plain one catches the rest.
+        private static void AddStop(AnimatorState walk, AnimatorState to, string flag = null)
+        {
+            AnimatorStateTransition tr = walk.AddTransition(to);
+            tr.hasExitTime = false;
+            tr.duration = 0.15f;
+            tr.interruptionSource = TransitionInterruptionSource.Destination;
+            tr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Moving");
+            if (flag != null) tr.AddCondition(AnimatorConditionMode.If, 0f, flag);
         }
 
         // A melee blow: the Warden's halberd and the Ninja's dash.
-        private static void AddStrike(AnimatorController controller, AnimatorStateMachine sm, AnimatorState returnState)
+        private static void AddStrike(AnimatorController controller, AnimatorStateMachine sm, AnimatorState returnState, AnimatorState walk)
         {
             controller.AddParameter("Strike", AnimatorControllerParameterType.Trigger);
             AnimatorState strike = sm.AddState("Strike");
@@ -472,6 +555,7 @@ namespace ShadowStrike.Editor
             strike.speed = 1.2f;
             AddAnyStateTrigger(sm, strike, "Strike", 0.05f);
             AddExitTransition(strike, returnState, 0.85f, 0.1f);
+            AddMoveInterrupt(strike, walk);
         }
 
         private static void AddAttackVariant(AnimatorStateMachine sm, AnimatorState targetState, int index)
@@ -492,6 +576,7 @@ namespace ShadowStrike.Editor
             AnimatorStateTransition tr = from.AddTransition(to);
             tr.hasExitTime = false;
             tr.duration = duration;
+            tr.interruptionSource = TransitionInterruptionSource.Destination;
             tr.AddCondition(value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, param);
         }
 
@@ -519,6 +604,7 @@ namespace ShadowStrike.Editor
             tr.hasExitTime = true;
             tr.exitTime = exitTime;
             tr.duration = duration;
+            tr.interruptionSource = TransitionInterruptionSource.Destination;
         }
 
         private static MaterialSet GetOrCreateRoleMaterials(BlinkCharacterRole role)

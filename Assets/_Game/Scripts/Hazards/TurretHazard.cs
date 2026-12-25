@@ -28,6 +28,7 @@ namespace ShadowStrike.Hazards
         private AttackTelegraph _aim;
         private float _angle;
         private float _direction = 1f;
+        private float _firstDirection = 1f;
         private float _pause;
         private float _lock;
         private float _cooldown;
@@ -147,8 +148,12 @@ namespace ShadowStrike.Hazards
             if (!on && _aim != null) _aim.Hide();
         }
 
-        /// <summary>Call after endless mode moves or reuses a chunk.</summary>
-        public void Rebase() => _baseRotation = transform.rotation;
+        /// <summary>Call after endless mode has put a room in place; a mirrored one sweeps the other way first.</summary>
+        public void Rebase(bool mirrored = false)
+        {
+            _baseRotation = transform.rotation;
+            _firstDirection = mirrored ? -1f : 1f;
+        }
 
         private void OnDisable()
         {
@@ -159,7 +164,7 @@ namespace ShadowStrike.Hazards
         public void ResetState()
         {
             _angle = 0f;
-            _direction = 1f;
+            _direction = _firstDirection;
             _pause = 0f;
             _lock = 0f;
             _cooldown = 0f;

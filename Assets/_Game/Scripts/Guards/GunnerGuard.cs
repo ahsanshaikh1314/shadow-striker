@@ -51,8 +51,7 @@ namespace ShadowStrike.Guards
                 NotifySpotted();
             }
             CurrentState = GuardState.Attack;
-            UpdateAnimatorSpeed(0f);
-            SetAttackAnimator(ShowAttackPose);
+            SetAttackAnimator(true);
 
             Vector3 targetPos = Sensor.PlayerTransform.position;
             float lockTime = settings != null ? settings.aimLockTime : 0f;
@@ -93,9 +92,6 @@ namespace ShadowStrike.Guards
             }
         }
 
-        /// <summary>False while a subclass is on the move and should keep its walk animation.</summary>
-        protected virtual bool ShowAttackPose => true;
-
         protected override bool CanBeAutoKilled()
         {
             // Per Sections 3.2 and 13.4, a firing Gunner is still killable from its back arc.
@@ -135,6 +131,9 @@ namespace ShadowStrike.Guards
         }
 
         protected override void OnStaggered() => ResetCombatTimers();
+
+        // The aim must not outlive the fight that called for it.
+        protected override void OnErrand() => ResetCombatTimers();
 
         protected override void CompleteKill()
         {
@@ -187,7 +186,8 @@ namespace ShadowStrike.Guards
                 Projectile.Spawn(projectilePrefab, spawnPos, Quaternion.Euler(0f, angle, 0f) * aimDir, weaponSettings);
             }
 
-            if (CharacterAnimator != null && ShowAttackPose)
+            // The shot is a standing animation; on the move the legs matter more.
+            if (CharacterAnimator != null && !IsWalking)
             {
                 CharacterAnimator.SetTrigger(AnimFireHash);
             }

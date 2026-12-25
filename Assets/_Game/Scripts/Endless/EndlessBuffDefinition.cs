@@ -25,6 +25,11 @@ namespace ShadowStrike.Endless
         public float visionRangeMultDelta;
         public float sentinelFillRateMultDelta;
         public float xpMultAdd;
+        [Tooltip("Added share of a strike: 0.2 is 20% more damage.")]
+        public float strikeAdd;
+        [Tooltip("Added to the ambush multiplier, which starts at 2.")]
+        public float ambushAdd;
+        public int healOnKill;
         public float stormStallBonus;
         public float stormPushbackOnKill;
 

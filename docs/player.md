@@ -1,21 +1,17 @@
 # Player
 
-`PlayerController` reads `VirtualJoystick.Direction` in `Update` and applies movement in `FixedUpdate`. Input becomes an X/Z direction, with magnitude clamped to 1; speed is `moveSpeed * inputMagnitude` (default 4 m/s). A Rigidbody moves the player, with gravity disabled and Y position and rotation frozen. Turning uses `Mathf.SmoothDampAngle` with a default 0.1 s turn-smoothing time. When game input is inactive, movement input and velocity are cleared.
+`PlayerController` moves a rigidbody at 4 m/s from the floating joystick (WASD in the editor). Its capsule is **frictionless**, so it slides along walls and round doorway edges. Health is 100; a hit gives 0.6 s of invincibility. Poison ignores invincibility but stops at 1 health and is cured by hiding or healing.
 
-Health is 100. `TakeDamage` ignores non-positive damage, dead players, active invincibility, and inactive gameplay. Accepted damage reduces HP, starts the configured invincibility timer (default 0.6 s), raises hit/HP events, and triggers the Hit animation. While the timer remains, further damage is ignored and the visual flashes through an emission property block when renderers are available, or by toggling the visual root otherwise. Reaching zero HP triggers `FailReason.OutOfHealth` and the Dead animation state.
+## Abilities (`PlayerAbilities`)
 
-Hiding uses an overlap counter rather than a single boolean input: entering a hiding-spot trigger increments it and exiting decrements it, clamped at zero. The player is hidden while the count is greater than zero, which updates the `IsHidden` animator parameter and raises `OnPlayerHiddenChanged`. Vision checks and guard auto-kills both reject a hidden player.
+- **Kills** are automatic (see [guards.md](guards.md)).
+- **Chime:** 2 per level (endless: 2, +1 per boss, max 3). Hold the button and drag to aim; the stone flies 1.5-8 m, over walls, and guards within 5 m of where it lands go to look. Unavailable once any guard or turret has noticed you.
+- **Super meter:** fills from 3 kills that nobody noticed. Nothing drains it.
+- **Supers** (`SuperShop`, main menu, one equipped): Shadow Dash (free, nearest enemy within 6 m), Whirlwind (150, spins like a top, everyone swept past within 3.5 m), Shadow Flurry (300, four enemies within 7 m, two hits each).
 
-When a guard begins its kill wind-up, it calls `PlayKillStrike`. The player faces the target, writes the current value to Animator integer `AttackIndex`, and triggers `Attack`; the index cycles through 0, 1, and 2. A slash arc is also spawned. This trigger occurs at the start of the guard's wind-up, before the guard is marked dead.
+## Health, coins and stars
 
-## Healing and coins
-
-`GameManager.TryHeal` restores 35 health for coins while playing and below max HP. The price starts at 50 and doubles with each use in the same attempt. `Wallet` (PlayerPrefs) starts at 50 coins; coins are earned only the first time each star is earned (clear +15, every guard +10, unseen and unhurt +10); with floor coins the 15 levels hold 665 coins in total. Spent coins are not refunded on restart. "Reset progress" resets stars, best times and the wallet. Healing is an addition to the original design doc, which specified joystick-only input and no monetization; coins cannot be bought.
-
-## Stars and feedback
-
-`GameManager` scores each clear and stores stars and best time through `LevelProgress`. `GameFeel` adds hit-stop, camera shake and vibration. Win and fail panels appear after 0.8 s.
-
-## Abilities
-
-`PlayerAbilities` holds the chime (2 per level; drag its button to aim a thrown stone, guards within 5 m of where it lands go to look; unusable once any guard or turret has noticed you) and the super meter (3 kills made while no guard has noticed you; nothing takes it away). `SuperShop` stores which super is owned and equipped. Poison (`ApplyPoison`) never takes health below 1; hiding or healing cures it.
+- **Heal button:** +35 health for 50 coins, doubling with each use in one attempt. Hidden in endless.
+- **Coins:** the wallet starts at 50. Clearing a level pays 15, each other star 10, once each. A floor coin pays 5 the moment it is picked up, once ever. The 15 levels hold 665 in all. Endless earns none.
+- **Stars:** boss killed; every guard killed; never spotted and never hurt.
+- **Saves:** `LevelProgress.EnsureSaveVersion` clears progress once when the level set changes (currently version 2). "Reset progress" also clears supers and the endless record.

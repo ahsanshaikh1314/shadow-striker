@@ -1,68 +1,52 @@
-﻿using ShadowStrike.Core;
+using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using UnityEngine;
 
 namespace ShadowStrike.Endless
 {
+    /// <summary>
+    /// The endless boss: a gunner with a health bar that leaps to the far corner each time it is hit,
+    /// then turns on whoever struck it.
+    /// </summary>
     public class EndlessBossGuard : GunnerGuard
     {
         private Transform[] _repositionPoints;
 
-        public int MaxPips { get; private set; } = 2;
-        public int RemainingPips { get; private set; } = 2;
-
-        public void ConfigureForMilestone(int milestoneIndex, Transform[] arenaPoints)
+        public void BeginFight(Transform[] arenaPoints)
         {
-            MaxPips = Mathf.Clamp(1 + milestoneIndex, 2, 4);
-            RemainingPips = MaxPips;
             _repositionPoints = arenaPoints;
-            EndlessEvents.RaiseBossMilestoneUpdated(true, RemainingPips, MaxPips);
+            EndlessEvents.RaiseBossMilestoneUpdated(true, HitsLeft, FullHealth);
         }
 
         public override void TakeHit(int damage)
         {
-            RemainingPips -= Mathf.Max(1, damage);
-
-            if (RemainingPips > 0)
+            if (CurrentState == GuardState.Dead) return;
+            Hurt(damage);
+            if (HitsLeft <= 0)
             {
-                ResetDyingState();
-                CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.79f, 0.30f, 1f), 10, 0.7f);
-
-                if (_repositionPoints != null && _repositionPoints.Length > 0)
-                {
-                    Vector3 refPos = Player != null ? Player.transform.position : transform.position;
-                    Transform bestPoint = _repositionPoints[0];
-                    float bestSqr = -1f;
-
-                    for (int i = 0; i < _repositionPoints.Length; i++)
-                    {
-                        if (_repositionPoints[i] == null) continue;
-                        float sqr = (_repositionPoints[i].position - refPos).sqrMagnitude;
-                        if (sqr > bestSqr)
-                        {
-                            bestSqr = sqr;
-                            bestPoint = _repositionPoints[i];
-                        }
-                    }
-
-                    if (bestPoint != null)
-                    {
-                        transform.position = new Vector3(bestPoint.position.x, transform.position.y, bestPoint.position.z);
-                    }
-                }
-
-                // Having leapt clear, it turns on whoever struck it.
-                if (Player != null) SearchFor(Player.transform.position);
-
-                EndlessEvents.RaiseBossMilestoneUpdated(true, RemainingPips, MaxPips);
-                EndlessEvents.RaiseStatusBanner($"ARMOR BROKEN! {RemainingPips} LEFT");
+                EndlessEvents.RaiseBossMilestoneUpdated(false, 0, FullHealth);
+                CompleteKill();
                 return;
             }
 
-            EndlessEvents.RaiseBossMilestoneUpdated(false, 0, MaxPips);
-            RemainingPips = 0;
-            CompleteKill();
+            ResetDyingState();
+            EndlessEvents.RaiseBossMilestoneUpdated(true, HitsLeft, FullHealth);
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.79f, 0.30f, 1f), 10, 0.7f);
+            LeapClear();
+            if (Player != null) SearchFor(Player.transform.position);
+        }
+
+        private void LeapClear()
+        {
+            if (_repositionPoints == null) return;
+            Vector3 from = Player != null ? Player.transform.position : transform.position;
+            Transform best = null;
+            foreach (Transform point in _repositionPoints)
+            {
+                if (point != null && (best == null
+                    || (point.position - from).sqrMagnitude > (best.position - from).sqrMagnitude)) best = point;
+            }
+            if (best != null) transform.position = new Vector3(best.position.x, transform.position.y, best.position.z);
         }
     }
 }
-

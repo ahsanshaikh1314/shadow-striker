@@ -71,6 +71,8 @@ namespace ShadowStrike.Core
         public LevelRegistry LevelRegistry => levelRegistry;
         public bool WinOnBossKill => winOnBossKill;
         public bool IsInputActive => CurrentState == GameState.Playing && !_isModalSuspended;
+        /// <summary>True while a menu has stopped the clock: the pause screen or endless mode's upgrade cards.</summary>
+        public bool IsTimeHeld => CurrentState == GameState.Paused || _isModalSuspended;
 
         private void Awake()
         {

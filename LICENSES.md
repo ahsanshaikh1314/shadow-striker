@@ -9,6 +9,7 @@ All third-party assets imported into `Assets/_Game/Art/ThirdParty/` and `Assets/
 | Procedural Palette & Low-Poly Placeholder Meshes | `Assets/_Game/Art/` | Generated via `ShadowStrikeAssetBuilder` | Project / CC0 | Shared palette texture (`ShadowStrike_Palette.png`) and UV-mapped primitive meshes (`Mesh_*.asset`) |
 | Blink Free Low Poly Human and Starter Animations | `Assets/Blink/` | Blink, via the Unity Asset Store (confirm) | Unity Asset Store EULA (confirm): no redistribution in a public repository | Committed to this repo; verify terms |
 | Generated SFX and music loop | `Assets/_Game/Audio/` | Generated via `ShadowStrikeAudioBuilder` | Project / CC0 | Placeholder audio |
+| Menu and gameplay music (`path-of-the-black-wind-ancient.mp3`, `sneaky-fight.mp3`) | `Assets/_Game/Audio/` | **Unknown** (added by a teammate) | **Unknown: confirm before release** | Record the source and licence |
 | Built-in UI Font (`LegacyRuntime.ttf`) | Unity Built-in Resources | Unity Engine | Unity Companion / Built-in | Used for HUD and menus without external font imports |
 
 ## Planned Third-Party Packs (Section 8)

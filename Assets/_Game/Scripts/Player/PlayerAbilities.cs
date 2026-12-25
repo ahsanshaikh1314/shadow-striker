@@ -83,6 +83,9 @@ namespace ShadowStrike.Player
             GameEvents.RaiseAbilitiesChanged();
         }
 
+        /// <summary>Readies the super at once.</summary>
+        public void FillMeter() => SetMeter(MeterFull);
+
         /// <summary>Shows where the stone would land. The drag gives the direction and how far.</summary>
         public void Aim(Vector2 drag)
         {
@@ -262,7 +265,7 @@ namespace ShadowStrike.Player
                     if (guard == null || guard.CurrentState == GuardState.Dead) continue;
                     CharacterVfxHelper.SpawnSmokePuff(transform.position, flash, 5, 0.3f);
                     _player.TeleportTo(BlinkSpot(guard.transform));
-                    guard.ForceInstantBackstabKill(_player, type == SuperType.ShadowFlurry ? 2 : 1);
+                    guard.ForceInstantBackstabKill(_player, SuperHits(type));
                     yield return new WaitForSeconds(0.2f);
                 }
             }
@@ -272,6 +275,13 @@ namespace ShadowStrike.Player
                 if ((turret.transform.position - transform.position).sqrMagnitude <= DashRange * DashRange) turret.PowerDown(8f);
             }
             Casting = false;
+        }
+
+        // Strikes' worth of damage. A super takes three kills to charge, so it has to count in endless mode too.
+        private static int SuperHits(SuperType type)
+        {
+            if (!RunModifiers.Active.IsEndlessMode) return type == SuperType.ShadowFlurry ? 2 : 1;
+            return type == SuperType.ShadowDash ? 5 : type == SuperType.ShadowFlurry ? 3 : 2;
         }
 
         // A spinning top: the body whirls with a wobble, trailing blades, and hits each guard it
@@ -302,7 +312,7 @@ namespace ShadowStrike.Player
                 _swept.AddRange(FindTargets());
                 foreach (GuardBase guard in _swept)
                 {
-                    if (struck.Add(guard)) guard.ForceInstantBackstabKill(null);
+                    if (struck.Add(guard)) guard.ForceInstantBackstabKill(null, SuperHits(SuperType.Whirlwind));
                 }
                 yield return null;
             }

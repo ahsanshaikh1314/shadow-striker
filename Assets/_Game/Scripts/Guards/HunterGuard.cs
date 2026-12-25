@@ -27,7 +27,6 @@ namespace ShadowStrike.Guards
         private float _repathTimer;
         private float _roamTimer;
         private float _roamPauseTimer;
-        private bool _isMoving;
 
         private float ChaseSpeed => settings != null ? settings.chaseMoveSpeed : 2.2f;
         private float RoamSpeed => settings != null ? settings.roamMoveSpeed : 1.4f;
@@ -36,13 +35,8 @@ namespace ShadowStrike.Guards
 
         public bool IsRoaming => _mode == Mode.Roaming;
 
-        // The aim and shot poses are standing animations, so keep the walk cycle while moving.
-        protected override bool ShowAttackPose => !_isMoving;
-
         protected override void UpdateGuardBehavior(float deltaTime)
         {
-            _isMoving = false;
-
             if (Sensor.IsDetectingPlayer && Sensor.PlayerTransform != null)
             {
                 Chase(deltaTime);
@@ -66,7 +60,6 @@ namespace ShadowStrike.Guards
 
             if (_mode == Mode.Searching)
             {
-                _isMoving = true;
                 if (!FollowPath(RoamSpeed, true, deltaTime))
                 {
                     _mode = Mode.Roaming;
@@ -84,7 +77,6 @@ namespace ShadowStrike.Guards
             base.OnResetGuard();
             _mode = Mode.Posted;
             _repathTimer = 0f;
-            _isMoving = false;
         }
 
         private void Chase(float deltaTime)
@@ -101,12 +93,12 @@ namespace ShadowStrike.Guards
             // A room-bound guard stands its ground at the edge when the player is beyond it.
             Vector3 toGoal = ClampToRoom(_lastSeenPosition) - transform.position;
             toGoal.y = 0f;
-            _isMoving = toPlayer.sqrMagnitude > StopDistance * StopDistance && toGoal.sqrMagnitude > 0.09f;
+            bool closingIn = toPlayer.sqrMagnitude > StopDistance * StopDistance && toGoal.sqrMagnitude > 0.09f;
 
             // Aim, turn and fire exactly like a Gunner, then close the gap without changing facing.
             base.UpdateGuardBehavior(deltaTime);
 
-            if (!_isMoving)
+            if (!closingIn)
             {
                 return;
             }

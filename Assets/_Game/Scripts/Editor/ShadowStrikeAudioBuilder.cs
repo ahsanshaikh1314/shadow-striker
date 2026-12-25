@@ -33,6 +33,60 @@ namespace ShadowStrike.Editor
         public static AudioClip Heal() => Build("sfx_heal.wav", 0.35f, (t, p, rng) =>
             Sine(Note(t, 0.1f, 660f, 880f, 1100f), t) * 0.4f * Decay(p, 1.2f));
 
+        // A short glassy blip; the game raises its pitch for each orb in a row.
+        public static AudioClip Orb() => Build("sfx_orb.wav", 0.16f, (t, p, rng) =>
+            (Sine(740f, t) * 0.5f + Sine(1480f, t) * 0.25f + Sine(2220f, t) * 0.1f) * Decay(p, 2.5f));
+
+        // A sealed gate giving way: a heavy thud under a bright shatter.
+        public static AudioClip Gate() => Build("sfx_gate.wav", 0.8f, (t, p, rng) =>
+            (Sine(92f - 50f * t, t) * 0.75f * Mathf.Exp(-t * 7f) + Noise(rng) * 0.4f * Mathf.Exp(-t * 18f)
+             + (Sine(1175f, t) + Sine(1568f, t) * 0.7f + Sine(2349f, t) * 0.4f) * 0.13f * Mathf.Exp(-t * 4.5f)) * Decay(p, 0.6f));
+
+        // A prize taken: four quick rising bells.
+        public static AudioClip Prize() => Build("sfx_prize.wav", 0.6f, (t, p, rng) =>
+        {
+            float note = Note(t, 0.075f, 784f, 988f, 1175f, 1568f);
+            return (Sine(note, t) * 0.38f + Sine(note * 2f, t) * 0.12f) * Decay(p, 1.4f);
+        });
+
+        public static AudioClip Thunder()
+        {
+            float low = 0f, rumble = 0f;
+            return Build("sfx_thunder.wav", 1.6f, (t, p, rng) =>
+            {
+                float noise = Noise(rng);
+                low += (noise - low) * 0.18f;
+                rumble += (noise - rumble) * 0.02f;
+                float crack = low * Mathf.Exp(-t * 9f) * 1.6f;
+                float roll = rumble * 5f * (0.6f + 0.4f * Sine(3.1f, t)) * Decay(p, 1.4f);
+                return crack + roll;
+            });
+        }
+
+        // Filtered noise that swells and falls; the last second fades into the first so the loop has no seam.
+        public static AudioClip Wind()
+        {
+            const float Seconds = 6f, Blend = 1f;
+            int count = Mathf.RoundToInt(Seconds * SampleRate), tail = Mathf.RoundToInt(Blend * SampleRate);
+            var noise = new float[count + tail];
+            var rng = new System.Random(77);
+            float soft = 0f, softer = 0f;
+            for (int i = 0; i < noise.Length; i++)
+            {
+                float t = (float)i / SampleRate;
+                soft += (Noise(rng) - soft) * (0.05f + 0.03f * Sine(1f / Seconds * 2f, t));
+                softer += (soft - softer) * 0.25f;
+                noise[i] = softer * 3.2f * (0.7f + 0.3f * Sine(1f / Seconds * 3f, t));
+            }
+            for (int i = 0; i < tail; i++)
+            {
+                float mix = (float)i / tail;
+                noise[i] = noise[i] * mix + noise[count + i] * (1f - mix);
+            }
+            int at = 0;
+            return Build("sfx_wind.wav", Seconds, (t, p, unused) => noise[Mathf.Min(count - 1, at++)]);
+        }
+
         // 8 s loop: low drone, a soft pulse twice a second and a sparse minor motif.
         public static AudioClip Music() => Build("music_loop.wav", 8f, (t, p, rng) =>
         {

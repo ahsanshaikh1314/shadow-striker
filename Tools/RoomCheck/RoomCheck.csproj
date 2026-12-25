@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Scripts Condition="'$(Scripts)' == ''">../../Assets/_Game/Scripts</Scripts>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;RouteSearch.cs;Drawing.cs" />
+    <!-- The game's own plans and dealing rules: none of these use UnityEngine. -->
+    <Compile Include="$(Scripts)/Guards/GuardKind.cs" />
+    <Compile Include="$(Scripts)/Endless/RoomTypes.cs;$(Scripts)/Endless/RoomFiller.cs;$(Scripts)/Endless/RoomDeck.cs" />
+    <Compile Include="$(Scripts)/Editor/LevelPlan.cs;$(Scripts)/Editor/LevelValidator.cs;$(Scripts)/Editor/EndlessRooms.cs" />
+  </ItemGroup>
+</Project>

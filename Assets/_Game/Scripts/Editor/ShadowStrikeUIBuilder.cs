@@ -665,6 +665,9 @@ namespace ShadowStrike.Editor
             });
         }
 
+        /// <summary>Solid at the bottom, fading out upward: a glow along the screen's lower edge.</summary>
+        public static Sprite FadeUpSprite() => Texture("ui_fade_up.png", 4, 128, 0, (x, y) => new Color(1f, 1f, 1f, Mathf.Pow(1f - y / 127f, 1.8f)));
+
         private static Sprite Texture(string fileName, int width, int height, int border, Func<int, int, Color> pixel)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);

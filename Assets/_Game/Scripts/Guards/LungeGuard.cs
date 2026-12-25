@@ -34,6 +34,7 @@ namespace ShadowStrike.Guards
 
         public override bool IsInvulnerable => _phase == Phase.Dash || base.IsInvulnerable;
         protected override bool IsBusy => _phase != Phase.Watch;
+        protected override bool HoldsPose => _phase == Phase.Dash;
         protected override bool IsOpenFromAnySide => _phase == Phase.Recover;
 
         // Its eyes first; once on the trail, anything close with a clear line.

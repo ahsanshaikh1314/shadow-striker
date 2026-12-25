@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using ShadowStrike.Core;
+using ShadowStrike.Hazards;
+using ShadowStrike.Level;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ShadowStrike.Editor
+{
+    /// <summary>
+    /// Turns the pieces of a floor plan into objects, the same way for a campaign level and for an endless
+    /// room. Endless rooms move, so their pieces are not marked static.
+    /// </summary>
+    internal sealed class PlanGeometry
+    {
+        // Sight, bullets and paths treat every wall as this tall, even one drawn low to see over.
+        private const float BlockingHeight = LevelPlan.InteriorHeight;
+
+        public readonly Transform Shell;  // floors, walls and crates
+        public readonly Transform Things; // everything that does something
+        public readonly bool Moves;
+        public readonly Material SharedMat;
+        public readonly Material GlassMat;
+
+        private readonly Mesh _floorMesh;
+        private readonly Mesh _wallMesh;
+        private readonly Mesh _crateMesh;
+        private readonly GameObject _staticLaser;
+        private readonly GameObject _sweeper;
+        private readonly GameObject _hidingSpot;
+        private readonly GameObject _turret;
+        private readonly int _obstacleLayer;
+        private readonly int _glassLayer;
+
+        public PlanGeometry(Transform shell, Transform things, bool moves)
+        {
+            Shell = shell;
+            Things = things;
+            Moves = moves;
+            SharedMat = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat");
+            GlassMat = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Glass.mat", new Color(0.55f, 0.85f, 1f, 0.28f), transparent: true);
+            _floorMesh = PartMesh("Mesh_Floor");
+            _wallMesh = PartMesh("Mesh_Wall");
+            _crateMesh = PartMesh("Mesh_Crate");
+            _staticLaser = Prefab("Laser_Static");
+            _sweeper = Prefab("Laser_Oscillating");
+            _hidingSpot = Prefab("HidingSpot");
+            _turret = Prefab("Turret");
+            _obstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+            _glassLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerGlass);
+        }
+
+        public static Mesh PartMesh(string name) => AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/{name}.asset");
+        public static GameObject Prefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/{name}.prefab");
+
+        /// <summary>The path grid under the whole plan.</summary>
+        public NavGrid Nav(LevelPlan plan)
+        {
+            plan.Bounds(out float minX, out float maxX, out float minZ, out float maxZ);
+            GameObject nav = new GameObject("NavGrid", typeof(NavGrid));
+            nav.transform.SetParent(Shell, false);
+            SerializedObject so = new SerializedObject(nav.GetComponent<NavGrid>());
+            so.FindProperty("width").floatValue = maxX - minX;
+            so.FindProperty("length").floatValue = maxZ - minZ;
+            so.FindProperty("origin").vector2Value = new Vector2(minX, minZ);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return nav.GetComponent<NavGrid>();
+        }
+
+        public void Floors(LevelPlan plan)
+        {
+            foreach (LevelPlan.Room room in plan.Rooms)
+            {
+                Block("Floor", _floorMesh, SharedMat, 0,
+                    new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f),
+                    new Vector3(room.X1 - room.X0, 0.5f, room.Z1 - room.Z0));
+            }
+        }
+
+        public GameObject Wall(LevelPlan.Wall wall)
+        {
+            GameObject block = Block(wall.Glass ? "Window" : "Wall", _wallMesh, wall.Glass ? GlassMat : SharedMat, wall.Glass ? _glassLayer : _obstacleLayer,
+                new Vector3((wall.X0 + wall.X1) * 0.5f, wall.Height * 0.5f, (wall.Z0 + wall.Z1) * 0.5f),
+                new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0));
+            if (Moves && wall.Height < BlockingHeight)
+            {
+                // Another room lies beyond, and nobody may look into it over a wall drawn low for the camera.
+                BoxCollider box = block.GetComponent<BoxCollider>();
+                float scale = BlockingHeight / wall.Height;
+                box.size = new Vector3(1f, scale, 1f);
+                box.center = new Vector3(0f, (scale - 1f) * 0.5f, 0f);
+            }
+            return block;
+        }
+
+        public GameObject Crate(LevelPlan.Box box) =>
+            Block("CoverObstacle", _crateMesh, SharedMat, _obstacleLayer, new Vector3(box.X, 0.9f, box.Z), new Vector3(box.SizeX, 1.8f, box.SizeZ));
+
+        /// <summary>A plain box that blocks nothing unless given a blocking layer.</summary>
+        public GameObject Solid(string name, Material material, Vector3 position, Vector3 scale) =>
+            Block(name, _wallMesh, material, _obstacleLayer, position, scale);
+
+        public GameObject Block(string name, Mesh mesh, Material material, int layer, Vector3 position, Vector3 scale)
+        {
+            GameObject block = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
+            block.transform.SetParent(Shell, false);
+            block.transform.position = position;
+            block.transform.localScale = scale;
+            block.layer = layer;
+            block.GetComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = block.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            if (!Moves) GameObjectUtility.SetStaticEditorFlags(block, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            return block;
+        }
+
+        public GameObject Bush(LevelPlan.Item spot) => Place(_hidingSpot, new Vector3(spot.X, 0f, spot.Z), Quaternion.identity);
+
+        // A beam runs across the way; the prefab is 3.6 m long along its own z.
+        public GameObject Beam(LevelPlan.Laser laser)
+        {
+            GameObject beam = Place(laser.Sweeps ? _sweeper : _staticLaser, new Vector3(laser.X, 0f, laser.Z), Quaternion.Euler(0f, 90f, 0f));
+            beam.transform.localScale = new Vector3(1f, 1f, laser.Length / 3.6f);
+            if (laser.Sweeps)
+            {
+                SerializedObject so = new SerializedObject(beam.GetComponent<LaserHazard>());
+                so.FindProperty("oscillationOffset").vector3Value = new Vector3(0.95f, 0f, 0f);
+                so.FindProperty("oscillationPeriod").floatValue = laser.Period;
+                so.FindProperty("phaseOffsetSeconds").floatValue = laser.Phase;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return beam;
+        }
+
+        public TurretHazard Turret(LevelPlan.Turret turret) =>
+            Place(_turret, new Vector3(turret.X, 0f, turret.Z), Quaternion.Euler(0f, turret.Yaw, 0f)).GetComponent<TurretHazard>();
+
+        /// <summary>Every turret that is always there, wired to its floor plate if it has one.</summary>
+        public void Turrets(LevelPlan plan)
+        {
+            var byId = new Dictionary<string, List<TurretHazard>>();
+            foreach (LevelPlan.Turret turret in plan.Turrets)
+            {
+                TurretHazard built = Turret(turret);
+                if (turret.Id == null) continue;
+                if (!byId.TryGetValue(turret.Id, out List<TurretHazard> list)) byId[turret.Id] = list = new List<TurretHazard>();
+                list.Add(built);
+            }
+
+            foreach (LevelPlan.Item item in plan.Switches)
+            {
+                if (byId.TryGetValue(item.Colour, out List<TurretHazard> wired))
+                {
+                    ShadowStrikeAssetBuilder.CreateSwitch(Things, new Vector3(item.X, 0f, item.Z), wired);
+                }
+            }
+        }
+
+        public GameObject Pool(LevelPlan.Area area)
+        {
+            Material slime = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_PoisonPool.mat", new Color(0.36f, 0.78f, 0.16f, 0.62f), transparent: true);
+            Material bubble = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Poison.mat", new Color(0.35f, 0.95f, 0.25f, 1f), transparent: false);
+            GameObject root = new GameObject("PoisonPool");
+            root.transform.SetParent(Things, false);
+            root.transform.position = new Vector3(area.X, 0f, area.Z);
+            Primitive("Slime", PrimitiveType.Cylinder, root.transform, slime, new Vector3(0f, 0.03f, 0f), new Vector3(area.SizeX, 0.01f, area.SizeZ));
+            Primitive("Deep", PrimitiveType.Cylinder, root.transform, slime, new Vector3(0f, 0.045f, 0f), new Vector3(area.SizeX * 0.68f, 0.01f, area.SizeZ * 0.68f));
+
+            var bubbles = new List<Transform>();
+            Vector2[] at = { new Vector2(-0.22f, 0.12f), new Vector2(0.2f, 0.2f), new Vector2(0.06f, -0.24f), new Vector2(-0.12f, -0.1f) };
+            foreach (Vector2 p in at)
+            {
+                bubbles.Add(Primitive("Bubble", PrimitiveType.Sphere, root.transform, bubble,
+                    new Vector3(p.x * area.SizeX, 0.05f, p.y * area.SizeZ), Vector3.one * 0.2f).transform);
+            }
+
+            SerializedObject so = new SerializedObject(root.AddComponent<PoisonPool>());
+            so.FindProperty("size").vector2Value = new Vector2(area.SizeX, area.SizeZ);
+            Fill(so.FindProperty("bubbles"), bubbles);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return root;
+        }
+
+        public GameObject Plate(LevelPlan.Area area)
+        {
+            const float BoltHeight = 6f;
+            Material glow = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_ThunderPlate.mat", new Color(0.4f, 0.6f, 1f, 0.4f), transparent: true);
+            Material flash = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_ThunderBolt.mat", new Color(0.88f, 0.95f, 1f, 1f), transparent: false);
+            GameObject root = new GameObject("ThunderPlate");
+            root.transform.SetParent(Things, false);
+            root.transform.position = new Vector3(area.X, 0f, area.Z);
+            GameObject plate = Primitive("Glow", PrimitiveType.Cube, root.transform, glow, new Vector3(0f, 0.03f, 0f), new Vector3(area.SizeX - 0.16f, 0.04f, area.SizeZ - 0.16f));
+            GameObject bolt = Primitive("Bolt", PrimitiveType.Cube, root.transform, flash, new Vector3(0f, BoltHeight * 0.5f, 0f), new Vector3(0.3f, BoltHeight, 0.3f));
+            bolt.SetActive(false);
+
+            SerializedObject so = new SerializedObject(root.AddComponent<ThunderPlate>());
+            so.FindProperty("size").vector2Value = new Vector2(area.SizeX, area.SizeZ);
+            so.FindProperty("period").floatValue = area.Period;
+            so.FindProperty("phase").floatValue = area.Phase;
+            so.FindProperty("glow").objectReferenceValue = plate.GetComponent<Renderer>();
+            so.FindProperty("bolt").objectReferenceValue = bolt.transform;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return root;
+        }
+
+        private GameObject Place(GameObject prefab, Vector3 position, Quaternion rotation)
+        {
+            GameObject placed = (GameObject)PrefabUtility.InstantiatePrefab(prefab, Things);
+            placed.transform.SetPositionAndRotation(position, rotation);
+            return placed;
+        }
+
+        /// <summary>A simple shape that only decorates.</summary>
+        public static GameObject Primitive(string name, PrimitiveType type, Transform parent, Material material, Vector3 localPosition, Vector3 localScale, Vector3 euler = default)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = Quaternion.Euler(euler);
+            part.transform.localScale = localScale;
+            MeshRenderer renderer = part.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return part;
+        }
+
+        public static void Fill<T>(SerializedProperty list, IReadOnlyList<T> items) where T : Object
+        {
+            list.arraySize = items.Count;
+            for (int i = 0; i < items.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+    }
+}

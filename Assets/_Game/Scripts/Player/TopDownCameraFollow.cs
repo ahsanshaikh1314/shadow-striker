@@ -15,6 +15,9 @@ namespace ShadowStrike.Player
         // Angle, distance and field of view live in CameraConfig.
         [SerializeField] private float referenceAspect = 9f / 16f;
 
+        /// <summary>0 to 1: falls back and rises a little to show what is coming up behind.</summary>
+        public float LookBack { get; set; }
+
         private Vector3 _smoothVelocity;
         private Camera _camera;
         private Vector3 _basePosition;
@@ -140,6 +143,7 @@ namespace ShadowStrike.Player
                 Mathf.Sin(rad) * CameraConfig.FollowDistance,
                 -Mathf.Cos(rad) * CameraConfig.FollowDistance);
 
+            offset += new Vector3(0f, 1.4f, -2.6f) * Mathf.Clamp01(LookBack);
             return target.position + targetLookOffset + offset;
         }
     }

@@ -38,6 +38,19 @@ namespace ShadowStrike.Core
         public float BonusStormStall = 0f;
         public float StormPushbackOnKill = 0f;
 
+        // Growth in endless mode. The campaign counts hits instead and enemies do their written damage.
+        public const float BaseStrike = 100f;
+        public const float BaseAmbush = 2f;
+        public float StrikeBonus = 0f;                 // from levels and cards, added together
+        public float AmbushMultiplier = BaseAmbush;    // against a guard that has not noticed the player
+        public int HealOnKill = 0;
+        public float EnemyDamageMultiplier = 1f;       // set for the room the player is in
+
+        /// <summary>What a strike takes off a guard: hits in the campaign, health points in endless mode.</summary>
+        public int StrikeDamage(int hits, bool ambush) => !IsEndlessMode
+            ? hits
+            : Mathf.Max(1, Mathf.RoundToInt(BaseStrike * (1f + StrikeBonus) * (ambush ? AmbushMultiplier : 1f) * hits));
+
         // Difficulty tier scaling (applied to Endless guards at runtime)
         public float GuardPatrolSpeedMultiplier = 1f;
         public float GuardFireIntervalMultiplier = 1f;
@@ -78,6 +91,11 @@ namespace ShadowStrike.Core
             XpMultiplier = 1f;
             BonusStormStall = 0f;
             StormPushbackOnKill = 0f;
+
+            StrikeBonus = 0f;
+            AmbushMultiplier = BaseAmbush;
+            HealOnKill = 0;
+            EnemyDamageMultiplier = 1f;
 
             GuardPatrolSpeedMultiplier = 1f;
             GuardFireIntervalMultiplier = 1f;

@@ -22,6 +22,7 @@ namespace ShadowStrike.Guards
 
         private float _awarenessMeter;
         private bool _hasShouted;
+        private bool _hasSeen;
         private float _swingTimer;
         private float _recoveryTimer;
         private float _repathTimer;
@@ -39,6 +40,7 @@ namespace ShadowStrike.Guards
         public float AwarenessMeter => _awarenessMeter;
 
         protected override bool IsBusy => _swingTimer > 0f || _recoveryTimer > 0f || _shoutTimer > 0f;
+        protected override bool HoldsPose => _swingTimer > 0f || _shoutTimer > 0f;
 
         // A Warden boss fights too, inside its own room.
         protected override bool HoldsPosition => false;
@@ -68,7 +70,6 @@ namespace ShadowStrike.Guards
             if (_recoveryTimer > 0f)
             {
                 _recoveryTimer -= deltaTime;
-                UpdateAnimatorSpeed(0f);
                 return;
             }
             if (_swingTimer > 0f)
@@ -79,7 +80,6 @@ namespace ShadowStrike.Guards
             if (_shoutTimer > 0f)
             {
                 _shoutTimer -= deltaTime;
-                UpdateAnimatorSpeed(0f);
                 return;
             }
 
@@ -88,9 +88,17 @@ namespace ShadowStrike.Guards
                 ? FillRate * ProximityBoost() : -DecayRate) * deltaTime);
             if (!AlarmNet.Active) _hasShouted = false;
 
-            bool wasSuspicious = CurrentState == GuardState.Suspicious;
             CurrentState = _awarenessMeter > 0f ? GuardState.Suspicious : GuardState.Patrol;
-            if (!wasSuspicious && CurrentState == GuardState.Suspicious) NotifySpotted();
+            // Tracked apart from the state: a Warden already searching is Suspicious before it sees anyone.
+            if (detecting && !_hasSeen)
+            {
+                _hasSeen = true;
+                NotifySpotted();
+            }
+            else if (_awarenessMeter <= 0f)
+            {
+                _hasSeen = false;
+            }
 
             if (_awarenessMeter >= 1f && !_hasShouted) Shout();
 
@@ -101,7 +109,6 @@ namespace ShadowStrike.Guards
             else if (CurrentState == GuardState.Suspicious)
             {
                 // Stops and watches the last place it saw the player.
-                UpdateAnimatorSpeed(0f);
                 RotateTowardPosition(_lastSeenPosition, SuspiciousTurnSpeed, deltaTime);
             }
             else
@@ -183,7 +190,6 @@ namespace ShadowStrike.Guards
                     out _, step + 0.1f, walls, QueryTriggerInteraction.Ignore))
             {
                 transform.position = ClampToRoom(transform.position + transform.forward * step);
-                UpdateAnimatorSpeed(1f);
             }
             if (_swing != null) _swing.Wedge(transform.position, transform.forward, MeleeRange, 60f);
         }
@@ -232,6 +238,7 @@ namespace ShadowStrike.Guards
         {
             _awarenessMeter = 0f;
             _hasShouted = false;
+            _hasSeen = false;
             CancelSwing();
             if (CharacterAnimator != null) CharacterAnimator.SetBool(AnimSuspiciousHash, false);
             RefreshMeterUI();

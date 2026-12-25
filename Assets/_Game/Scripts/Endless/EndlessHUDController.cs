@@ -16,12 +16,23 @@ namespace ShadowStrike.Endless
         [SerializeField] private GameObject streakBadge;
         [SerializeField] private TMP_Text streakText;
 
-        [Header("Storm Danger Vignette")]
+        [Header("Storm")]
         [SerializeField] private Image stormVignetteImage;
+        [SerializeField] private Image stormFill;
+        [SerializeField] private TMP_Text stormDistanceText;
+        [SerializeField] private TMP_Text stormStageText;
 
-        [Header("Boss Armor Pips")]
-        [SerializeField] private GameObject bossPipBarRoot;
-        [SerializeField] private Image[] bossPipImages;
+        [Header("Boss Health")]
+        [SerializeField] private GameObject bossBarRoot;
+        [SerializeField] private Image bossFill;
+        [SerializeField] private TMP_Text bossText;
+
+        [Header("The way on")]
+        [SerializeField] private GameObject objectiveRoot;
+        [SerializeField] private Image objectiveBack;
+        [SerializeField] private TMP_Text objectiveText;
+        [Tooltip("Points at an open gate that is off the screen.")]
+        [SerializeField] private RectTransform exitArrow;
 
         [Header("Status Banner")]
         [SerializeField] private GameObject bannerRoot;
@@ -44,6 +55,10 @@ namespace ShadowStrike.Endless
         private EndlessProgressionController _progression;
         private float _bannerTimer;
         private float _targetDangerAlpha;
+        private float _bossShown = 1f;
+        private float _bossTarget = 1f;
+        private Transform _openGate;
+        private Camera _camera;
 
         private void Awake()
         {
@@ -60,9 +75,11 @@ namespace ShadowStrike.Endless
 
             if (draftModalRoot != null) draftModalRoot.SetActive(false);
             if (bannerRoot != null) bannerRoot.SetActive(false);
-            if (bossPipBarRoot != null) bossPipBarRoot.SetActive(false);
+            if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (streakBadge != null) streakBadge.SetActive(false);
             if (summaryRoot != null) summaryRoot.SetActive(false);
+            if (objectiveRoot != null) objectiveRoot.SetActive(false);
+            if (exitArrow != null) exitArrow.gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -70,10 +87,13 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnXPChanged += HandleXPChanged;
             EndlessEvents.OnRunMetricsChanged += HandleRunMetricsChanged;
             EndlessEvents.OnStormProximityChanged += HandleStormProximityChanged;
+            EndlessEvents.OnStormChanged += HandleStormChanged;
+            EndlessEvents.OnLevelUp += HandleLevelUp;
             EndlessEvents.OnBossMilestoneUpdated += HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged += HandleStreakChanged;
             EndlessEvents.OnStatusBanner += HandleStatusBanner;
             EndlessEvents.OnBuffChoicesReady += HandleBuffChoicesReady;
+            EndlessEvents.OnObjectiveChanged += HandleObjectiveChanged;
             GameEvents.OnLevelStarted += HandleLevelStarted;
         }
 
@@ -82,10 +102,13 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnXPChanged -= HandleXPChanged;
             EndlessEvents.OnRunMetricsChanged -= HandleRunMetricsChanged;
             EndlessEvents.OnStormProximityChanged -= HandleStormProximityChanged;
+            EndlessEvents.OnStormChanged -= HandleStormChanged;
+            EndlessEvents.OnLevelUp -= HandleLevelUp;
             EndlessEvents.OnBossMilestoneUpdated -= HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged -= HandleStreakChanged;
             EndlessEvents.OnStatusBanner -= HandleStatusBanner;
             EndlessEvents.OnBuffChoicesReady -= HandleBuffChoicesReady;
+            EndlessEvents.OnObjectiveChanged -= HandleObjectiveChanged;
             GameEvents.OnLevelStarted -= HandleLevelStarted;
         }
 
@@ -106,6 +129,46 @@ namespace ShadowStrike.Endless
                 c.a = Mathf.Lerp(c.a, _targetDangerAlpha, Time.deltaTime * 8f);
                 stormVignetteImage.color = c;
             }
+
+            if (bossFill != null && bossBarRoot != null && bossBarRoot.activeSelf)
+            {
+                _bossShown = Mathf.MoveTowards(_bossShown, _bossTarget, 0.8f * Time.deltaTime);
+                bossFill.fillAmount = _bossShown;
+            }
+        }
+
+        private void HandleObjectiveChanged(string text, Transform openGate)
+        {
+            _openGate = openGate;
+            if (objectiveRoot == null || objectiveText == null) return;
+            objectiveRoot.SetActive(text.Length > 0);
+            objectiveText.text = text;
+            if (objectiveBack != null) objectiveBack.color = openGate != null ? new Color(0.13f, 0.48f, 0.45f, 0.92f) : new Color(0.42f, 0.13f, 0.18f, 0.92f);
+        }
+
+        // An open gate that has slipped off the screen gets an arrow at the edge nearest to it.
+        private void LateUpdate()
+        {
+            if (exitArrow == null) return;
+            if (_camera == null) _camera = Camera.main;
+            bool show = false;
+            if (_openGate != null && _camera != null && (GameManager.Instance == null || GameManager.Instance.IsInputActive))
+            {
+                Vector3 at = _camera.WorldToViewportPoint(_openGate.position + Vector3.up * 0.8f);
+                if (at.z < 0f) at = new Vector3(1f - at.x, 1f - at.y, 1f);
+                show = at.x < 0.07f || at.x > 0.93f || at.y < 0.1f || at.y > 0.73f;
+                if (show)
+                {
+                    Vector2 anchor = new Vector2(Mathf.Clamp(at.x, 0.1f, 0.9f), Mathf.Clamp(at.y, 0.3f, 0.69f));
+                    Vector2 toward = new Vector2((at.x - 0.5f) * _camera.aspect, at.y - 0.5f);
+                    exitArrow.anchorMin = exitArrow.anchorMax = anchor;
+                    exitArrow.anchoredPosition = Vector2.zero;
+                    // The picture points left.
+                    exitArrow.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toward.y, toward.x) * Mathf.Rad2Deg + 180f);
+                    exitArrow.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f));
+                }
+            }
+            if (exitArrow.gameObject.activeSelf != show) exitArrow.gameObject.SetActive(show);
         }
 
         public void ShowRunSummary(int distance, int kills, int bosses, int bestDistance, bool isNewRecord)
@@ -116,6 +179,8 @@ namespace ShadowStrike.Endless
             }
 
             summaryRoot.SetActive(true);
+            if (objectiveRoot != null) objectiveRoot.SetActive(false);
+            _openGate = null;
             string recordTag = isNewRecord ? "<color=#F2C94C>NEW RECORD!</color>\n" : string.Empty;
             summaryText.text = $"{recordTag}DISTANCE: {distance}m   |   BEST: {bestDistance}m\nKILLS: {kills}   |   BOSSES: {bosses}";
         }
@@ -124,7 +189,7 @@ namespace ShadowStrike.Endless
         {
             if (draftModalRoot != null) draftModalRoot.SetActive(false);
             if (summaryRoot != null) summaryRoot.SetActive(false);
-            if (bossPipBarRoot != null) bossPipBarRoot.SetActive(false);
+            if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (bannerRoot != null) bannerRoot.SetActive(false);
         }
 
@@ -142,33 +207,40 @@ namespace ShadowStrike.Endless
 
         private void HandleStormProximityChanged(float danger01)
         {
-            _targetDangerAlpha = Mathf.Clamp01(danger01) * 0.55f;
+            _targetDangerAlpha = Mathf.Clamp01(danger01) * 0.38f;
         }
 
-        private void HandleBossMilestoneUpdated(bool active, int pipsLeft, int maxPips)
+        // The bar is the safe ground left behind the player: it empties and reddens as the storm nears.
+        private void HandleStormChanged(float gap, float leash, StormStage stage, float secondsToNext)
         {
-            if (bossPipBarRoot != null)
+            float safe = leash > 0f ? Mathf.Clamp01(gap / leash) : 0f;
+            if (stormFill != null)
             {
-                bossPipBarRoot.SetActive(active);
+                stormFill.fillAmount = safe;
+                stormFill.color = safe > 0.5f
+                    ? Color.Lerp(new Color(0.96f, 0.77f, 0.26f), new Color(0.22f, 0.70f, 0.67f), (safe - 0.5f) * 2f)
+                    : Color.Lerp(new Color(0.90f, 0.22f, 0.31f), new Color(0.96f, 0.77f, 0.26f), safe * 2f);
             }
+            if (stormDistanceText != null) stormDistanceText.text = gap > 0.05f ? $"STORM {gap:0} m" : "IN THE STORM!";
+            if (stormStageText != null)
+            {
+                string now = ShadowStormController.StageNames[(int)stage];
+                stormStageText.text = secondsToNext > 0f ? $"{now}  {Mathf.CeilToInt(secondsToNext)}" : now;
+            }
+        }
 
-            if (!active || bossPipImages == null)
-            {
-                return;
-            }
+        private void HandleLevelUp(int level) => HandleStatusBanner($"LEVEL {level}!");
 
-            for (int i = 0; i < bossPipImages.Length; i++)
+        private void HandleBossMilestoneUpdated(bool active, int health, int fullHealth)
+        {
+            if (bossBarRoot != null)
             {
-                if (bossPipImages[i] == null) continue;
-                bool showSlot = i < maxPips;
-                bossPipImages[i].gameObject.SetActive(showSlot);
-                if (showSlot)
-                {
-                    bossPipImages[i].color = i < pipsLeft
-                        ? new Color(0.95f, 0.79f, 0.30f, 1f)
-                        : new Color(0.2f, 0.22f, 0.28f, 0.75f);
-                }
+                if (active && !bossBarRoot.activeSelf) _bossShown = 1f;
+                bossBarRoot.SetActive(active);
             }
+            if (!active) return;
+            _bossTarget = fullHealth > 0 ? Mathf.Clamp01(health / (float)fullHealth) : 0f;
+            if (bossText != null) bossText.text = $"{health} / {fullHealth}";
         }
 
         private void HandleStreakChanged(int streakCount, float multiplier)

@@ -47,6 +47,18 @@ namespace ShadowStrike.Endless
             {
                 streamer.TryPerformOriginShift(force: true);
             }
+            else if (kb.f6Key.wasPressedThisFrame)
+            {
+                FindAnyObjectByType<ShadowStormController>()?.SkipToNextStage();
+            }
+            else if (kb.f7Key.wasPressedThisFrame && streamer != null && streamer.CurrentRoom != null)
+            {
+                streamer.CurrentRoom.OpenGate();
+            }
+            else if (kb.f8Key.wasPressedThisFrame && streamer != null)
+            {
+                streamer.WarpToNextZone();
+            }
         }
     }
 }

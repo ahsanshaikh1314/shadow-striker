@@ -1,4 +1,5 @@
 ﻿using System;
+using ShadowStrike.Guards;
 using UnityEngine;
 
 namespace ShadowStrike.Core
@@ -28,6 +29,8 @@ namespace ShadowStrike.Core
         public static event Action OnStealthKill;
         public static event Action OnAlarmRaised;
         public static event Action OnAbilitiesChanged;
+        public static event Action<GuardBase, int, bool> OnGuardDamaged; // guard, damage, struck unaware
+        public static event Action<GuardBase, bool> OnGuardDefeated;     // guard, struck unaware; follows OnGuardKilled
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticEvents()
@@ -46,6 +49,8 @@ namespace ShadowStrike.Core
             OnStealthKill = null;
             OnAlarmRaised = null;
             OnAbilitiesChanged = null;
+            OnGuardDamaged = null;
+            OnGuardDefeated = null;
         }
 
         public static void RaisePlayerHPChanged(int currentHP, int maxHP) => OnPlayerHPChanged?.Invoke(currentHP, maxHP);
@@ -62,5 +67,7 @@ namespace ShadowStrike.Core
         public static void RaiseStealthKill() => OnStealthKill?.Invoke();
         public static void RaiseAlarmRaised() => OnAlarmRaised?.Invoke();
         public static void RaiseAbilitiesChanged() => OnAbilitiesChanged?.Invoke();
+        public static void RaiseGuardDamaged(GuardBase guard, int damage, bool ambush) => OnGuardDamaged?.Invoke(guard, damage, ambush);
+        public static void RaiseGuardDefeated(GuardBase guard, bool ambush) => OnGuardDefeated?.Invoke(guard, ambush);
     }
 }

@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 using ShadowStrike.Core;
+using ShadowStrike.Guards;
+using ShadowStrike.Hazards;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -9,6 +11,12 @@ namespace ShadowStrike.Endless
     {
         [SerializeField] private EndlessModeConfig config;
         [SerializeField] private PlayerController player;
+        [SerializeField] private EndlessWorldStreamer streamer;
+        [SerializeField] private XpOrbs orbs;
+
+        private CombatFeedback _feedback;
+
+        private const float CalmSeconds = 0.6f; // how long nobody must be after the player before cards open
 
         private readonly Dictionary<EndlessBuffDefinition, int> _ownedBuffs = new Dictionary<EndlessBuffDefinition, int>();
         private readonly Queue<bool> _pendingDrafts = new Queue<bool>();
@@ -19,6 +27,16 @@ namespace ShadowStrike.Endless
         private float _feverTimer;
         private int _pityCounter;
         private bool _isDraftOpen;
+        private float _calmTimer;
+        private bool _rareNext;
+
+        // How the current room is going, for the stamps it pays on the way out.
+        private int _room;
+        private EndlessChunkDefinition _roomKind;
+        private float _roomClock;
+        private bool _wasSeen;
+        private bool _wasHurt;
+        private int _lastHealth;
 
         public int RunLevel { get; private set; } = 1;
         public int CurrentXP { get; private set; }
@@ -33,16 +51,27 @@ namespace ShadowStrike.Endless
             {
                 player = FindAnyObjectByType<PlayerController>();
             }
+            if (streamer == null) streamer = FindAnyObjectByType<EndlessWorldStreamer>();
+            if (orbs == null) orbs = FindAnyObjectByType<XpOrbs>();
+            _feedback = FindAnyObjectByType<CombatFeedback>();
         }
 
         private void OnEnable()
         {
-            GameEvents.OnGuardKilled += HandleGuardKilled;
+            GameEvents.OnGuardDefeated += HandleGuardDefeated;
+            GameEvents.OnPlayerSpotted += HandleSpotted;
+            GameEvents.OnPlayerHPChanged += HandleHealth;
+            EndlessEvents.OnRoomEntered += HandleRoomEntered;
+            if (orbs != null) orbs.Collected += GrantXP;
         }
 
         private void OnDisable()
         {
-            GameEvents.OnGuardKilled -= HandleGuardKilled;
+            GameEvents.OnGuardDefeated -= HandleGuardDefeated;
+            GameEvents.OnPlayerSpotted -= HandleSpotted;
+            GameEvents.OnPlayerHPChanged -= HandleHealth;
+            EndlessEvents.OnRoomEntered -= HandleRoomEntered;
+            if (orbs != null) orbs.Collected -= GrantXP;
         }
 
         private void Update()
@@ -56,6 +85,8 @@ namespace ShadowStrike.Endless
             {
                 return;
             }
+
+            _roomClock += Time.deltaTime;
 
             if (_streakTimer > 0f)
             {
@@ -76,8 +107,10 @@ namespace ShadowStrike.Endless
                 }
             }
 
-            if (!_isDraftOpen && _pendingDrafts.Count > 0 &&
-                (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing))
+            // Cards wait for a quiet moment, so they never cut into a fight.
+            bool hunted = GuardBase.AnyoneAware || TurretHazard.AnyTracking || (player != null && player.IsDead);
+            _calmTimer = hunted ? 0f : _calmTimer + Time.deltaTime;
+            if (!_isDraftOpen && _pendingDrafts.Count > 0 && _calmTimer >= CalmSeconds)
             {
                 TryOpenNextDraft();
             }
@@ -88,10 +121,13 @@ namespace ShadowStrike.Endless
             _ownedBuffs.Clear();
             _pendingDrafts.Clear();
             _isDraftOpen = false;
+            _calmTimer = 0f;
+            _rareNext = false;
+            EnterRoom(0);
 
             RunLevel = 1;
             CurrentXP = 0;
-            XPToNextLevel = EndlessModeConfig.GetXPRequiredForLevel(RunLevel);
+            XPToNextLevel = config != null ? config.XpToLevelUp(RunLevel) : 60;
             TotalKills = 0;
             BossesDefeated = 0;
             StreakCount = 0;
@@ -113,21 +149,27 @@ namespace ShadowStrike.Endless
             }
 
             CurrentXP += amount;
+            bool levelled = false;
             while (CurrentXP >= XPToNextLevel)
             {
                 CurrentXP -= XPToNextLevel;
                 RunLevel++;
-                XPToNextLevel = EndlessModeConfig.GetXPRequiredForLevel(RunLevel);
+                XPToNextLevel = config.XpToLevelUp(RunLevel);
                 _pendingDrafts.Enqueue(false);
+                levelled = true;
+
+                // Every level makes the player a little stronger, whatever card follows.
+                if (player != null && !player.IsDead)
+                {
+                    player.ApplyMaxHPDelta(config.healthPerLevel, healDelta: false);
+                    player.Heal(config.healPerLevel);
+                }
             }
 
             EndlessEvents.RaiseXPChanged(CurrentXP, XPToNextLevel, RunLevel);
-
-            if (!_isDraftOpen && _pendingDrafts.Count > 0 &&
-                (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing))
-            {
-                TryOpenNextDraft();
-            }
+            if (!levelled) return;
+            RecomputeModifiers();
+            EndlessEvents.RaiseLevelUp(RunLevel);
         }
 
         public int GetBuffStacks(EndlessBuffDefinition buff)
@@ -139,18 +181,7 @@ namespace ShadowStrike.Endless
         {
             _isDraftOpen = false;
 
-            if (buff != null)
-            {
-                _ownedBuffs.TryGetValue(buff, out int existing);
-                _ownedBuffs[buff] = existing + 1;
-
-                if (buff.bonusMaxHP != 0 && player != null)
-                {
-                    player.ApplyMaxHPDelta(buff.bonusMaxHP, healDelta: true);
-                }
-
-                RecomputeModifiers();
-            }
+            if (buff != null) AddRank(buff);
 
             if (_pendingDrafts.Count > 0 &&
                 (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing))
@@ -159,15 +190,121 @@ namespace ShadowStrike.Endless
             }
         }
 
-        public bool HasPendingDraft => _isDraftOpen || _pendingDrafts.Count > 0;
+        public void AddRank(EndlessBuffDefinition buff)
+        {
+            _ownedBuffs.TryGetValue(buff, out int existing);
+            _ownedBuffs[buff] = existing + 1;
 
-        private void HandleGuardKilled(bool isBoss)
+            if (buff.bonusMaxHP != 0 && player != null)
+            {
+                player.ApplyMaxHPDelta(buff.bonusMaxHP, healDelta: true);
+            }
+
+            RecomputeModifiers();
+        }
+
+        /// <summary>A card the player holds that can still grow, or null.</summary>
+        public EndlessBuffDefinition CardToSharpen()
+        {
+            var growing = new List<EndlessBuffDefinition>();
+            foreach (KeyValuePair<EndlessBuffDefinition, int> owned in _ownedBuffs)
+            {
+                if (owned.Value > 0 && owned.Value < owned.Key.maxStacks) growing.Add(owned.Key);
+            }
+            return growing.Count > 0 ? growing[Random.Range(0, growing.Count)] : null;
+        }
+
+        /// <summary>Pays out what a door or a shrine promised.</summary>
+        public void Give(RewardType reward, Vector3 from)
+        {
+            switch (reward)
+            {
+                case RewardType.Heal:
+                    if (player != null) player.Heal(Mathf.RoundToInt(player.MaxHP * config.rewardHeal));
+                    GameEvents.RaisePlayerHealed();
+                    break;
+                case RewardType.Experience:
+                    int worth = Mathf.RoundToInt(XPToNextLevel * config.rewardExperience * RunModifiers.Active.XpMultiplier);
+                    if (orbs != null) orbs.Burst(from, worth, 12);
+                    else GrantXP(worth);
+                    break;
+                case RewardType.RareCard:
+                    _rareNext = true;
+                    EndlessEvents.RaiseStatusBanner("YOUR NEXT CARDS WILL BE RARE");
+                    break;
+                case RewardType.Focus:
+                    PlayerAbilities abilities = player != null ? player.GetComponent<PlayerAbilities>() : null;
+                    if (abilities == null) break;
+                    abilities.FillMeter();
+                    abilities.AddCharge();
+                    break;
+            }
+        }
+
+        /// <summary>True while the player is choosing a card.</summary>
+        public bool IsDraftOpen => _isDraftOpen;
+
+        private void HandleSpotted() => _wasSeen = true;
+
+        // Any loss counts against "untouched", poison included.
+        private void HandleHealth(int current, int max)
+        {
+            _wasHurt |= current < _lastHealth;
+            _lastHealth = current;
+        }
+
+        // Reaching the next room pays for the last one.
+        private void HandleRoomEntered(int room)
+        {
+            if (config == null) return;
+            if (room > _room) PayForRoom();
+            EnterRoom(room);
+        }
+
+        private void EnterRoom(int room)
+        {
+            _room = room;
+            _roomKind = streamer != null && streamer.CurrentRoom != null ? streamer.CurrentRoom.Definition : null;
+            _roomClock = 0f;
+            _wasSeen = false;
+            _wasHurt = false;
+        }
+
+        // Three stamps for a room well played. Shrines and arenas are not that kind of room.
+        private void PayForRoom()
+        {
+            string stamps = string.Empty;
+            float share = 1f;
+            if (_roomKind != null && _roomKind.kind != RoomKind.Shrine && _roomKind.kind != RoomKind.Boss)
+            {
+                if (!_wasSeen) Stamp("UNSEEN");
+                if (_roomClock <= _roomKind.bestSeconds * config.swiftSlack) Stamp("SWIFT");
+                if (!_wasHurt) Stamp("UNTOUCHED");
+            }
+
+            int worth = Mathf.RoundToInt(config.xpPerRoom * share * config.XpWorth(_room) * RunModifiers.Active.XpMultiplier);
+            if (orbs != null && player != null) orbs.Burst(player.transform.position, worth, 5);
+            else GrantXP(worth);
+            if (stamps.Length > 0 && _feedback != null && player != null)
+            {
+                _feedback.Say(player.transform.position, $"{stamps}+{worth} XP", new Color(0.75f, 0.68f, 1f, 1f), 1.7f);
+            }
+
+            void Stamp(string named)
+            {
+                share += config.xpPerStamp;
+                stamps += named + "\n";
+            }
+        }
+
+        private void HandleGuardDefeated(GuardBase guard, bool ambush)
         {
             if (config == null)
             {
                 return;
             }
 
+            bool isBoss = guard.IsBoss;
             TotalKills++;
             StreakCount++;
             _streakTimer = config.streakWindowSeconds;
@@ -185,11 +322,12 @@ namespace ShadowStrike.Endless
                 _feverTimer = config.feverDurationSeconds;
             }
 
-            float streakMult = 1f + Mathf.Min(0.5f, (StreakCount - 1) * 0.1f) + (_feverTimer > 0f ? 0.5f : 0f);
+            float streakMult = 1f + Mathf.Min(0.3f, (StreakCount - 1) * 0.1f) + (_feverTimer > 0f ? 0.2f : 0f);
             EndlessEvents.RaiseStreakChanged(StreakCount, streakMult);
 
-            int baseXp = isBoss ? config.xpPerBoss : config.xpPerSentinel;
-            int gained = Mathf.RoundToInt(baseXp * streakMult * RunModifiers.Active.XpMultiplier);
+            int room = streamer != null ? streamer.CurrentRoomIndex : 0;
+            int gained = Mathf.RoundToInt(guard.XpValue * (guard.IsElite ? config.xpElite : guard.IsArmoured ? config.xpArmoured : 1f) * config.XpWorth(room)
+                * streakMult * RunModifiers.Active.XpMultiplier);
 
             if (isBoss)
             {
@@ -197,7 +335,8 @@ namespace ShadowStrike.Endless
                 _pendingDrafts.Enqueue(true);
             }
 
-            GrantXP(gained);
+            if (orbs != null) orbs.Burst(guard.transform.position, gained, isBoss ? 12 : guard.IsElite ? 9 : 4);
+            else GrantXP(gained);
 
             if (feverTriggered)
             {
@@ -207,26 +346,22 @@ namespace ShadowStrike.Endless
 
         private void TryOpenNextDraft()
         {
-            if (_pendingDrafts.Count == 0)
+            while (_pendingDrafts.Count > 0)
             {
-                return;
+                bool bossRelicOnly = _pendingDrafts.Dequeue();
+                RollDraftChoices(bossRelicOnly);
+                if (_draftChoices.Count == 0 && bossRelicOnly) RollDraftChoices(false);
+
+                if (_draftChoices.Count > 0)
+                {
+                    _isDraftOpen = true;
+                    EndlessEvents.RaiseBuffChoicesReady(_draftChoices);
+                    return;
+                }
+
+                // Every card is at its highest rank, so the level pays in health instead.
+                if (player != null) player.Heal(config.healPerLevel);
             }
-
-            bool bossRelicOnly = _pendingDrafts.Dequeue();
-            RollDraftChoices(bossRelicOnly);
-
-            if (_draftChoices.Count == 0 && bossRelicOnly)
-            {
-                RollDraftChoices(false);
-            }
-
-            if (_draftChoices.Count == 0)
-            {
-                return;
-            }
-
-            _isDraftOpen = true;
-            EndlessEvents.RaiseBuffChoicesReady(_draftChoices);
         }
 
         private void RollDraftChoices(bool bossRelicOnly)
@@ -268,7 +403,21 @@ namespace ShadowStrike.Endless
                 return;
             }
 
-            bool forceRareOrEpic = !bossRelicOnly && (++_pityCounter >= 3);
+            // A promised rare hand: common cards only fill up what is missing.
+            if (_rareNext && !bossRelicOnly)
+            {
+                _rareNext = false;
+                while (_draftChoices.Count < 3)
+                {
+                    EndlessBuffDefinition rare = PickWeighted(b => b.rarity != BuffRarity.Common);
+                    if (rare == null) break;
+                    _draftChoices.Add(rare);
+                    _draftPool.Remove(rare);
+                }
+                _pityCounter = 0;
+            }
+
+            bool forceRareOrEpic = !bossRelicOnly && _draftChoices.Count == 0 && (++_pityCounter >= 3);
             if (forceRareOrEpic)
             {
                 EndlessBuffDefinition pityPick = PickWeighted(b => b.rarity == BuffRarity.Rare || b.rarity == BuffRarity.Epic);
@@ -335,12 +484,15 @@ namespace ShadowStrike.Endless
             bool isEndless = mods.IsEndlessMode;
             float patrolMult = mods.GuardPatrolSpeedMultiplier;
             float fireMult = mods.GuardFireIntervalMultiplier;
+            float enemyDamage = mods.EnemyDamageMultiplier;
 
             mods.ResetToNeutral();
 
             mods.IsEndlessMode = isEndless;
             mods.GuardPatrolSpeedMultiplier = patrolMult;
             mods.GuardFireIntervalMultiplier = fireMult;
+            mods.EnemyDamageMultiplier = enemyDamage;
+            mods.StrikeBonus = config != null ? config.strikePerLevel * (RunLevel - 1) : 0f;
 
             float[] effectValues = new float[7];
             int[] effectStacks = new int[7];
@@ -360,6 +512,9 @@ namespace ShadowStrike.Endless
                 mods.XpMultiplier += def.xpMultAdd * stacks;
                 mods.BonusStormStall += def.stormStallBonus * stacks;
                 mods.StormPushbackOnKill += def.stormPushbackOnKill * stacks;
+                mods.StrikeBonus += def.strikeAdd * stacks;
+                mods.AmbushMultiplier += def.ambushAdd * stacks;
+                mods.HealOnKill += def.healOnKill * stacks;
 
                 if (def.specialEffect != BuffEffectType.None)
                 {

@@ -73,6 +73,11 @@ namespace ShadowStrike.Guards
         [Tooltip("Degrees between neighbouring bullets in a volley.")]
         [Range(0f, 45f)] public float bulletSpreadDegrees = 14f;
 
+        [Header("Endless mode")]
+        [Tooltip("Health in the first room; it grows from there. The campaign counts hits instead.")]
+        [Min(1)] public int healthPoints = 100;
+        [Min(0)] public int xpValue = 20;
+
         [Header("Hunter (chasing guards)")]
         [Tooltip("Keep well below the player's speed so it can be outrun.")]
         [Min(0.1f)] public float chaseMoveSpeed = 2.2f;

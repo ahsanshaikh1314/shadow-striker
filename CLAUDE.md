@@ -2,12 +2,21 @@
 
 Unity 6 mobile 3D stealth-assassin game; URP, Android Portrait, IL2CPP/ARM64, targeting 30 FPS.
 
+## Start Here
+
+Read [`docs/project-state.md`](docs/project-state.md) for where the work stands, the owner's design decisions and open items. Keep it and `CHANGELOG.md` current when something significant changes.
+
+- Commit and push only when asked.
+- Never batch-build or test on this folder while the editor may be open: use a scratch copy ([`docs/verification.md`](docs/verification.md)).
+- Verify a fix before calling it fixed, and say plainly what was not tested.
+
 ## Design Rule: Campaign and Endless Stay Consistent
 
 Work on the campaign levels comes first, but **every feature must also be designed for endless mode** and behave consistently there. This covers enemies, health and damage, abilities, hazards, pickups, level pieces and HUD. Before calling a feature done, say how it works in endless (`Scripts/Endless/`, `ShadowStrikeEndlessBuilder`), even if the endless part is built later.
 
+- Endless is its own roguelike: it adds growth (health points, levels, storm) on top of the shared pieces, off by default in `RunModifiers`. See [`docs/endless.md`](docs/endless.md).
 - Put behaviour in shared components, settings and prefabs, never in campaign-only code.
-- Do not assume a fixed level size, one boss or a win state: endless streams chunks and shifts the world origin.
+- Do not assume a fixed level size, one boss or a win state: endless lays rooms end to end, may mirror them, and shifts the world origin.
 - Anything spawned or changed at runtime must reset and pool correctly (`IResettable`).
 
 ## Source of Truth

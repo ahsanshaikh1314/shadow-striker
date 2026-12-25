@@ -162,6 +162,8 @@ namespace ShadowStrike.Endless
                 return;
             }
 
+            if (RunModifiers.Active.HealOnKill > 0) player.Heal(RunModifiers.Active.HealOnKill);
+
             int smokeStacks = RunModifiers.Active.GetEffectStacks(BuffEffectType.SmokeShroud);
             if (smokeStacks > 0)
             {
@@ -187,6 +189,14 @@ namespace ShadowStrike.Endless
 
         private bool TryFindBlinkPosition(GuardBase target, out Vector3 dest)
         {
+            dest = Vector3.zero;
+            Vector3 chest = Vector3.up * 1.1f;
+            int walls = _obstacleMask | LayerMask.GetMask(GameTagsAndLayers.LayerGlass);
+            if (Physics.Linecast(player.transform.position + chest, target.transform.position + chest, walls, QueryTriggerInteraction.Ignore))
+            {
+                return false; // never through a wall, a sealed gate or into the other side of a fork
+            }
+
             Vector3 back = -target.transform.forward;
             back.y = 0f;
             if (back.sqrMagnitude < 0.001f) back = Vector3.back;
@@ -213,7 +223,6 @@ namespace ShadowStrike.Endless
                 }
             }
 
-            dest = Vector3.zero;
             return false;
         }
 
@@ -272,7 +281,7 @@ namespace ShadowStrike.Endless
         {
             if (storm != null && config != null)
             {
-                storm.LurchForward(config.sentinelSurgeStormLurch);
+                storm.LurchForward(config.stormAlarmLurch);
             }
             EndlessEvents.RaiseStatusBanner("ALARM! STORM CLOSING IN");
         }

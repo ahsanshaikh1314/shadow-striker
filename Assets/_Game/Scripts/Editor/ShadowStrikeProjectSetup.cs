@@ -77,9 +77,21 @@ namespace ShadowStrike.Editor
                 }
             }
 
-            if (missingTags == 0 && missingLayers == 0)
+            int unanimated = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { ShadowStrikeAssetBuilder.PrefabsRoot }))
             {
-                Debug.Log("[Shadow Strike Validation] All tags, layers, and build scenes passed validation.");
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (Animator animator in AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<Animator>(true))
+                {
+                    if (animator.runtimeAnimatorController != null && animator.avatar != null) continue;
+                    Debug.LogError($"[Shadow Strike Validation] {path} has lost its animations and would stand in a T-pose. Restart Unity, then build again.");
+                    unanimated++;
+                }
+            }
+
+            if (missingTags == 0 && missingLayers == 0 && unanimated == 0)
+            {
+                Debug.Log("[Shadow Strike Validation] All tags, layers, and character animations passed validation.");
             }
         }
 

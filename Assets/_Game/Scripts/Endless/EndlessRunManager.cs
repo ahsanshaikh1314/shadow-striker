@@ -1,4 +1,4 @@
-﻿using ShadowStrike.Core;
+using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
 
@@ -14,12 +14,20 @@ namespace ShadowStrike.Endless
         [SerializeField] private EndlessSpecialEffects specialEffects;
         [SerializeField] private EndlessHUDController endlessHud;
         [SerializeField] private Light directionalLight;
+        [SerializeField] private AudioClip gateClip;
+        [SerializeField] private AudioClip prizeClip;
+
+        private const float LookSeconds = 1.5f; // how long a zone's light takes to come on
 
         private int _difficultyTier = 1;
         private int _maxDistanceMeters;
         private float _metricsTimer;
+        private Camera _camera;
+        private TopDownCameraFollow _follow;
+        private AudioSource _audio;
 
         public EndlessModeConfig Config => config;
+        /// <summary>The zone the player is in, counted from 1.</summary>
         public int DifficultyTier => _difficultyTier;
         public int DistanceMeters => _maxDistanceMeters;
 
@@ -32,6 +40,10 @@ namespace ShadowStrike.Endless
             if (specialEffects == null) specialEffects = FindAnyObjectByType<EndlessSpecialEffects>();
             if (endlessHud == null) endlessHud = FindAnyObjectByType<EndlessHUDController>();
             if (directionalLight == null) directionalLight = FindAnyObjectByType<Light>();
+            _camera = Camera.main;
+            _follow = FindAnyObjectByType<TopDownCameraFollow>();
+            _audio = gameObject.AddComponent<AudioSource>();
+            _audio.playOnAwake = false;
 
             if (GameManager.Instance != null)
             {
@@ -40,6 +52,8 @@ namespace ShadowStrike.Endless
                 if (storm != null) GameManager.Instance.RegisterResettable(storm);
                 if (progression != null) GameManager.Instance.RegisterResettable(progression);
                 if (specialEffects != null) GameManager.Instance.RegisterResettable(specialEffects);
+                foreach (CombatFeedback feedback in GetComponents<CombatFeedback>()) GameManager.Instance.RegisterResettable(feedback);
+                foreach (XpOrbs orbs in GetComponents<XpOrbs>()) GameManager.Instance.RegisterResettable(orbs);
             }
         }
 
@@ -47,6 +61,9 @@ namespace ShadowStrike.Endless
         {
             EndlessEvents.OnBuffChoicesReady += HandleBuffChoicesReady;
             EndlessEvents.OnBuffSelected += HandleBuffSelected;
+            EndlessEvents.OnRoomEntered += HandleRoomEntered;
+            EndlessEvents.OnGateOpened += HandleGateOpened;
+            EndlessEvents.OnPrizeTaken += HandlePrizeTaken;
             GameEvents.OnLevelFailed += HandleLevelFailed;
         }
 
@@ -54,6 +71,9 @@ namespace ShadowStrike.Endless
         {
             EndlessEvents.OnBuffChoicesReady -= HandleBuffChoicesReady;
             EndlessEvents.OnBuffSelected -= HandleBuffSelected;
+            EndlessEvents.OnRoomEntered -= HandleRoomEntered;
+            EndlessEvents.OnGateOpened -= HandleGateOpened;
+            EndlessEvents.OnPrizeTaken -= HandlePrizeTaken;
             GameEvents.OnLevelFailed -= HandleLevelFailed;
             RunModifiers.Active.ResetToNeutral();
         }
@@ -70,15 +90,9 @@ namespace ShadowStrike.Endless
 
         private void Update()
         {
-            if (player == null || streamer == null)
-            {
-                return;
-            }
-
-            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
-            {
-                return;
-            }
+            if (player == null || streamer == null) return;
+            FadeToZone(Time.deltaTime / LookSeconds);
+            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive) return;
 
             int currentDist = Mathf.Max(0, Mathf.FloorToInt(player.transform.position.z + streamer.TotalOriginShiftZ - 2f));
             if (currentDist > _maxDistanceMeters)
@@ -93,6 +107,17 @@ namespace ShadowStrike.Endless
                 int kills = progression != null ? progression.TotalKills : 0;
                 EndlessEvents.RaiseRunMetricsChanged(_maxDistanceMeters, _difficultyTier, kills);
             }
+        }
+
+        // The rooms wear their zone's colours from the start; the light and the dark beyond the walls follow
+        // the player in.
+        private void FadeToZone(float share)
+        {
+            EndlessChunkInstance room = streamer.CurrentRoom;
+            if (room == null || config.zoneLooks.Length == 0) return;
+            ZoneLook look = config.zoneLooks[System.Array.IndexOf(EndlessZones.Themes, room.Theme)];
+            if (directionalLight != null) directionalLight.color = Color.Lerp(directionalLight.color, look.light, share);
+            if (_camera != null) _camera.backgroundColor = Color.Lerp(_camera.backgroundColor, look.background, share);
         }
 
         public void ResetState()
@@ -110,41 +135,37 @@ namespace ShadowStrike.Endless
             EndlessEvents.RaiseBossMilestoneUpdated(false, 0, 0);
         }
 
-        public void OnMilestoneBossCleared()
-        {
-            _difficultyTier++;
-            ApplyTierScaling();
-            streamer?.SetTier(_difficultyTier);
-            storm?.SetTier(_difficultyTier);
-            streamer?.TryPerformOriginShift(force: false);
+        // The world is moved back to the origin here because a boss room is quiet once it is won.
+        public void OnMilestoneBossCleared() => streamer?.TryPerformOriginShift(force: false);
 
-            EndlessEvents.RaiseStatusBanner($"ZONE {_difficultyTier} REACHED");
+        private void HandleRoomEntered(int room)
+        {
+            int zone = config.ZoneOf(room);
+            if (zone == _difficultyTier && room > 0) return;
+            _difficultyTier = zone;
+            ApplyTierScaling();
+            string named = streamer != null && streamer.CurrentRoom != null ? streamer.CurrentRoom.Theme.Name : string.Empty;
+            EndlessEvents.RaiseStatusBanner(EndlessZones.IsNightmare(zone) ? $"NIGHTMARE {zone - EndlessZones.Themes.Length}: {named}" : $"ZONE {zone}: {named}");
+        }
+
+        private void HandleGateOpened(EndlessChunkInstance room)
+        {
+            Play(gateClip, 0.7f);
+            if (_follow != null) _follow.Shake(0.14f, 0.22f);
+            Haptics.Vibrate(40);
+        }
+
+        private void HandlePrizeTaken() => Play(prizeClip, 0.6f);
+
+        private void Play(AudioClip clip, float volume)
+        {
+            if (clip != null) _audio.PlayOneShot(clip, volume);
         }
 
         private void ApplyTierScaling()
         {
             RunModifiers.Active.GuardPatrolSpeedMultiplier = Mathf.Min(1.4f, 1f + 0.08f * (_difficultyTier - 1));
             RunModifiers.Active.GuardFireIntervalMultiplier = Mathf.Max(0.65f, 1f - 0.07f * (_difficultyTier - 1));
-
-            if (directionalLight != null)
-            {
-                if (_difficultyTier == 1)
-                {
-                    directionalLight.color = new Color(1f, 0.97f, 0.92f, 1f);
-                }
-                else if (_difficultyTier == 2)
-                {
-                    directionalLight.color = new Color(0.82f, 0.96f, 0.95f, 1f);
-                }
-                else if (_difficultyTier == 3)
-                {
-                    directionalLight.color = new Color(1f, 0.88f, 0.72f, 1f);
-                }
-                else
-                {
-                    directionalLight.color = new Color(1f, 0.74f, 0.74f, 1f);
-                }
-            }
         }
 
         private void HandleBuffChoicesReady(System.Collections.Generic.IReadOnlyList<EndlessBuffDefinition> choices)
@@ -156,7 +177,7 @@ namespace ShadowStrike.Endless
         private void HandleBuffSelected(EndlessBuffDefinition buff)
         {
             progression?.ApplySelectedBuff(buff);
-            if (progression == null || !progression.HasPendingDraft)
+            if (progression == null || !progression.IsDraftOpen)
             {
                 GameManager.Instance?.SetModalSuspended(false);
             }
@@ -171,4 +192,3 @@ namespace ShadowStrike.Endless
         }
     }
 }
-

@@ -5,8 +5,8 @@ using UnityEngine;
 namespace ShadowStrike.Hazards
 {
     /// <summary>
-    /// Hiding spot trigger. While inside, the player is hidden from VisionSensor checks
-    /// and cannot perform auto-kills.
+    /// Hiding spot trigger. While inside, the player is hidden from VisionSensor checks and can strike
+    /// a guard that comes close, from any side. A ring round the leaves shows that it is in use.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class HidingSpot : MonoBehaviour, IResettable
