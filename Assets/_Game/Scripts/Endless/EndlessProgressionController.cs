@@ -320,6 +320,22 @@ namespace ShadowStrike.Endless
             return text.Append("</size>").ToString();
         }
 
+        /// <summary>A way of dashing the player does not have.</summary>
+        public CardInfo DashToOffer()
+        {
+            var left = new List<CardInfo>();
+            foreach (CardInfo form in CardCatalog.DashForms) if (loadout.RankOf(form) == 0) left.Add(form);
+            return left.Count > 0 ? left[Random.Range(0, left.Count)] : null;
+        }
+
+        public void TakeDash(CardInfo form)
+        {
+            loadout.Add(form);
+            EndlessEvents.RaiseStatusBanner($"{form.Name}: {Plain(form.Text(1))}");
+        }
+
+        private static string Plain(string text) => System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", string.Empty);
+
         /// <summary>A card the player holds that can still grow, or null.</summary>
         public CardInfo CardToSharpen()
         {

@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace ShadowStrike.Endless
 {
-    public enum CardSchool { Shadow, Blade, Storm, Body, Super, Relic } // the order of the HUD's icons
-    public enum CardRarity { Common, Rare, Epic, Mastery, Relic }
+    public enum CardSchool { Shadow, Blade, Storm, Body, Super, Relic, Venom, Spirit, Dash } // the order of the HUD's icons
+    public enum CardRarity { Common, Rare, Epic, Mastery, Relic, Fusion }
 
     /// <summary>What a card is, before anyone holds it.</summary>
     public sealed class CardInfo
@@ -19,9 +19,12 @@ namespace ShadowStrike.Endless
         public readonly CardSchool School;
         public readonly CardRarity Rarity;
         public readonly int Ranks;
+        /// <summary>The cards a fusion is made of; empty for every other card.</summary>
+        public readonly string[] Needs;
 
-        private CardInfo(string name, CardSchool school, CardRarity rarity, int ranks, Func<Card> make)
+        private CardInfo(string name, CardSchool school, CardRarity rarity, int ranks, Func<Card> make, string[] needs)
         {
+            Needs = needs;
             Name = name;
             School = school;
             Rarity = rarity;
@@ -31,7 +34,10 @@ namespace ShadowStrike.Endless
         }
 
         public static CardInfo Of<T>(string name, CardSchool school, CardRarity rarity, int ranks) where T : Card, new() =>
-            new CardInfo(name, school, rarity, ranks, () => new T());
+            new CardInfo(name, school, rarity, ranks, () => new T(), Array.Empty<string>());
+
+        public static CardInfo Fusion<T>(string name, CardSchool school, string first, string second) where T : Card, new() =>
+            new CardInfo(name, school, CardRarity.Fusion, 1, () => new T(), new[] { first, second });
 
         /// <summary>What it does at a rank, counted from 1.</summary>
         public string Text(int rank) => _sample.Text(rank);
@@ -85,8 +91,8 @@ namespace ShadowStrike.Endless
         public virtual void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) { }
         public virtual void StormBolt(Vector3 at) { }
         public virtual bool Deflects() => false;
-        /// <summary>A hit is about to land; true if it comes to nothing.</summary>
-        public virtual bool Absorbs() => false;
+        /// <summary>A hit is about to land; answers how much of it gets through.</summary>
+        public virtual int Soak(int damage) => damage;
         /// <summary>A blow is about to kill; true if it does not.</summary>
         public virtual bool Rescues() => false;
         public virtual void Chimed(Vector3 point, float radius) { }

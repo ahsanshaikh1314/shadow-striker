@@ -273,6 +273,8 @@ namespace ShadowStrike.Endless
             guard.SetRank(order.Armoured, order.Elite);
             guard.SetHealth(_placement.Config.EnemyHealth(guard.KindHealth, order.Armoured, order.Elite, ChunkIndex));
             guard.ResetState();
+            // A champion carries one trait, shown over its head.
+            if (order.Elite) guard.SetTrait((EliteTrait)(1 + _placement.Rng.Next(Enum.GetValues(typeof(EliteTrait)).Length - 1)));
             _guards.Add(guard);
             _lanes.Add(order.Slot.lane);
             return true;

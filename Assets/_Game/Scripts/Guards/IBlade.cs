@@ -20,8 +20,8 @@ namespace ShadowStrike.Guards
         /// <summary>True if a shot about to hit the player is sent back instead.</summary>
         bool Deflect();
 
-        /// <summary>True if a hit about to land on the player comes to nothing.</summary>
-        bool Absorb();
+        /// <summary>A hit is about to land on the player; answers how much of it gets through.</summary>
+        int Soak(int damage);
 
         /// <summary>True if a blow that would kill the player is survived after all.</summary>
         bool Rescue();

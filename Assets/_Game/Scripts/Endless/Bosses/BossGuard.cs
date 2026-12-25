@@ -64,7 +64,8 @@ namespace ShadowStrike.Endless
             if (!Fighting || Player == null) return;
             CurrentState = GuardState.Attack;
             Delta = deltaTime;
-            if (!Player.IsHidden && !Player.IsDead) Target = Flat(Player.transform.position);
+            if (Sensor.Decoy != null && Sensor.PlayerTransform != null) Target = Flat(Sensor.PlayerTransform.position);
+            else if (!Player.IsHidden && !Player.IsDead) Target = Flat(Player.transform.position);
             Tick();
             if (!IsOpen) Step();
         }

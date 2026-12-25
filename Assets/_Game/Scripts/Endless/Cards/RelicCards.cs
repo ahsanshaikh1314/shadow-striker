@@ -15,12 +15,12 @@ namespace ShadowStrike.Endless
         public override void Gained() => _ready = true;
         public override void RoomEntered() => _ready = true;
 
-        public override bool Absorbs()
+        public override int Soak(int damage)
         {
-            if (!_ready) return false;
+            if (!_ready) return damage;
             _ready = false;
             CharacterVfxHelper.SpawnSmokePuff(Run.Player.transform.position, new Color(1f, 0.8f, 0.3f, 1f), 10, 0.7f);
-            return true;
+            return 0;
         }
 
         public override int StatusKey => _ready ? 1 : 0;
@@ -128,6 +128,6 @@ namespace ShadowStrike.Endless
     public sealed class RavenFeather : Card
     {
         public override string Text(int rank) => $"You hold {Number("two")} dashes.";
-        public override void Apply(RunModifiers mods) => mods.ExtraDashes = 1;
+        public override void Apply(RunModifiers mods) => mods.ExtraDashes += 1;
     }
 }

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using ShadowStrike.Core;
+using ShadowStrike.Endless;
 using ShadowStrike.Guards;
+using ShadowStrike.Level;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -47,6 +49,10 @@ namespace ShadowStrike.Player
         private int _spent;
         private float _fullWait = 1f;
         private float _pressed;
+        private bool _phasing;
+        private int _wallLayer;
+        private int _glassLayer;
+        private readonly List<Vector3> _path = new List<Vector3>();
 
         /// <summary>Raised as the dash ends: where it began, where it ended and the guards it went through.</summary>
         public event Action<Vector3, Vector3, IReadOnlyList<GuardBase>> Ended;
@@ -68,6 +74,8 @@ namespace ShadowStrike.Player
             _playerLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerPlayer);
             _guardLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerGuard);
             _walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
+            _wallLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+            _glassLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerGlass);
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.playOnAwake = false;
             CreateTrail();
@@ -118,6 +126,8 @@ namespace ShadowStrike.Player
 
             _from = transform.position;
             _to = Landing(_from, heading);
+            _phasing = RunModifiers.Active.PhaseDash && CanPhase(_from, heading);
+            if (_phasing) _to = _from + heading * Distance;
             Vector3 way = _to - _from;
             if (way.sqrMagnitude < 0.04f) return; // boxed in: not worth spending it
 
@@ -128,6 +138,7 @@ namespace ShadowStrike.Player
             _player.IsCarried = true;
             _player.Dodge(UntouchableSeconds);
             Physics.IgnoreLayerCollision(_playerLayer, _guardLayer, true);
+            if (_phasing) PassWalls(true);
 
             Quaternion facing = Quaternion.LookRotation(way);
             transform.rotation = facing;
@@ -168,8 +179,29 @@ namespace ShadowStrike.Player
             _player.IsCarried = false;
             _rb.linearVelocity = Vector3.zero;
             Physics.IgnoreLayerCollision(_playerLayer, _guardLayer, false);
+            PassWalls(false);
             if (_player.Visual != null) _player.Visual.localRotation = Quaternion.identity;
             _trail.emitting = false;
+        }
+
+        private void PassWalls(bool pass)
+        {
+            Physics.IgnoreLayerCollision(_playerLayer, _wallLayer, pass);
+            Physics.IgnoreLayerCollision(_playerLayer, _glassLayer, pass);
+        }
+
+        // The full length, if it ends on open floor that could be walked to from here: an inner wall or a window,
+        // then, and never the outside wall or a sealed gate.
+        private bool CanPhase(Vector3 from, Vector3 heading)
+        {
+            Vector3 end = from + heading * Distance;
+            if (Physics.CheckCapsule(end + Vector3.up * 0.45f, end + Vector3.up * 1.4f, Shoulder, _walls, QueryTriggerInteraction.Ignore)) return false;
+            foreach (RaycastHit hit in Physics.RaycastAll(from + Vector3.up * 0.9f, heading, Distance, _walls, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.GetComponentInParent<EndlessGate>() != null) return false;
+            }
+            NavGrid grid = NavGrid.At(from);
+            return grid != null && grid.TryFindPath(from, end, _path);
         }
 
         // Where a dash that way comes down.

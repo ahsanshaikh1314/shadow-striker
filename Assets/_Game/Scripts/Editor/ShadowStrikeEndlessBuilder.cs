@@ -355,6 +355,10 @@ namespace ShadowStrike.Editor
             loadoutSo.FindProperty("lightning").objectReferenceValue = lightning;
             loadoutSo.FindProperty("smokeMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Smoke.mat", new Color(0.45f, 0.49f, 0.62f, 0.26f), transparent: true);
             loadoutSo.FindProperty("smokeFloorMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_SmokeFloor.mat", new Color(0.36f, 0.32f, 0.62f, 0.42f), transparent: true);
+            loadoutSo.FindProperty("poisonMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_PoisonCloud.mat", new Color(0.55f, 0.95f, 0.25f, 0.34f), transparent: true);
+            loadoutSo.FindProperty("spikeMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Spike.mat", new Color(0.75f, 0.95f, 0.45f, 1f), transparent: false);
+            loadoutSo.FindProperty("afterimageMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Afterimage.mat", new Color(0.7f, 0.85f, 1f, 0.5f), transparent: true);
+            loadoutSo.FindProperty("crowMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Crow.mat", new Color(0.55f, 0.3f, 0.75f, 1f), transparent: false);
             loadoutSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject runSo = new SerializedObject(runMgr);

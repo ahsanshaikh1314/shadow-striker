@@ -36,6 +36,11 @@ namespace ShadowStrike.Core
         public int ExtraStrikes;        // blows a surviving guard takes on the spot before it is thrown clear
         public float ExecuteShare;      // any hit that leaves a guard with less than this share of its health kills it
         public bool BoltsSparePlayer;
+        public float PoisonSlow;        // how much slower a poisoned guard acts
+        public float PoisonOnUnaware;   // poison on a guard that has not noticed anyone
+        public bool DecoysStrike;       // afterimages cut back, and draw every guard
+        public bool MirrorCounter;      // whoever goes for an afterimage is struck
+        public bool PhaseDash;          // the dash passes inner walls and glass
         public int ExtraChoices;        // more cards to choose from
         public int ExtraDashes;         // dashes held in store beyond the first
 
@@ -74,6 +79,11 @@ namespace ShadowStrike.Core
             ExtraStrikes = 0;
             ExecuteShare = 0f;
             BoltsSparePlayer = false;
+            PoisonSlow = 0f;
+            PoisonOnUnaware = 1f;
+            DecoysStrike = false;
+            MirrorCounter = false;
+            PhaseDash = false;
             ExtraChoices = 0;
             ExtraDashes = 0;
 

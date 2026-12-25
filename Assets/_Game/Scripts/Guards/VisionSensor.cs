@@ -38,6 +38,7 @@ namespace ShadowStrike.Guards
         {
             get
             {
+                if (Lured) return true;
                 if (_player == null || _player.IsDead || _player.IsHidden)
                 {
                     return false;
@@ -46,7 +47,11 @@ namespace ShadowStrike.Guards
             }
         }
 
-        public Transform PlayerTransform => _player != null ? _player.transform : null;
+        public Transform PlayerTransform => Lured ? Decoy : _player != null ? _player.transform : null;
+
+        /// <summary>Something that passes for the player, such as an afterimage; whoever can see it goes for it.</summary>
+        public Transform Decoy { get; set; }
+        private bool Lured => Decoy != null && Decoy.gameObject.activeInHierarchy && HasLineOfSight(Decoy.position);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetGuardCounter()

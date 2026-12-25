@@ -5,7 +5,7 @@ namespace ShadowStrike.Endless
 {
     /// <summary>
     /// A quiet room before the boss. The storm holds its breath while the player picks one of three
-    /// offerings: health, a stronger card, or a full super.
+    /// offerings: health, a stronger card, or another way to dash.
     /// </summary>
     public class ShrineRoom : MonoBehaviour
     {
@@ -53,7 +53,19 @@ namespace ShadowStrike.Endless
             {
                 offers[1].Offer((int)RewardType.Experience, "BIG XP", RewardPedestal.ColourOf(RewardType.Experience), () => Take(RewardType.Experience, offers[1]));
             }
-            offers[2].Offer((int)RewardType.Focus, "FULL SUPER", RewardPedestal.ColourOf(RewardType.Focus), () => Take(RewardType.Focus, offers[2]));
+            CardInfo form = _progression != null ? _progression.DashToOffer() : null;
+            if (form != null)
+            {
+                offers[2].Offer((int)RewardType.Focus, $"NEW DASH\n<size=62%>{form.Name}</size>", RewardPedestal.ColourOf(RewardType.Focus), () =>
+                {
+                    _progression.TakeDash(form);
+                    Finish(offers[2]);
+                });
+            }
+            else
+            {
+                offers[2].Offer((int)RewardType.Focus, "FULL SUPER", RewardPedestal.ColourOf(RewardType.Focus), () => Take(RewardType.Focus, offers[2]));
+            }
         }
 
         private void Take(RewardType reward, RewardPedestal from)

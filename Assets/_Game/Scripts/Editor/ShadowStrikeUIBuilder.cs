@@ -685,6 +685,13 @@ namespace ShadowStrike.Editor
                 _star,
                 // A cut stone for relics.
                 Shape("ui_school_relic.png", 128, 0, (x, y) => Mathf.Abs(x) * 1.35f + Mathf.Abs(y) <= 0.92f),
+                // A drop of venom.
+                Shape("ui_school_venom.png", 128, 0, (x, y) => x * x + (y + 0.28f) * (y + 0.28f) <= 0.34f || y >= -0.05f && y <= 0.92f && Mathf.Abs(x) <= (0.92f - y) * 0.55f),
+                // A spirit: a rounded head over a ragged hem, with two eyes.
+                Shape("ui_school_spirit.png", 128, 0, (x, y) => (x * x + (y - 0.2f) * (y - 0.2f) <= 0.4f || Mathf.Abs(x) <= 0.63f && y <= 0.2f && y >= -0.72f + 0.14f * Mathf.Sin(x * 14f))
+                    && (x - 0.23f) * (x - 0.23f) + (y - 0.26f) * (y - 0.26f) > 0.014f && (x + 0.23f) * (x + 0.23f) + (y - 0.26f) * (y - 0.26f) > 0.014f),
+                // Two chevrons for ways to dash.
+                Shape("ui_school_dash.png", 128, 0, (x, y) => Mathf.Abs(y) <= 0.7f && (Mathf.Abs(x + 0.3f + Mathf.Abs(y) * 0.7f - 0.3f) <= 0.14f || Mathf.Abs(x - 0.25f + Mathf.Abs(y) * 0.7f - 0.3f) <= 0.14f)),
                 Shape("ui_weapon_katana.png", 128, 0, (x, y) => Sword(x, y, 0.88f, 0.075f)),
                 // Two short blades crossed.
                 Shape("ui_weapon_fangs.png", 128, 0, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.62f, 0.12f) || Sword(-x * 1.25f, y * 1.25f, 0.62f, 0.12f)),

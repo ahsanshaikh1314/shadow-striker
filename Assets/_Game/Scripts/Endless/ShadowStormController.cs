@@ -85,12 +85,14 @@ namespace ShadowStrike.Endless
         {
             GameEvents.OnGuardDefeated += HandleGuardDefeated;
             GameEvents.OnAlarmRaised += HandleAlarm;
+            GameEvents.OnBoltCalled += Bolt;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGuardDefeated -= HandleGuardDefeated;
             GameEvents.OnAlarmRaised -= HandleAlarm;
+            GameEvents.OnBoltCalled -= Bolt;
             StormStrike.ClearAll();
         }
 

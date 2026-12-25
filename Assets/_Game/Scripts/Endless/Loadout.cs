@@ -26,10 +26,18 @@ namespace ShadowStrike.Endless
         [SerializeField] private Lightning lightning;
         [SerializeField] private Material smokeMaterial;
         [SerializeField] private Material smokeFloorMaterial;
+        [SerializeField] private Material poisonMaterial;
+        [SerializeField] private Material spikeMaterial;
+        [SerializeField] private Material afterimageMaterial;
+        [SerializeField] private Material crowMaterial;
 
         private readonly List<Card> _cards = new List<Card>();
         private readonly List<SmokeCloud> _smoke = new List<SmokeCloud>();
         private int _nextSmoke;
+        private readonly List<FloorPatch> _patches = new List<FloorPatch>();
+        private Afterimage _afterimage;
+        private Transform _crow;
+        private GuardBase _marked;
         private int _walls;
         private bool _unseen;
         private float _statusTimer;
@@ -79,6 +87,9 @@ namespace ShadowStrike.Endless
             foreach (Card card in _cards) card.Drop();
             _cards.Clear();
             foreach (SmokeCloud cloud in _smoke) cloud.Clear();
+            foreach (FloorPatch patch in _patches) patch.Clear();
+            if (_afterimage != null) _afterimage.Clear();
+            Mark(null);
             Level = 1;
             Zone = 1;
             Fevered = false;
@@ -107,8 +118,8 @@ namespace ShadowStrike.Endless
             Card card = _cards.Find(c => c.Info == info);
             if (card == null)
             {
-                // Only one super fits; the old one can be offered again.
-                if (info.School == CardSchool.Super) _cards.RemoveAll(c => c.Info.School == CardSchool.Super);
+                // Only one super fits, and one way to dash; the old one can be offered again.
+                if (info.School == CardSchool.Super || info.School == CardSchool.Dash) _cards.RemoveAll(c => c.Info.School == info.School);
                 _cards.Add(card = info.Make(this));
             }
             card.Rank++;
@@ -122,11 +133,23 @@ namespace ShadowStrike.Endless
             return 0;
         }
 
-        /// <summary>Different cards held from a school, its mastery aside.</summary>
+        public bool Holds(string name) => _cards.Exists(c => c.Info.Name == name);
+
+        /// <summary>The card of a kind, or null.</summary>
+        public T Find<T>() where T : Card
+        {
+            foreach (Card card in _cards) if (card is T found) return found;
+            return null;
+        }
+
+        /// <summary>Different cards held from a school, its mastery and fusions aside.</summary>
         public int CardsIn(CardSchool school)
         {
             int count = 0;
-            foreach (Card card in _cards) if (card.Info.School == school && card.Info.Rarity != CardRarity.Mastery) count++;
+            foreach (Card card in _cards)
+            {
+                if (card.Info.School == school && card.Info.Rarity != CardRarity.Mastery && card.Info.Rarity != CardRarity.Fusion) count++;
+            }
             return count;
         }
 
@@ -206,10 +229,10 @@ namespace ShadowStrike.Endless
             return false;
         }
 
-        public bool Absorb()
+        public int Soak(int damage)
         {
-            for (int i = 0; i < _cards.Count; i++) if (_cards[i].Absorbs()) return true;
-            return false;
+            for (int i = 0; i < _cards.Count && damage > 0; i++) damage = _cards[i].Soak(damage);
+            return damage;
         }
 
         public bool Rescue()
@@ -304,6 +327,49 @@ namespace ShadowStrike.Endless
             _nextSmoke = (_nextSmoke + 1) % _smoke.Count;
         }
 
+        /// <summary>Leaves something on the floor that works on each guard who comes into it.</summary>
+        public void Patch(Vector3 at, float radius, float seconds, bool spikes, System.Action<GuardBase> effect)
+        {
+            FloorPatch patch = _patches.Find(p => p.IsFree);
+            if (patch == null) _patches.Add(patch = FloorPatch.Create(transform, poisonMaterial, spikeMaterial));
+            patch.Lay(at, radius, seconds, spikes, effect);
+        }
+
+        public void Decoy(Vector3 at, float seconds)
+        {
+            if (_afterimage == null) _afterimage = Afterimage.Create(this, afterimageMaterial);
+            _afterimage.Appear(at, seconds);
+        }
+
+        /// <summary>Puts the crow over a guard, or away with null.</summary>
+        public void Mark(GuardBase guard)
+        {
+            _marked = guard;
+            if (guard == null)
+            {
+                if (_crow != null) _crow.gameObject.SetActive(false);
+                return;
+            }
+            if (_crow == null)
+            {
+                GameObject crow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(crow.GetComponent<Collider>());
+                crow.name = "Crow";
+                crow.transform.SetParent(transform, false);
+                crow.transform.localScale = new Vector3(0.4f, 0.12f, 0.2f);
+                crow.GetComponent<MeshRenderer>().sharedMaterial = crowMaterial;
+                _crow = crow.transform;
+            }
+            _crow.gameObject.SetActive(true);
+        }
+
+        private void LateUpdate()
+        {
+            if (_marked == null || _crow == null) return;
+            _crow.SetPositionAndRotation(_marked.transform.position + Vector3.up * (3.3f + 0.12f * Mathf.Sin(Time.time * 5f)),
+                Quaternion.Euler(0f, Time.time * 140f, 25f));
+        }
+
         /// <summary>Open floor at a guard's back that the player could step to without crossing a wall.</summary>
         public bool TryFindSpotBehind(GuardBase guard, out Vector3 spot)
         {
@@ -322,6 +388,8 @@ namespace ShadowStrike.Endless
         public void ShiftOrigin(Vector3 delta)
         {
             foreach (SmokeCloud cloud in _smoke) cloud.transform.position += delta;
+            foreach (FloorPatch patch in _patches) patch.ShiftOrigin(delta);
+            if (_afterimage != null) _afterimage.ShiftOrigin(delta);
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

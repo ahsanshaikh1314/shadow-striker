@@ -35,8 +35,38 @@ namespace ShadowStrike.Endless
             CardInfo.Of<QuickFeet>("QUICK FEET", CardSchool.Body, CardRarity.Rare, 3),
             CardInfo.Of<BladeDeflect>("BLADE DEFLECT", CardSchool.Body, CardRarity.Epic, 3),
 
+            CardInfo.Of<EnvenomedEdge>("ENVENOMED EDGE", CardSchool.Venom, CardRarity.Common, 3),
+            CardInfo.Of<Caltrops>("CALTROPS", CardSchool.Venom, CardRarity.Common, 3),
+            CardInfo.Of<Paralytic>("PARALYTIC", CardSchool.Venom, CardRarity.Rare, 3),
+            CardInfo.Of<Plague>("PLAGUE", CardSchool.Venom, CardRarity.Rare, 3),
+            CardInfo.Of<ToxicChime>("TOXIC CHIME", CardSchool.Venom, CardRarity.Epic, 1),
+            CardInfo.Of<BlackLotus>("BLACK LOTUS", CardSchool.Venom, CardRarity.Mastery, 1),
+
+            CardInfo.Of<AfterimageCard>("AFTERIMAGE", CardSchool.Spirit, CardRarity.Common, 3),
+            CardInfo.Of<EchoChime>("ECHO CHIME", CardSchool.Spirit, CardRarity.Common, 3),
+            CardInfo.Of<ShadowTwin>("SHADOW TWIN", CardSchool.Spirit, CardRarity.Rare, 3),
+            CardInfo.Of<Crow>("CROW", CardSchool.Spirit, CardRarity.Rare, 3),
+            CardInfo.Of<SoulHarvest>("SOUL HARVEST", CardSchool.Spirit, CardRarity.Epic, 1),
+            CardInfo.Of<Procession>("PROCESSION", CardSchool.Spirit, CardRarity.Mastery, 1),
+
+            CardInfo.Fusion<BloodFog>("BLOOD FOG", CardSchool.Venom, "SMOKE SHROUD", "ENVENOMED EDGE"),
+            CardInfo.Fusion<GhostLightning>("GHOST LIGHTNING", CardSchool.Storm, "VANISH", "STATIC BLADE"),
+            CardInfo.Fusion<MirrorCounter>("MIRROR COUNTER", CardSchool.Spirit, "AFTERIMAGE", "COUNTER"),
+            CardInfo.Fusion<RollingThunder>("ROLLING THUNDER", CardSchool.Storm, "THUNDER STEP", "FLOW"),
+            CardInfo.Fusion<PlagueCrow>("PLAGUE CROW", CardSchool.Venom, "PLAGUE", "CROW"),
+            CardInfo.Fusion<RedHarvest>("RED HARVEST", CardSchool.Blade, "CLEAVE", "BLOOD OATH"),
+
             CardInfo.Of<WhirlwindSuper>("WHIRLWIND", CardSchool.Super, CardRarity.Epic, 1),
             CardInfo.Of<FlurrySuper>("SHADOW FLURRY", CardSchool.Super, CardRarity.Epic, 1)
+        };
+
+        /// <summary>Other ways to dash, given by shrines.</summary>
+        public static readonly CardInfo[] DashForms =
+        {
+            CardInfo.Of<SmokeStep>("SMOKE STEP", CardSchool.Dash, CardRarity.Epic, 1),
+            CardInfo.Of<BladeStep>("BLADE STEP", CardSchool.Dash, CardRarity.Epic, 1),
+            CardInfo.Of<TwinStep>("TWIN STEP", CardSchool.Dash, CardRarity.Epic, 1),
+            CardInfo.Of<PhaseStep>("PHASE STEP", CardSchool.Dash, CardRarity.Epic, 1)
         };
 
         /// <summary>Spoils of a boss, offered only when one falls.</summary>
@@ -53,7 +83,7 @@ namespace ShadowStrike.Endless
         };
 
         /// <summary>The schools a build can be made of, each with a mastery.</summary>
-        public static readonly CardSchool[] Masters = { CardSchool.Shadow, CardSchool.Blade, CardSchool.Storm };
+        public static readonly CardSchool[] Masters = { CardSchool.Shadow, CardSchool.Blade, CardSchool.Storm, CardSchool.Venom, CardSchool.Spirit };
 
         public static string NameOf(CardSchool school) => school.ToString().ToUpperInvariant();
 
@@ -66,6 +96,8 @@ namespace ShadowStrike.Endless
                 case CardSchool.Storm: return new Color(0.45f, 0.78f, 1f, 1f);
                 case CardSchool.Body: return new Color(0.45f, 0.9f, 0.55f, 1f);
                 case CardSchool.Relic: return new Color(1f, 0.66f, 0.22f, 1f);
+                case CardSchool.Venom: return new Color(0.72f, 0.95f, 0.25f, 1f);
+                case CardSchool.Spirit: return new Color(0.95f, 0.66f, 0.95f, 1f);
                 default: return new Color(0.35f, 0.95f, 0.9f, 1f);
             }
         }
@@ -78,6 +110,7 @@ namespace ShadowStrike.Endless
                 case CardRarity.Rare: return new Color(0.30f, 0.80f, 0.95f, 1f);
                 case CardRarity.Epic: return new Color(0.82f, 0.50f, 1f, 1f);
                 case CardRarity.Relic: return new Color(1f, 0.62f, 0.2f, 1f);
+                case CardRarity.Fusion: return new Color(1f, 0.45f, 0.7f, 1f);
                 default: return new Color(1f, 0.80f, 0.32f, 1f);
             }
         }

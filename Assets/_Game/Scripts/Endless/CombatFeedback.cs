@@ -26,6 +26,7 @@ namespace ShadowStrike.Endless
         {
             public GuardBase Guard;
             public Transform Root, Fill, Trail;
+            public TextMeshPro Trait;
             public float Shown = 1f;
         }
 
@@ -57,7 +58,8 @@ namespace ShadowStrike.Endless
             if (!RunModifiers.Active.IsEndlessMode) return;
 
             Vector3 above = guard.transform.position + new Vector3(Random.Range(-0.25f, 0.25f), 2.1f, 0f);
-            if (ambush) Float(above, $"{damage}\n<size=45%>AMBUSH</size>", new Color(1f, 0.82f, 0.25f, 1f), 1.25f, NumberSeconds);
+            if (guard.HurtByPoison) Float(above, damage.ToString(), new Color(0.65f, 1f, 0.3f, 1f), 0.75f, NumberSeconds);
+            else if (ambush) Float(above, $"{damage}\n<size=45%>AMBUSH</size>", new Color(1f, 0.82f, 0.25f, 1f), 1.25f, NumberSeconds);
             else Float(above, damage.ToString(), Color.white, 1f, NumberSeconds);
 
             if (guard.HitsLeft > 0) ShowBar(guard, Mathf.Clamp01((guard.HitsLeft + damage) / (float)guard.FullHealth));
@@ -88,6 +90,9 @@ namespace ShadowStrike.Endless
             bar.Shown = health;
             bar.Root.localScale = Vector3.one * (guard.IsElite ? 1.5f : 1f);
             bar.Root.gameObject.SetActive(true);
+            bool named = guard.Trait != EliteTrait.None;
+            bar.Trait.gameObject.SetActive(named);
+            if (named) bar.Trait.text = guard.Trait.ToString().ToUpperInvariant();
         }
 
         // A champion shows its health from the start.
@@ -178,9 +183,15 @@ namespace ShadowStrike.Endless
             root.SetParent(transform, false);
             Transform back = Quad("Back", root, new Color(0.05f, 0.06f, 0.1f, 1f));
             back.localScale = new Vector3(BarWidth + 0.08f, BarHeight + 0.07f, 1f);
+            TextMeshPro trait = CreateText();
+            trait.transform.SetParent(root, false);
+            trait.transform.localPosition = new Vector3(0f, 0.22f, -0.03f);
+            trait.fontSize = 2f;
+            trait.color = new Color(1f, 0.82f, 0.3f, 1f);
             return new Bar
             {
                 Root = root,
+                Trait = trait,
                 Trail = Quad("Trail", root, new Color(1f, 0.85f, 0.55f, 1f)),
                 Fill = Quad("Fill", root, new Color(0.93f, 0.23f, 0.27f, 1f))
             };

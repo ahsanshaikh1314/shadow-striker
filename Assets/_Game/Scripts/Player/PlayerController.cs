@@ -267,8 +267,9 @@ namespace ShadowStrike.Player
             }
 
             _invincibilityTimer = hitInvincibilityTime;
-            if (RunModifiers.Active.Blade != null && RunModifiers.Active.Blade.Absorb()) return;
-            LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.EnemyDamageMultiplier * RunModifiers.Active.DamageTaken)), flinch: true);
+            int hurt = Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.EnemyDamageMultiplier * RunModifiers.Active.DamageTaken));
+            if (RunModifiers.Active.Blade != null) hurt = RunModifiers.Active.Blade.Soak(hurt);
+            if (hurt > 0) LoseHealth(hurt, flinch: true);
         }
 
         /// <summary>Standing in the storm hurts steadily, so it ignores the moment of safety after a hit.</summary>

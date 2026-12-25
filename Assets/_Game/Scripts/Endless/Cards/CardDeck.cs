@@ -48,6 +48,7 @@ namespace ShadowStrike.Endless
             {
                 if (held.RankOf(card) >= card.Ranks) continue;
                 if (card.Rarity == CardRarity.Mastery && held.CardsIn(card.School) < CardsForMastery) continue;
+                if (!System.Array.TrueForAll(card.Needs, held.Holds)) continue;
                 _pool.Add(card);
             }
             // The two supers replace each other, so on their own they would be offered for ever.
@@ -119,6 +120,7 @@ namespace ShadowStrike.Endless
         private static float Weight(Loadout held, CardInfo card, int zone)
         {
             float weight = card.Rarity == CardRarity.Common ? 10f : card.Rarity == CardRarity.Rare ? 5f + 0.5f * zone : 2f + 0.3f * zone;
+            if (card.Rarity == CardRarity.Fusion) weight *= 4f; // it is only in the pool once it has been earned
             if (held.RankOf(card) > 0) weight *= HeldWeight;
             if (IsBuilding(held, card.School)) weight *= SchoolWeight;
             return weight;

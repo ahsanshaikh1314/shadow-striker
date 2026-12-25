@@ -53,7 +53,7 @@ namespace ShadowStrike.Guards
             if (sees)
             {
                 _memory = MemorySeconds;
-                _lastSeen = Player.transform.position;
+                _lastSeen = Quarry;
             }
             else
             {
@@ -151,12 +151,15 @@ namespace ShadowStrike.Guards
             }
         }
 
+        // The player, or whatever it has been fooled into taking for them.
+        private Vector3 Quarry => Sensor.Decoy != null && Sensor.PlayerTransform != null ? Sensor.PlayerTransform.position : Player.transform.position;
+
         // Where the player will be shortly if they keep going.
         private Vector3 Predicted()
         {
             if (_playerBody == null) _playerBody = Player.GetComponent<Rigidbody>();
             Vector3 velocity = _playerBody != null ? _playerBody.linearVelocity : Vector3.zero;
-            return Player.transform.position + velocity * LeadSeconds;
+            return Sensor.Decoy != null ? Quarry : Player.transform.position + velocity * LeadSeconds;
         }
 
         private static Vector3 Flat(Vector3 v)

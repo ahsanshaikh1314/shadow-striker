@@ -4,6 +4,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Endless phase 5, wider builds:** two new schools, Venom (poison) and Spirit (afterimages, a crow, a shadow that strikes with you); six fusion cards for pairs you already hold; four other ways to dash, offered at shrines; and champions that each carry a trait.
 - **Endless phase 4, five bosses:** the Iron Shogun in zone 1, then the Crescent Twins, the Bell Abbess, the Storm Caller and the Puppeteer in a new order each run, each with its own arena, warnings drawn on the floor, a way to be opened up and a second half. A fallen boss offers one of three relics out of eight.
 - **Endless phase 3, builds:** a dash that slips through guards and comes out at their backs; three weapons to choose from at the start of every run; 26 cards in four schools with ranks, masteries and new supers in place of the old upgrades; one new hand a zone, or skip and heal. Forks can now pay in cards of one school.
 - **Endless phase 2, a different map every run:** 23 hand-made rooms with inner walls, side rooms and loops in place of the corridors, dealt in a new order, mirrored at random and filled with new enemies each time. Gates stay sealed until enough guards fall; forks offer two doors with different prizes; shrines give a rest and a choice before the boss. Five zones with their own colours, dangers and enemies, then Nightmare. Champions, poison pools, lightning plates and XP stamps for rooms played unseen, swiftly or untouched. Endless records start again.

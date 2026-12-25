@@ -19,7 +19,7 @@ namespace ShadowStrike.Guards
     /// target ring display, kill wind-up, and boss level-clear trigger.
     /// </summary>
     [RequireComponent(typeof(VisionSensor))]
-    public abstract class GuardBase : MonoBehaviour, IResettable
+    public abstract partial class GuardBase : MonoBehaviour, IResettable
     {
         private static readonly int AnimMovingHash = Animator.StringToHash("Moving");
         private static readonly int AnimMoveXHash = Animator.StringToHash("MoveX");
@@ -224,6 +224,7 @@ namespace ShadowStrike.Guards
             moved.y = 0f;
             float distance = moved.magnitude;
             if (Time.deltaTime <= 0f || distance > 1.5f) return; // a jump is not a step
+            if (animator != null) animator.speed = CurrentState == GuardState.Dead ? 1f : Tempo;
 
             bool wasWalking = IsWalking;
             float speed = _reactTimer > 0f ? 0f : distance / Time.deltaTime; // thrown back is not walking
@@ -280,6 +281,9 @@ namespace ShadowStrike.Guards
                 ResolvePlayer();
             }
 
+            TickStatus(Time.deltaTime);
+            if (CurrentState == GuardState.Dead) return;
+
             if (_isDying)
             {
                 _killWindUpTimer -= Time.deltaTime;
@@ -316,9 +320,10 @@ namespace ShadowStrike.Guards
                 LookForBodies(Time.deltaTime);
             }
 
-            if (IsBusy || !RunErrand(Time.deltaTime))
+            float paced = Time.deltaTime * Tempo; // poison, a slow or a captain change how fast it acts
+            if (IsBusy || !RunErrand(paced))
             {
-                UpdateGuardBehavior(Time.deltaTime);
+                UpdateGuardBehavior(paced);
             }
             else
             {
@@ -705,6 +710,11 @@ namespace ShadowStrike.Guards
             {
                 return;
             }
+            if (SpendShield())
+            {
+                KnockBack();
+                return;
+            }
             Hurt(damage);
             if (_hitsLeft <= 0)
             {
@@ -736,7 +746,7 @@ namespace ShadowStrike.Guards
         /// </summary>
         public virtual void Sap(int damage, Vector3 from)
         {
-            if (CurrentState == GuardState.Dead || IsShielded) return;
+            if (CurrentState == GuardState.Dead || IsShielded || _guarded) return;
             _ambushed = false;
             _struckUnaware = !AnyoneAware;
             _hitFrom = from;
@@ -758,7 +768,7 @@ namespace ShadowStrike.Guards
         /// </summary>
         public virtual void Jolt(int damage, Vector3 from, float seconds)
         {
-            if (CurrentState == GuardState.Dead || _isDying || IsInvulnerable) return;
+            if (CurrentState == GuardState.Dead || _isDying || IsInvulnerable || SpendShield()) return;
             _ambushed = false;
             _struckUnaware = !AnyoneAware;
             _hitFrom = from;
@@ -783,6 +793,7 @@ namespace ShadowStrike.Guards
         protected void Hurt(int damage)
         {
             damage = Mathf.Max(1, damage);
+            if (!HurtByPoison) _unhurt = 0f;
             _hitsLeft = Mathf.Max(0, _hitsLeft - damage);
             if (_hitsLeft <= _fullHealth * RunModifiers.Active.ExecuteShare * (isBoss ? BossExecuteShare : 1f)) _hitsLeft = 0;
             RefreshPips();
@@ -996,6 +1007,7 @@ namespace ShadowStrike.Guards
         /// <summary>Marks a pooled guard as ordinary, armoured or a champion, which shows in its size.</summary>
         public void SetRank(bool armoured, bool elite)
         {
+            SetTrait(EliteTrait.None);
             _armoured = armoured;
             IsElite = elite;
             if (visualRoot != null) visualRoot.transform.localScale = _visualScale * (elite ? 1.3f : armoured ? 1.15f : 1f);
@@ -1103,6 +1115,7 @@ namespace ShadowStrike.Guards
             _crowded = false;
             _lookTime = 0f;
             RefreshPips();
+            ClearStatus();
 
             transform.SetPositionAndRotation(_spawnPosition, _spawnRotation);
 
@@ -1354,6 +1367,8 @@ namespace ShadowStrike.Guards
                 visualRoot.SetActive(false);
             }
 
+            if (animator != null) animator.speed = 1f;
+            Burst();
             GameEvents.RaiseGuardKilled(isBoss);
             GameEvents.RaiseGuardDefeated(this, _ambushed);
         }
