@@ -34,20 +34,20 @@ namespace ShadowStrike.Editor
             Hex("#252B36"), // 0: Floor Slate
             Hex("#4A5568"), // 1: Wall Concrete
             Hex("#8C6239"), // 2: Crate / Cover
-            Hex("#1A1F2E"), // 3: Ninja Suit
+            Hex("#333B4A"), // 3: Paving slabs
             // Row 1
             Hex("#D93845"), // 4: Ninja Scarf / Accent
-            Hex("#E5AD24"), // 5: Sentinel Armor
-            Hex("#B83036"), // 6: Gunner Armor
+            Hex("#252B36"), // 5: Trims and joints
+            Hex("#64728A"), // 6: Ledges
             Hex("#F2C94C"), // 7: Boss Gold
             // Row 2
-            Hex("#2E7D52"), // 8: Hiding Foliage
+            Hex("#2E7D52"), // 8: Unused
             Hex("#333A48"), // 9: Steel / Weapon
-            Hex("#EAC7A7"), // 10: Skin
+            Hex("#4D3620"), // 10: Crate bands
             Hex("#12151C"), // 11: Dark Visor / Trim
             // Row 3 (top)
-            Hex("#E2E8F0"), // 12: Light Accent
-            Hex("#38B2AC"), // 13: Teal Highlight
+            Hex("#8FC1FF"), // 12: Zone light (glows, as do the two after it)
+            Hex("#1FB8AE"), // 13: Safe light, under a vent
             Hex("#ED8936"), // 14: Orange Accent
             Hex("#FFFFFF")  // 15: White
         };
@@ -70,6 +70,7 @@ namespace ShadowStrike.Editor
 
             CreatePaletteMeshes();
             CharacterModelBuilder.Begin();
+            StageKit.Begin();
             if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters()) ShadowStrikeAnimationBuilder.EnsureAllControllersAndMaterials();
 
             GuardSettings sentinelSettings = CreateOrUpdateGuardSettings("SentinelSettings.asset", isGunner: false, isBoss: false);
@@ -144,6 +145,7 @@ namespace ShadowStrike.Editor
                 int col = idx % grid;
                 int row = idx / grid;
                 Color c = changes != null && changes.TryGetValue(idx, out Color changed) ? changed : PaletteColors[idx];
+                c.a = idx >= StageKit.Glow && idx <= StageKit.Lamp ? 1f : 0f; // how strongly it glows, see Room.shader
                 for (int y = row * cellSize; y < (row + 1) * cellSize; y++)
                 {
                     for (int x = col * cellSize; x < (col + 1) * cellSize; x++)
@@ -174,7 +176,7 @@ namespace ShadowStrike.Editor
         {
             string matPath = $"{MaterialsRoot}/{fileName}";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+            Shader litShader = Shader.Find("Shadow Strike/Room");
             if (mat == null)
             {
                 mat = new Material(litShader);
@@ -187,8 +189,6 @@ namespace ShadowStrike.Editor
 
             mat.SetTexture("_BaseMap", paletteTex);
             mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_Smoothness", 0.12f);
-            mat.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(mat);
             return mat;
         }
@@ -258,7 +258,6 @@ namespace ShadowStrike.Editor
             SavePalettePrimitiveMesh("Mesh_SentinelBody.asset", PrimitiveType.Capsule, 5);
             SavePalettePrimitiveMesh("Mesh_GunnerBody.asset", PrimitiveType.Capsule, 6);
             SavePalettePrimitiveMesh("Mesh_BossCrown.asset", PrimitiveType.Cube, 7);
-            SavePalettePrimitiveMesh("Mesh_HidingBush.asset", PrimitiveType.Cube, 8);
             SavePalettePrimitiveMesh("Mesh_WeaponSteel.asset", PrimitiveType.Cube, 9);
             SavePalettePrimitiveMesh("Mesh_SkinHead.asset", PrimitiveType.Sphere, 10);
             SavePalettePrimitiveMesh("Mesh_Visor.asset", PrimitiveType.Cube, 11);
@@ -459,6 +458,18 @@ namespace ShadowStrike.Editor
             return saved.GetComponent<Projectile>();
         }
 
+        private static Material CreateCloakMaterial()
+        {
+            string path = $"{MaterialsRoot}/Mat_Cloak.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Shadow Strike/Cloak"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            return material;
+        }
+
         private static void BuildPlayerPrefab(Material sharedMat, Material shadowMat, Material chimeMat)
         {
             GameObject root = new GameObject("Player");
@@ -500,6 +511,10 @@ namespace ShadowStrike.Editor
             SerializedObject abilities = new SerializedObject(root.AddComponent<PlayerAbilities>());
             abilities.FindProperty("chimeMaterial").objectReferenceValue = chimeMat;
             abilities.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject ghost = new SerializedObject(root.AddComponent<GhostLook>());
+            ghost.FindProperty("ghostMaterial").objectReferenceValue = CreateCloakMaterial();
+            ghost.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursive(root, playerLayer);
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/Player.prefab");
@@ -868,13 +883,13 @@ namespace ShadowStrike.Editor
             // Its legs and body stay where they stand; the head and its eye turn with the sweep.
             var eye = new Color(0.3f, 0.6f, 1f);
             Color? Paint(string material) => material.StartsWith("Light") ? PropMesh.Matt("#4E5A78") : material.StartsWith("Dark") ? PropMesh.Matt("#1C2132") : PropMesh.Glow(eye);
-            Bounds size = new PropMesh().Model(SpiderPath, Matrix4x4.identity, (part, material, uv) => Color.white).Bounds;
+            Bounds size = new PropMesh().Model(SpiderPath, Matrix4x4.identity, spot => Color.white).Bounds;
             float scale = 1.45f / Mathf.Max(size.size.x, size.size.z);
             Matrix4x4 at = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-new Vector3(size.center.x, size.min.y, size.center.z));
             GameObject stand = PropMesh.Place("Stand", root.transform, new PropMesh()
-                .Model(SpiderPath, at, (part, material, uv) => part == "Head" ? null : Paint(material)).Save("Prop_SpiderBody"), Vector3.zero, Quaternion.identity, Vector3.one);
+                .Model(SpiderPath, at, spot => spot.Part == "Head" ? null : Paint(spot.Material)).Save("Prop_SpiderBody"), Vector3.zero, Quaternion.identity, Vector3.one);
             PropMesh.Place("Head", root.transform, new PropMesh()
-                .Model(SpiderPath, at, (part, material, uv) => part == "Head" ? Paint(material) : null).Save("Prop_SpiderHead"), Vector3.zero, Quaternion.identity, Vector3.one);
+                .Model(SpiderPath, at, spot => spot.Part == "Head" ? Paint(spot.Material) : null).Save("Prop_SpiderHead"), Vector3.zero, Quaternion.identity, Vector3.one);
             GameObject muzzle = new GameObject("Muzzle");
             muzzle.transform.SetParent(root.transform, false);
             muzzle.transform.localPosition = new Vector3(0f, 1f, 0.5f);
@@ -1027,8 +1042,12 @@ namespace ShadowStrike.Editor
             beamMr.sharedMaterial = laserMat;
             beamMr.shadowCastingMode = ShadowCastingMode.Off;
 
-            CreateMeshPart("EmitterA", root.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat, new Vector3(0f, 0.5f, -1.85f), new Vector3(0.32f, 1.0f, 0.32f));
-            CreateMeshPart("EmitterB", root.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat, new Vector3(0f, 0.5f, 1.85f), new Vector3(0.32f, 1.0f, 0.32f));
+            // A thinner thread below the main beam shows that ducking is no way past.
+            Material thread = laserMat;
+            GameObject low = PlanGeometry.Primitive("LowBeam", PrimitiveType.Cube, root.transform, thread, new Vector3(0f, 0.38f, 0f), new Vector3(0.05f, 0.05f, 3.6f));
+            low.GetComponent<MeshRenderer>().receiveShadows = false;
+            PropMesh.Place("EmitterA", root.transform, StageKit.Emitter(), new Vector3(0f, 0f, -1.85f), Quaternion.identity, Vector3.one);
+            PropMesh.Place("EmitterB", root.transform, StageKit.Emitter(), new Vector3(0f, 0f, 1.85f), Quaternion.Euler(0f, 180f, 0f), Vector3.one);
 
             LaserHazard hazard = root.AddComponent<LaserHazard>();
             SerializedObject so = new SerializedObject(hazard);
@@ -1053,11 +1072,11 @@ namespace ShadowStrike.Editor
             col.center = new Vector3(0f, 0.85f, 0f);
             col.size = new Vector3(1.5f, 1.7f, 1.5f);
 
-            CreateMeshPart("FoliageBase", root.transform, LoadMesh("Mesh_HidingBush.asset"), sharedMat, new Vector3(0f, 0.55f, 0f), new Vector3(1.5f, 1.1f, 1.5f));
-            CreateMeshPart("FoliageTop", root.transform, LoadMesh("Mesh_HidingBush.asset"), sharedMat, new Vector3(0f, 1.1f, 0f), new Vector3(1.15f, 0.45f, 1.15f));
+            PropMesh.Place("Grate", root.transform, StageKit.Vent(), Vector3.zero, Quaternion.identity, Vector3.one, sharedMat);
+            StageKit.Steam(root.transform);
 
-            // Level with the top of the leaves, where the low walls beside a bush do not cover it. Bushes stand
-            // against walls whose far side is 1.25 m away, so a larger ring would come out through them.
+            // Waist high, where the low walls beside a vent do not cover it. Vents stand against walls whose
+            // far side is 1.25 m away, so a larger ring would come out through them.
             GameObject highlight = CreateRing("ActiveHighlight", root.transform, ringMat, 1.07f, 1.21f, pulseSpeed: 3f, pulseAmount: 0.02f);
             highlight.transform.localPosition = new Vector3(0f, 1f, 0f);
 

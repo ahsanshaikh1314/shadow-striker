@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
@@ -226,7 +226,7 @@ namespace ShadowStrike.Editor
             geometry.Turrets(plan);
             foreach (LevelPlan.Area pool in plan.Pools) geometry.Pool(pool);
             foreach (LevelPlan.Area plate in plan.Plates) geometry.Plate(plate);
-            foreach (LevelPlan.Item spot in plan.HidingSpots) geometry.Bush(spot);
+            foreach (LevelPlan.Item spot in plan.HidingSpots) geometry.Vent(spot);
             foreach (LevelPlan.Item key in plan.Keys)
             {
                 SpawnKey(ctx, key);

@@ -23,9 +23,7 @@ namespace ShadowStrike.Editor
         public readonly Material SharedMat;
         public readonly Material GlassMat;
 
-        private readonly Mesh _floorMesh;
         private readonly Mesh _wallMesh;
-        private readonly Mesh _crateMesh;
         private readonly GameObject _staticLaser;
         private readonly GameObject _sweeper;
         private readonly GameObject _hidingSpot;
@@ -40,9 +38,7 @@ namespace ShadowStrike.Editor
             Moves = moves;
             SharedMat = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat");
             GlassMat = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Glass.mat", new Color(0.55f, 0.85f, 1f, 0.28f), transparent: true);
-            _floorMesh = PartMesh("Mesh_Floor");
             _wallMesh = PartMesh("Mesh_Wall");
-            _crateMesh = PartMesh("Mesh_Crate");
             _staticLaser = Prefab("Laser_Static");
             _sweeper = Prefab("Laser_Oscillating");
             _hidingSpot = Prefab("HidingSpot");
@@ -72,17 +68,16 @@ namespace ShadowStrike.Editor
         {
             foreach (LevelPlan.Room room in plan.Rooms)
             {
-                Block("Floor", _floorMesh, SharedMat, 0,
-                    new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f),
-                    new Vector3(room.X1 - room.X0, 0.5f, room.Z1 - room.Z0));
+                var size = new Vector3(room.X1 - room.X0, 0.5f, room.Z1 - room.Z0);
+                Block("Floor", StageKit.FloorOf(size), SharedMat, 0, new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f), size);
             }
         }
 
         public GameObject Wall(LevelPlan.Wall wall)
         {
-            GameObject block = Block(wall.Glass ? "Window" : "Wall", _wallMesh, wall.Glass ? GlassMat : SharedMat, wall.Glass ? _glassLayer : _obstacleLayer,
-                new Vector3((wall.X0 + wall.X1) * 0.5f, wall.Height * 0.5f, (wall.Z0 + wall.Z1) * 0.5f),
-                new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0));
+            var size = new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0);
+            GameObject block = Block(wall.Glass ? "Window" : "Wall", wall.Glass ? _wallMesh : StageKit.WallOf(size), wall.Glass ? GlassMat : SharedMat, wall.Glass ? _glassLayer : _obstacleLayer,
+                new Vector3((wall.X0 + wall.X1) * 0.5f, wall.Height * 0.5f, (wall.Z0 + wall.Z1) * 0.5f), size);
             if (Moves && wall.Height < BlockingHeight)
             {
                 // Another room lies beyond, and nobody may look into it over a wall drawn low for the camera.
@@ -94,8 +89,34 @@ namespace ShadowStrike.Editor
             return block;
         }
 
-        public GameObject Crate(LevelPlan.Box box) =>
-            Block("CoverObstacle", _crateMesh, SharedMat, _obstacleLayer, new Vector3(box.X, 0.9f, box.Z), new Vector3(box.SizeX, 1.8f, box.SizeZ));
+        /// <summary>Something to hide behind: crates, or in an arena a pillar.</summary>
+        public GameObject Crate(LevelPlan.Box box, bool pillar = false)
+        {
+            var size = new Vector3(box.SizeX, 1.8f, box.SizeZ);
+            return Block("CoverObstacle", pillar ? StageKit.PillarOf(size) : StageKit.CrateOf(size), SharedMat, _obstacleLayer, new Vector3(box.X, 0.9f, box.Z), size);
+        }
+
+        /// <summary>A pillar at each end of a wall that meets no other, to finish the doorways. They only decorate.</summary>
+        public void Pillars(LevelPlan plan)
+        {
+            const float Wide = LevelPlan.WallThickness + 0.12f;
+            foreach (LevelPlan.Wall wall in plan.Walls)
+            {
+                if (wall.Glass) continue;
+                bool across = wall.X1 - wall.X0 >= wall.Z1 - wall.Z0;
+                foreach (bool far in new[] { false, true })
+                {
+                    float inset = LevelPlan.WallThickness * 0.5f;
+                    float x = across ? (far ? wall.X1 : wall.X0) : (wall.X0 + wall.X1) * 0.5f, z = across ? (wall.Z0 + wall.Z1) * 0.5f : (far ? wall.Z1 : wall.Z0);
+                    bool meets = plan.Walls.Exists(w => w != wall && x > w.X0 - 0.05f && x < w.X1 + 0.05f && z > w.Z0 - 0.05f && z < w.Z1 + 0.05f);
+                    // The gate's own posts stand at the way out.
+                    if (meets || (plan.IsEndless && Mathf.Abs(z - plan.Length) < 0.5f && Mathf.Abs(x - plan.Out) < LevelPlan.PassageWidth)) continue;
+                    if (across) x += far ? -inset : inset; else z += far ? -inset : inset;
+                    var size = new Vector3(Wide, wall.Height + 0.12f, Wide);
+                    PropMesh.Place("Pillar", Shell, StageKit.PillarOf(size), new Vector3(x, size.y * 0.5f, z), Quaternion.identity, size, SharedMat);
+                }
+            }
+        }
 
         /// <summary>A plain box that blocks nothing unless given a blocking layer.</summary>
         public GameObject Solid(string name, Material material, Vector3 position, Vector3 scale) =>
@@ -116,7 +137,7 @@ namespace ShadowStrike.Editor
             return block;
         }
 
-        public GameObject Bush(LevelPlan.Item spot) => Place(_hidingSpot, new Vector3(spot.X, 0f, spot.Z), Quaternion.identity);
+        public GameObject Vent(LevelPlan.Item spot) => Place(_hidingSpot, new Vector3(spot.X, 0f, spot.Z), Quaternion.identity);
 
         // A beam runs across the way; the prefab is 3.6 m long along its own z.
         public GameObject Beam(LevelPlan.Laser laser)
@@ -168,6 +189,8 @@ namespace ShadowStrike.Editor
             Primitive("Slime", PrimitiveType.Cylinder, root.transform, slime, new Vector3(0f, 0.03f, 0f), new Vector3(area.SizeX, 0.01f, area.SizeZ));
             Primitive("Deep", PrimitiveType.Cylinder, root.transform, slime, new Vector3(0f, 0.045f, 0f), new Vector3(area.SizeX * 0.68f, 0.01f, area.SizeZ * 0.68f));
 
+            PropMesh.Place("Rim", root.transform, StageKit.Rim(), Vector3.zero, Quaternion.identity, new Vector3(area.SizeX, 1f, area.SizeZ), SharedMat);
+
             var bubbles = new List<Transform>();
             Vector2[] at = { new Vector2(-0.22f, 0.12f), new Vector2(0.2f, 0.2f), new Vector2(0.06f, -0.24f), new Vector2(-0.12f, -0.1f) };
             foreach (Vector2 p in at)
@@ -194,6 +217,7 @@ namespace ShadowStrike.Editor
             GameObject plate = Primitive("Glow", PrimitiveType.Cube, root.transform, glow, new Vector3(0f, 0.03f, 0f), new Vector3(area.SizeX - 0.16f, 0.04f, area.SizeZ - 0.16f));
             GameObject bolt = Primitive("Bolt", PrimitiveType.Cube, root.transform, flash, new Vector3(0f, BoltHeight * 0.5f, 0f), new Vector3(0.3f, BoltHeight, 0.3f));
             bolt.SetActive(false);
+            PropMesh.Place("Border", root.transform, StageKit.Border(), Vector3.zero, Quaternion.identity, new Vector3(area.SizeX - 0.1f, 1f, area.SizeZ - 0.1f), SharedMat);
 
             SerializedObject so = new SerializedObject(root.AddComponent<ThunderPlate>());
             so.FindProperty("size").vector2Value = new Vector2(area.SizeX, area.SizeZ);

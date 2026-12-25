@@ -22,13 +22,14 @@ namespace ShadowStrike.Editor
 
         public static List<EndlessChunkDefinition> BuildAll(string dataRoot, string prefabsRoot)
         {
-            _barrier = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(0.95f, 0.18f, 0.20f, 0.45f), transparent: true);
+            _barrier = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
             _lampLit = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampLit.mat", new Color(1f, 0.55f, 0.2f, 1f), transparent: false);
             _lampSpent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampSpent.mat", new Color(0.16f, 0.17f, 0.22f, 1f), transparent: false);
             _gold = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Seal.mat", new Color(1f, 0.78f, 0.25f, 1f), transparent: false);
             _goldUsed = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_SwitchUsed.mat", new Color(0.3f, 0.33f, 0.4f, 1f), transparent: false);
             _accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Zone_1_Accent.mat", Zones[0].Accent, transparent: false);
 
+            StageKit.Begin();
             var rooms = new List<EndlessChunkDefinition>();
             foreach (LevelPlan plan in EndlessRooms.Load())
             {
@@ -42,21 +43,21 @@ namespace ShadowStrike.Editor
 
         private sealed class ZoneColours
         {
-            public Color Floor, Wall, Crate, Leaves, Gate, Accent, Light, Background;
+            public Color Floor, Wall, Crate, Gate, Accent, Light, Background;
         }
 
         // In the order of EndlessZones.Themes.
         private static readonly ZoneColours[] Zones =
         {
-            new ZoneColours { Floor = Hex("#1F2A42"), Wall = Hex("#40527C"), Crate = Hex("#6B5540"), Leaves = Hex("#286B58"), Gate = Hex("#C9323F"),
+            new ZoneColours { Floor = Hex("#1F2A42"), Wall = Hex("#40527C"), Crate = Hex("#6B5540"), Gate = Hex("#C9323F"),
                 Accent = Hex("#8FC1FF"), Light = Hex("#E6EEFF"), Background = Hex("#080D1C") },
-            new ZoneColours { Floor = Hex("#142E2E"), Wall = Hex("#305F5F"), Crate = Hex("#505E6C"), Leaves = Hex("#277A63"), Gate = Hex("#C9323F"),
+            new ZoneColours { Floor = Hex("#142E2E"), Wall = Hex("#305F5F"), Crate = Hex("#505E6C"), Gate = Hex("#C9323F"),
                 Accent = Hex("#45F2D2"), Light = Hex("#DDFFF8"), Background = Hex("#041111") },
-            new ZoneColours { Floor = Hex("#20311E"), Wall = Hex("#485F39"), Crate = Hex("#64502D"), Leaves = Hex("#3C8A34"), Gate = Hex("#B93C34"),
+            new ZoneColours { Floor = Hex("#20311E"), Wall = Hex("#485F39"), Crate = Hex("#64502D"), Gate = Hex("#B93C34"),
                 Accent = Hex("#B4FF62"), Light = Hex("#F1FFDD"), Background = Hex("#081107") },
-            new ZoneColours { Floor = Hex("#3A2A1B"), Wall = Hex("#705236"), Crate = Hex("#5C3E25"), Leaves = Hex("#747432"), Gate = Hex("#CC4A28"),
+            new ZoneColours { Floor = Hex("#3A2A1B"), Wall = Hex("#705236"), Crate = Hex("#5C3E25"), Gate = Hex("#CC4A28"),
                 Accent = Hex("#FFC85A"), Light = Hex("#FFE9C6"), Background = Hex("#170D07") },
-            new ZoneColours { Floor = Hex("#2A151B"), Wall = Hex("#552B39"), Crate = Hex("#3F2B30"), Leaves = Hex("#5C4250"), Gate = Hex("#D9B244"),
+            new ZoneColours { Floor = Hex("#2A151B"), Wall = Hex("#552B39"), Crate = Hex("#3F2B30"), Gate = Hex("#D9B244"),
                 Accent = Hex("#FF5468"), Light = Hex("#FFDADA"), Background = Hex("#0F0408") }
         };
 
@@ -69,7 +70,8 @@ namespace ShadowStrike.Editor
                 ZoneColours zone = Zones[i];
                 Texture2D palette = ShadowStrikeAssetBuilder.CreatePaletteTexture($"Palette_Zone_{i + 1}.png", new Dictionary<int, Color>
                 {
-                    { 0, zone.Floor }, { 1, zone.Wall }, { 2, zone.Crate }, { 4, zone.Gate }, { 8, zone.Leaves }
+                    { StageKit.Floor, zone.Floor }, { StageKit.Slab, zone.Floor * 1.18f }, { StageKit.Wall, zone.Wall }, { StageKit.Trim, zone.Wall * 0.5f },
+                    { StageKit.Ridge, zone.Wall * 1.35f }, { StageKit.Crate, zone.Crate }, { StageKit.Frame, zone.Crate * 0.55f }, { StageKit.Gate, zone.Gate }, { StageKit.Glow, zone.Accent }
                 });
                 looks[i] = new ZoneLook
                 {
@@ -108,8 +110,9 @@ namespace ShadowStrike.Editor
                 list.Add(built.GetComponent<MeshRenderer>());
             }
             var crates = new List<Collider>();
-            foreach (LevelPlan.Box box in plan.Boxes) crates.Add(geometry.Crate(box).GetComponent<Collider>());
-            foreach (LevelPlan.Item bush in plan.HidingSpots) geometry.Bush(bush);
+            foreach (LevelPlan.Box box in plan.Boxes) crates.Add(geometry.Crate(box, pillar: plan.Kind == RoomKind.Boss || plan.Kind == RoomKind.Shrine).GetComponent<Collider>());
+            geometry.Pillars(plan);
+            foreach (LevelPlan.Item vent in plan.HidingSpots) geometry.Vent(vent);
             foreach (LevelPlan.Laser laser in plan.Lasers) geometry.Beam(laser);
             geometry.Turrets(plan);
             foreach (LevelPlan.Area pool in plan.Pools) geometry.Pool(pool);
@@ -127,7 +130,7 @@ namespace ShadowStrike.Editor
             }
 
             EndlessGate gate = BuildGate(things, geometry, "Gate", plan.Out, plan.Length, LevelPlan.PassageWidth, Mathf.Max(0, plan.Seal), grand: true);
-            Lanterns(shell, plan);
+            Lanterns(shell, geometry, plan);
 
             Set(room, "slots", plan.Slots.ToArray());
             Set(room, "hazards", hazards.ToArray());
@@ -178,22 +181,19 @@ namespace ShadowStrike.Editor
         {
             Transform root = Child(parent, name);
             root.position = new Vector3(x, 0f, z);
-            Mesh red = PlanGeometry.PartMesh("Mesh_NinjaScarf");
-            float side = width * 0.5f + 0.16f, height = grand ? PostHeight : 1.95f;
-            Trim(root, red, geometry.SharedMat, new Vector3(-side, height * 0.5f, 0f), new Vector3(0.3f, height, 0.3f));
-            Trim(root, red, geometry.SharedMat, new Vector3(side, height * 0.5f, 0f), new Vector3(0.3f, height, 0.3f));
-            Trim(root, red, geometry.SharedMat, new Vector3(0f, height + 0.08f, 0f), new Vector3(width + (grand ? 1.4f : 0.8f), 0.16f, 0.3f));
-            if (grand) Trim(root, red, geometry.SharedMat, new Vector3(0f, height - 0.36f, 0f), new Vector3(width + 0.7f, 0.1f, 0.18f));
+            float height = grand ? PostHeight : 1.95f;
+            PropMesh.Place("Frame", root, StageKit.ToriiOf(width, height, grand), Vector3.zero, Quaternion.identity, Vector3.one, geometry.SharedMat);
 
             var lanterns = new List<Renderer>();
             for (int i = 0; i < lamps; i++)
             {
-                lanterns.Add(PlanGeometry.Primitive($"Lamp_{i + 1}", PrimitiveType.Sphere, root, _lampLit,
-                    new Vector3((i - (lamps - 1) * 0.5f) * 0.62f, height - (grand ? 0.66f : 0.2f), -0.12f), new Vector3(0.3f, 0.38f, 0.3f)).GetComponent<Renderer>());
+                lanterns.Add(PropMesh.Place($"Lamp_{i + 1}", root, StageKit.Lantern(), new Vector3((i - (lamps - 1) * 0.5f) * 0.62f, height - (grand ? 0.66f : 0.2f), -0.12f),
+                    Quaternion.identity, new Vector3(0.34f, 0.44f, 0.34f), _lampLit).GetComponent<Renderer>());
             }
 
             GameObject barrier = PlanGeometry.Primitive("Barrier", PrimitiveType.Cube, root, _barrier, new Vector3(0f, 0.8f, 0f), new Vector3(width, 1.6f, 0.36f));
             barrier.AddComponent<BoxCollider>();
+            barrier.GetComponent<MeshFilter>().sharedMesh = StageKit.Barrier();
             barrier.layer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
 
             EndlessGate gate = root.gameObject.AddComponent<EndlessGate>();
@@ -205,7 +205,7 @@ namespace ShadowStrike.Editor
         }
 
         // Lights in the zone's own colour along the tops of the walls by the gate and the entrance.
-        private static void Lanterns(Transform shell, LevelPlan plan)
+        private static void Lanterns(Transform shell, PlanGeometry geometry, LevelPlan plan)
         {
             var spots = new List<Vector3>();
             foreach (float side in new[] { -1f, 1f })
@@ -216,7 +216,9 @@ namespace ShadowStrike.Editor
             foreach (Vector3 spot in spots)
             {
                 bool onWall = plan.Walls.Exists(w => spot.x > w.X0 - 0.1f && spot.x < w.X1 + 0.1f && spot.z > w.Z0 - 0.1f && spot.z < w.Z1 + 0.1f);
-                if (onWall) PlanGeometry.Primitive("Lantern", PrimitiveType.Cube, shell, _accent, spot + Vector3.up * 0.16f, new Vector3(0.26f, 0.32f, 0.26f));
+                if (!onWall) continue;
+                PropMesh.Place("LanternStand", shell, StageKit.LanternStand(), spot, Quaternion.identity, Vector3.one, geometry.SharedMat);
+                PropMesh.Place("Lantern", shell, StageKit.Lantern(), spot + Vector3.up * 0.26f, Quaternion.identity, new Vector3(0.3f, 0.36f, 0.3f), _accent);
             }
         }
 
@@ -224,7 +226,8 @@ namespace ShadowStrike.Editor
         {
             Transform root = Child(things, "SealPlate");
             root.position = new Vector3(plan.Lever.X, 0f, plan.Lever.Z);
-            GameObject plate = PlanGeometry.Primitive("Plate", PrimitiveType.Cube, root, _gold, new Vector3(0f, 0.04f, 0f), new Vector3(1.1f, 0.08f, 1.1f));
+            GameObject plate = PlanGeometry.Primitive("Plate", PrimitiveType.Cube, root, _gold, new Vector3(0f, 0.05f, 0f), new Vector3(1.2f, 0.1f, 1.2f));
+            plate.GetComponent<MeshFilter>().sharedMesh = StageKit.Plate();
 
             // A line on the floor shows what it is wired to.
             Vector3 from = root.position, to = new Vector3(plan.Out, 0f, plan.Length), corner = new Vector3(from.x, 0f, plan.Length - 3f);
@@ -276,11 +279,23 @@ namespace ShadowStrike.Editor
 
         private static void BuildShrine(GameObject root, Transform things, LevelPlan plan)
         {
-            Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.16f), transparent: true);
+            Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.05f), transparent: true);
             Transform altar = Child(things, "Altar");
             altar.position = new Vector3(plan.Altar.X, 0f, plan.Altar.Z);
             PlanGeometry.Primitive("Circle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.02f, 0f), new Vector3(7.4f, 0.01f, 7.4f));
             PlanGeometry.Primitive("InnerCircle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.03f, 0f), new Vector3(3.4f, 0.01f, 3.4f));
+
+            // Two old suits of armour keep watch from the walls beside it.
+            LevelPlan.Room hall = plan.RoomAt(plan.Altar.X, plan.Altar.Z);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float x = side < 0f ? hall.X0 + 0.85f : hall.X1 - 0.85f;
+                GameObject statue = PropMesh.Place("Statue", things, StageKit.Statue(), new Vector3(x, 0f, plan.Altar.Z), Quaternion.Euler(0f, 180f + side * 40f, 0f), Vector3.one);
+                BoxCollider solid = statue.AddComponent<BoxCollider>();
+                solid.center = new Vector3(0f, 1f, 0f);
+                solid.size = new Vector3(1f, 2f, 0.8f);
+                statue.layer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+            }
 
             ShrineRoom shrine = root.AddComponent<ShrineRoom>();
             Set(shrine, "offers", new[]
@@ -293,10 +308,11 @@ namespace ShadowStrike.Editor
 
         private static RewardPedestal Pedestal(Transform parent, Vector3 position)
         {
+            Material shared = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat");
             Transform root = Child(parent, "Prize");
             root.position = position;
-            PlanGeometry.Primitive("Stand", PrimitiveType.Cylinder, root, _lampSpent, new Vector3(0f, 0.2f, 0f), new Vector3(0.8f, 0.2f, 0.8f));
-            PlanGeometry.Primitive("Rim", PrimitiveType.Cylinder, root, _gold, new Vector3(0f, 0.41f, 0f), new Vector3(0.86f, 0.02f, 0.86f));
+            PropMesh.Place("Stand", root, StageKit.Stand(), Vector3.zero, Quaternion.identity, Vector3.one, shared);
+            PlanGeometry.Primitive("Rim", PrimitiveType.Cylinder, root, _gold, new Vector3(0f, 0.46f, 0f), new Vector3(0.7f, 0.015f, 0.7f));
             Transform hover = Child(root, "Hover");
             hover.localPosition = new Vector3(0f, 1.1f, 0f);
 
@@ -440,7 +456,7 @@ namespace ShadowStrike.Editor
 
         private static BossGuard Abbess(Arena fight)
         {
-            Material quiet = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_BellQuiet.mat", new Color(0.42f, 0.36f, 0.24f, 1f), transparent: false);
+            Material quiet = PropMesh.Material();
             var bells = new List<ArenaBell>();
             foreach (LevelPlan.Item at in fight.Plan.Bells)
             {
@@ -450,9 +466,8 @@ namespace ShadowStrike.Editor
                 BoxCollider solid = bell.gameObject.AddComponent<BoxCollider>();
                 solid.center = new Vector3(0f, 1f, 0f);
                 solid.size = new Vector3(0.7f, 2f, 0.7f);
-                PlanGeometry.Primitive("Post", PrimitiveType.Cylinder, bell, _lampSpent, new Vector3(0f, 0.3f, 0f), new Vector3(0.45f, 0.3f, 0.45f));
-                GameObject body = PlanGeometry.Primitive("Bell", PrimitiveType.Capsule, bell, quiet, new Vector3(0f, 1.15f, 0f), new Vector3(0.9f, 0.62f, 0.9f));
-                PlanGeometry.Primitive("Lip", PrimitiveType.Cylinder, bell, _gold, new Vector3(0f, 0.68f, 0f), new Vector3(1.05f, 0.05f, 1.05f));
+                PropMesh.Place("Frame", bell, StageKit.BellFrame(), Vector3.zero, Quaternion.identity, Vector3.one);
+                GameObject body = PropMesh.Place("Bell", bell, StageKit.Bell(), Vector3.zero, Quaternion.identity, Vector3.one);
 
                 ArenaBell ringer = bell.gameObject.AddComponent<ArenaBell>();
                 Set(ringer, "body", body.GetComponent<Renderer>());
@@ -475,6 +490,7 @@ namespace ShadowStrike.Editor
                 Transform spot = Child(fight.Things, $"Pad_{pads.Count + 1}");
                 spot.position = new Vector3(at.X, 0f, at.Z);
                 PlanGeometry.Primitive("Plate", PrimitiveType.Cylinder, spot, pad, new Vector3(0f, 0.03f, 0f), new Vector3(1.8f, 0.01f, 1.8f));
+                PropMesh.Place("Rim", spot, StageKit.Rim(), Vector3.zero, Quaternion.identity, new Vector3(1.9f, 1.4f, 1.9f), fight.Geometry.SharedMat);
                 pads.Add(spot);
             }
             StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", CharacterRole.StormCaller, pads[0].position, 560, 130, new Color(0.35f, 0.75f, 1f));
@@ -566,12 +582,6 @@ namespace ShadowStrike.Editor
         }
 
         // ----------------------------------------------------------------------------------- helpers
-
-        private static void Trim(Transform parent, Mesh mesh, Material material, Vector3 localPosition, Vector3 localScale)
-        {
-            GameObject trim = PlanGeometry.Primitive("Frame", PrimitiveType.Cube, parent, material, localPosition, localScale);
-            trim.GetComponent<MeshFilter>().sharedMesh = mesh;
-        }
 
         private static Transform Child(Transform parent, string name)
         {

@@ -390,10 +390,6 @@ namespace ShadowStrike.Editor
         // Only endless mode has the dash, so it is added here and not to the player's prefab.
         private static void AddDash(GameObject playerObj)
         {
-            SerializedObject ghost = new SerializedObject(playerObj.AddComponent<GhostLook>());
-            ghost.FindProperty("ghostMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Ghost.mat", new Color(0.35f, 0.92f, 0.95f, 0.42f), transparent: true);
-            ghost.ApplyModifiedPropertiesWithoutUndo();
-
             SerializedObject dash = new SerializedObject(playerObj.AddComponent<PlayerDash>());
             dash.FindProperty("trailMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_DashTrail.mat", new Color(0.35f, 0.92f, 0.95f, 0.5f), transparent: true);
             dash.FindProperty("clip").objectReferenceValue = ShadowStrikeAudioBuilder.Dash();

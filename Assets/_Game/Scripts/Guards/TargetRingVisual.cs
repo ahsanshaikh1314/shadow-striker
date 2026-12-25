@@ -4,7 +4,7 @@ namespace ShadowStrike.Guards
 {
     /// <summary>
     /// A flat, pulsing ring: red under a guard about to be struck, gold under a champion, teal round the
-    /// bush the player is hiding in.
+    /// vent the player is hiding in.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class TargetRingVisual : MonoBehaviour

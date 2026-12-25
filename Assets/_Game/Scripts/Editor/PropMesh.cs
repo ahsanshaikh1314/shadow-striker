@@ -23,6 +23,9 @@ namespace ShadowStrike.Editor
         public static Color Matt(Color colour) => new Color(colour.r, colour.g, colour.b, 0f);
         public static Color Matt(string hex) { ColorUtility.TryParseHtmlString(hex, out Color c); return Matt(c); }
 
+        /// <summary>One cell of the zone's palette instead of a colour, for pieces that wear the room's material.</summary>
+        public static Color Cell(int index) => new Color(index, 0f, 0f, -1f);
+
         // Every face has its own corners, which keeps edges crisp.
         private void Face(Matrix4x4 m, Color colour, params Vector3[] corners)
         {
@@ -137,11 +140,14 @@ namespace ShadowStrike.Editor
             return this;
         }
 
+        /// <summary>The middle of a triangle of a model file, for deciding its colour.</summary>
+        public struct Spot { public string Part, Material; public Vector2 Uv; public Vector3 At; }
+
         /// <summary>
-        /// Adds a model file. <paramref name="paint"/> is given each piece's name, its material's and its colour there,
-        /// and answers what to paint it, or null to leave it out.
+        /// Adds a model file, first moved corner by corner if asked to, then as a whole. <paramref name="paint"/>
+        /// answers each triangle's colour, or null to leave it out.
         /// </summary>
-        public PropMesh Model(string path, Matrix4x4 at, System.Func<string, string, Vector2, Color?> paint)
+        public PropMesh Model(string path, Matrix4x4 at, System.Func<Spot, Color?> paint, System.Func<Vector3, Vector3> move = null)
         {
             GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (source == null) throw new FileNotFoundException(path);
@@ -150,31 +156,61 @@ namespace ShadowStrike.Editor
                 Mesh mesh = Readable(part.GetComponent<MeshFilter>().sharedMesh);
                 Vector3[] vertices = mesh.vertices, normals = mesh.normals;
                 Vector2[] uv = mesh.uv;
-                Matrix4x4 to = at * source.transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
-                bool mirrored = to.determinant < 0f;
+                Matrix4x4 own = source.transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
+                Matrix4x4 turn = (at * own).inverse.transpose;
+                bool mirrored = (at * own).determinant < 0f;
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
                     Material material = part.sharedMaterials[Mathf.Min(s, part.sharedMaterials.Length - 1)];
-                    var now = new Dictionary<int, int>();
+                    var now = new Dictionary<(int, Color), int>();
                     int[] triangles = mesh.GetTriangles(s);
-                    for (int i = 0; i < triangles.Length; i++)
+                    for (int i = 0; i < triangles.Length; i += 3)
                     {
-                        int from = triangles[mirrored ? i / 3 * 3 + 2 - i % 3 : i];
-                        if (!now.TryGetValue(from, out int index))
+                        // One colour for a whole triangle: two cells of a palette must never blend into each other.
+                        var middle = new Spot { Part = part.name, Material = material != null ? material.name : string.Empty };
+                        for (int k = 0; k < 3; k++)
                         {
-                            Color? colour = paint(part.name, material != null ? material.name : string.Empty, uv.Length > 0 ? uv[from] : Vector2.zero);
-                            now[from] = index = colour == null ? -1 : _vertices.Count;
-                            if (colour != null)
-                            {
-                                _vertices.Add(to.MultiplyPoint3x4(vertices[from]));
-                                _normals.Add(to.inverse.transpose.MultiplyVector(normals[from]).normalized);
-                                _colours.Add(colour.Value);
-                            }
+                            middle.At += own.MultiplyPoint3x4(vertices[triangles[i + k]]) / 3f;
+                            if (uv.Length > 0) middle.Uv += uv[triangles[i + k]] / 3f;
                         }
-                        if (index >= 0) _triangles.Add(index);
+                        if (!(paint(middle) is Color colour)) continue;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            int from = triangles[i + (mirrored ? 2 - k : k)];
+                            if (!now.TryGetValue((from, colour), out int index))
+                            {
+                                Vector3 place = own.MultiplyPoint3x4(vertices[from]);
+                                now[(from, colour)] = index = _vertices.Count;
+                                _vertices.Add(at.MultiplyPoint3x4(move != null ? move(place) : place));
+                                _normals.Add(turn.MultiplyVector(normals[from]).normalized);
+                                _colours.Add(colour);
+                            }
+                            _triangles.Add(index);
+                        }
                     }
                 }
                 Object.DestroyImmediate(mesh);
+            }
+            return this;
+        }
+
+        /// <summary>A shape turned round y from (radius, height) pairs, given from its foot to its top.</summary>
+        public PropMesh Turned(Vector3 at, Color colour, int sides, params Vector2[] outline)
+        {
+            Matrix4x4 m = Matrix4x4.Translate(at);
+            Vector3 On(int k, int side)
+            {
+                float round = side * Mathf.PI * 2f / sides;
+                return new Vector3(Mathf.Cos(round) * outline[k].x, outline[k].y, Mathf.Sin(round) * outline[k].x);
+            }
+            for (int k = 0; k + 1 < outline.Length; k++)
+            {
+                for (int s = 0; s < sides; s++)
+                {
+                    if (outline[k + 1].x < 0.001f) Face(m, colour, On(k, s), On(k + 1, s), On(k, s + 1));
+                    else if (outline[k].x < 0.001f) Face(m, colour, On(k, s), On(k + 1, s), On(k + 1, s + 1));
+                    else Face(m, colour, On(k, s), On(k + 1, s), On(k + 1, s + 1), On(k, s + 1));
+                }
             }
             return this;
         }
@@ -210,12 +246,26 @@ namespace ShadowStrike.Editor
             return this;
         }
 
-        public Mesh Save(string name)
+        /// <summary>
+        /// Saves it as an asset. Given a size, it is shrunk to fit a cube one unit wide, for an object that is
+        /// scaled to that size, as walls and crates are.
+        /// </summary>
+        public Mesh Save(string name, Vector3? size = null)
         {
+            if (size is Vector3 fit)
+            {
+                for (int i = 0; i < _vertices.Count; i++)
+                {
+                    Vector3 v = _vertices[i];
+                    _vertices[i] = new Vector3(v.x / fit.x, v.y / fit.y, v.z / fit.z);
+                    _normals[i] = Vector3.Scale(_normals[i], fit).normalized;
+                }
+            }
             var mesh = new Mesh { name = name };
             mesh.SetVertices(_vertices);
             mesh.SetNormals(_normals);
-            mesh.SetColors(_colours);
+            if (_colours[0].a < 0f) mesh.SetUVs(0, _colours.ConvertAll(c => new Vector2(((int)c.r % 4 + 0.5f) / 4f, ((int)c.r / 4 + 0.5f) / 4f)));
+            else mesh.SetColors(_colours.ConvertAll(c => c.linear)); // Unity converts a texture's colours, but never a corner's
             mesh.SetTriangles(_triangles, 0);
             mesh.RecalculateBounds();
             return SaveInPlace(mesh, $"{Root}/{name}.asset");

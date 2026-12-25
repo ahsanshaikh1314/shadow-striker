@@ -77,7 +77,7 @@ namespace ShadowStrike.Editor
               slot pool -1.2 11.6 1.8 1.8
               slot glass left E",
 
-            // An open yard: move from bush to bush.
+            // An open yard: move from vent to vent.
             "MoonGarden",
             @"kind opener
               shape yard
@@ -715,7 +715,7 @@ namespace ShadowStrike.Editor
               hide -5.9 12
               hide 5.9 12",
 
-            // Open ground with bushes to lose them in.
+            // Open ground with vents to lose them in.
             "TwinRing",
             @"kind boss
               boss twins

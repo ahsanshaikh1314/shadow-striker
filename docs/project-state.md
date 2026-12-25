@@ -6,13 +6,14 @@ Start here. Last updated 2026-12-25.
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
 - **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. The owner then played it: it works, looks and feel aside, but upgrades came too thick. Levels are now half as frequent and stronger, with bosses and enemy growth eased to match ([endless.md](endless.md)); those numbers have not been played. Left to do: balance from play.
+- **Visual overhaul, in progress** (approved plan, 2026-12-25; endless only). Done: every character, the environment, steam vents and invisibility. Next, once the owner has approved the pictures: the UI in the Bloodlines style, a 3D menu, skins bought with coins, endless coins, UI sounds, then effects (slashes, smoke, sparks, bloom). How the art is made: [asset-generation.md](asset-generation.md).
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now
 
 - 15 campaign levels built from text floor plans (`Editor/LevelPlans.cs`), each a different building shape.
 - Endless mode: 23 hand-made rooms and five boss arenas (`Editor/EndlessRooms.cs`), dealt in a new order, filled with new enemies and mirrored at random on every run, through five zones. The player picks one of three weapons, has a dash, and builds a hand from 38 cards and 6 fusions (`Endless/Cards/`), with relics from bosses and other dashes from shrines.
-- Player: 100 HP, joystick, automatic kills, bush ambushes, drag-to-aim chime, stealth-charged super (three to buy), coins and paid healing.
+- Player: 100 HP, joystick, automatic kills, ambushes from steam vents, drag-to-aim chime, stealth-charged super (three to buy), coins and paid healing.
 - Enemies: Warden (alarm and halberd), Gunner, Hunter, Sniper, Lookout, Ninja, Bomber, Spitter, turrets with floor switches, armoured guards, multi-hit bosses.
 - Level pieces: keys and locked doors, glass, lasers (alarm lasers from level 9), hiding spots, floor coins.
 - Details: [endless.md](endless.md), [guards.md](guards.md), [player.md](player.md), [hazards.md](hazards.md), [levels.md](levels.md).
@@ -48,7 +49,8 @@ Do not reverse these without being asked.
 - The GitHub repository is public and contains the Blink character pack, whose licence appears to forbid that (`LICENSES.md`). It is also in history.
 - The two `.mp3` music tracks have no recorded source or licence.
 - The original design document (`.docx`) is out of date.
-- Art pass not started. Free CC0 candidates discussed: KayKit Adventurers, Skeletons, Character Animations and Dungeon packs; Kenney and OpenGameArt audio.
+- The new art has never run on a phone. A furnished room measures 25,000 to 72,000 triangles, and up to three rooms can be in view.
+- The repository now also holds six more Asset Store packs, and models made from them; the same licence problem applies. The four `.glb` characters, the spider and `Shanks.fbx` have no recorded source.
 - Endless mode has no floor coins. Its balance rests on a paper model and on bots, not on people, and phases 4 to 6 (bosses, relics, Venom, Spirit, fusions, traits) have had no balance runs at all.
 - Never run at all: the records page, the run summary, boss kill times, the damage sources, the red flash and the new sounds, and the campaign after the phase 4 to 6 changes to shared guard code.
 - Not checked by script either: how anything looks or sounds; the effects of Shadow Twin, Ghost Lightning, Mirror Counter, Rolling Thunder, Plague Crow, Blood Fog, Black Lotus, Caltrops, Blade Step and Smoke Step; bosses in Nightmare; boss fights in Workshop or TwinRing without the test forcing their fall.

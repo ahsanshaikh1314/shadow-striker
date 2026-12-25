@@ -97,24 +97,24 @@ namespace ShadowStrike.Editor
                 {
                     if (h.X > w.X0 - 0.7f && h.X < w.X1 + 0.7f && h.Z > w.Z0 - 0.7f && h.Z < w.Z1 + 0.7f)
                     {
-                        problems.Add($"the bush at ({h.X}, {h.Z}) grows into a wall");
+                        problems.Add($"the vent at ({h.X}, {h.Z}) runs into a wall");
                         break;
                     }
                 }
                 foreach (LevelPlan.Box b in plan.Boxes)
                 {
-                    if (Math.Abs(h.X - b.X) < 0.7f + b.SizeX * 0.5f && Math.Abs(h.Z - b.Z) < 0.7f + b.SizeZ * 0.5f) problems.Add($"the bush at ({h.X}, {h.Z}) grows into a box");
+                    if (Math.Abs(h.X - b.X) < 0.7f + b.SizeX * 0.5f && Math.Abs(h.Z - b.Z) < 0.7f + b.SizeZ * 0.5f) problems.Add($"the vent at ({h.X}, {h.Z}) runs into a box");
                 }
             }
         }
 
-        // Room to stand behind it for at least one way it faces, or a bush at arm's length.
+        // Room to stand behind it for at least one way it faces, or a vent at arm's length.
         private static bool CanBeReachedFromBehind(LevelPlan plan, RoomSlot slot)
         {
             float x = slot.route[0], z = slot.route[1];
-            foreach (LevelPlan.Item bush in plan.HidingSpots)
+            foreach (LevelPlan.Item vent in plan.HidingSpots)
             {
-                if (Math.Max(Math.Abs(bush.X - x), Math.Abs(bush.Z - z)) < 2f && LineOfSight(plan, x, z, bush.X, bush.Z)) return true;
+                if (Math.Max(Math.Abs(vent.X - x), Math.Abs(vent.Z - z)) < 2f && LineOfSight(plan, x, z, vent.X, vent.Z)) return true;
             }
             foreach (float facing in slot.facings)
             {

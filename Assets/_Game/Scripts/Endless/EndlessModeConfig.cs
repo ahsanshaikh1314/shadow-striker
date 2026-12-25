@@ -7,7 +7,7 @@ namespace ShadowStrike.Endless
     [System.Serializable]
     public sealed class ZoneLook
     {
-        public Material rooms;  // floors, walls, crates and bushes
+        public Material rooms;  // floors, walls, crates and vents
         public Material accent; // lanterns and trims
         public Color light = Color.white;
         public Color background = Color.black;

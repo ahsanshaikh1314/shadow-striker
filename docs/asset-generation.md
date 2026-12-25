@@ -4,15 +4,17 @@
 
 Palette 64×64; 4×4 16×16 cells, row 0 bottom.
 
-| 12 Light Accent | 13 Teal Highlight | 14 Orange Accent | 15 White |
+| 12 Zone light (glows) | 13 Vent light (glows) | 14 Lamp (glows) | 15 White |
 |---|---|---|---|
-| 8 Hiding Foliage | 9 Steel/Weapon | 10 Skin | 11 Dark Visor/Trim |
-| 4 Ninja Scarf | 5 Sentinel Armor | 6 Gunner Armor | 7 Boss Gold |
-| 0 Floor Slate | 1 Wall Concrete | 2 Crate/Cover | 3 Ninja Suit |
+| 8 Unused | 9 Steel | 10 Crate bands | 11 Dark |
+| 4 Gate red | 5 Trims and joints | 6 Ledges | 7 Boss Gold |
+| 0 Floor | 1 Wall boards | 2 Crate | 3 Paving slabs |
 
-Endless zones have their own copies, `Palette_Zone_1.png` to `_5`, with floor, wall, crate, leaves and gate colours changed, and a material each (`Mat_Zone_n`, plus `Mat_Zone_n_Accent` for lanterns). Colours are set in `EndlessRoomBuilder`.
+The cells have names in `StageKit`. A cell's alpha is how strongly it glows.
 
-Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/4, (floor(index / 4) + .5)/4)`. Import: point, clamp, uncompressed, no mipmaps. Shared URP/Lit: palette BaseMap, white, smoothness .12, metallic 0.
+Endless zones have their own copies, `Palette_Zone_1.png` to `_5`, with the floor, wall, crate, gate and light cells changed, and a material each (`Mat_Zone_n`, plus `Mat_Zone_n_Accent` for lanterns). Colours are set in `EndlessRoomBuilder`.
+
+Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/4, (floor(index / 4) + .5)/4)`. Import: point, clamp, uncompressed, no mipmaps. The shared and zone materials use the shader `Shadow Strike/Room`.
 
 ## UI
 
@@ -26,29 +28,33 @@ Character root: `Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/`.
 
 | Input | Relative path or use |
 |---|---|
-| Character prefab | `Prefabs_Humans/HumanMale_Character_FREE.prefab` (availability check) |
-| Avatar model | `Meshes_Humans/HumanMale_Character.fbx` |
-| Armor texture | `Textures_Humans/LowPolyArmorTexture.png` |
+| Character prefab | `Prefabs_Humans/HumanMale_Character_FREE.prefab`: availability check, and how its hands hold things |
 | Animation clips | `Assets/Blink/Art/Animations/Animations_Starter_Pack/`; controllers output to `Assets/_Game/Animations/`. |
 
-## Blink Roles
+## Characters
 
-Enabled Blink pieces:
+`ShadowStrikeAnimationBuilder.AttachCharacter(visualRoot, role)` stands a role's model up under a character. `CharacterLooks` says what each `CharacterRole` looks like: model, colours, size, triangles and what it carries. To change or add a look, edit its table. Teal light is the player's and never an enemy's.
 
-| Role | Enabled armor/hair | Accessories | Controller |
-|---|---|---|---|
-| Player | Starter chest/pants/boots; PlateSet1 gloves; Hair7 | Two katanas, mask, headband, scarf tail | PlayerAnimator |
-| Sentinel | PlateSet1 helmet/chest/gloves/pants/boots | Halberd | SentinelAnimator |
-| Gunner | Starter chest; PlateSet1 shoulders/gloves/pants/boots; Hair7, Beard6, Moustache4 | Crossbow rifle | GunnerAnimator |
-| BossSentinel, BossGunner | All six PlateSet1 pieces | Greatsword, crown, two horns | BossAnimator |
+| Step | Where |
+|---|---|
+| The four statues (`Possible Assets/*.glb`, no skeleton) get bones and skin weights, once, by hand-placed joints | `Tools/CharacterRig/rig.py`, into `ArtSource/Characters/` |
+| Statues and the pack's robots become one light mesh, some 17 bones, a T-pose and a humanoid avatar | `CharacterModelBuilder.Stand`, into `Art/Characters/` |
+| Recoloured textures and glow masks, shader `Shadow Strike/Character` | `CharacterModelBuilder.Paint` |
+| Weapons, halos, tanks, bells: simple shapes in one mesh with colours in its corners, shader `Shadow Strike/Prop` | `PropMesh`, into `Art/Props/` |
 
-Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **Sentinel** Patrol/Suspicious, Alert/Hit/Death; **Gunner** Patrol/AimReady/FireShot, Hit/Death; **Boss** Patrol/Stance/Cast/Alert, Hit/Death (shared).
+Robots are simplified piece by piece; done whole, Unity's simplifier drops a chest and keeps the rivets. A mesh asset must be cleared and refilled (`PropMesh.SaveInPlace`), as `EditorUtility.CopySerialized` over one of another size scrambles it.
 
-`Guard_Sniper`, `Guard_Lookout`, `Guard_Spitter`, `Guard_Bomber` and `Guard_Ninja` reuse the Gunner role and controller, told apart by cone colour and a marker over the head. `Turret` is built from primitives. Sentinel, Gunner and Boss controllers also have a `Strike` state for melee blows. The builders also create the laser, key, glass, coin, switch and warning materials.
+Names other code relies on: `VisualRoot`, `CharacterModel`, `Katana` with a child `Blade` under `jointItemR`/`jointItemL` (`Weapon.ShowIn` stretches the blade).
+
+Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **Sentinel** (the Warden) Patrol/Suspicious, Alert/Hit/Death; **Gunner** (all other guards) Patrol/AimReady/FireShot, Hit/Death; **Boss** Patrol/Stance/Cast/Alert, Hit/Death. Sentinel, Gunner and Boss also have a `Strike` state for melee blows. The builders also create the laser, key, glass, coin, switch and warning materials.
+
+## Rooms
+
+`StageKit` makes the pieces and `PlanGeometry` places them. Walls, paving and pillars are the Maze pack's models resized to a plan's measurements; crates, torii gates, lanterns, vents, bells and laser posts are made there. A piece's collider stays the plain box it always was: only looks may change here. Every piece must be symmetrical, as endless mirrors its rooms. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
 
 ## Primitive Fallback
 
-Fallback meshes: Floor, Wall, Crate, NinjaBody, NinjaScarf, SentinelBody, GunnerBody, BossCrown, HidingBush, WeaponSteel, SkinHead, Visor. Player: NinjaBody `(0,.75,0)`, SkinHead `(0,1.55,0)`, Hood `(0,1.62,-.02)`, Scarf `(0,1.32,-.15)`. Guards: role body `(0,.78,0)`, SkinHead `(0,1.58,0)`, Visor `(0,1.62,.16)`; bosses add BossCrown `(0,1.96,0)`. Gunner adds WeaponSteel `(.32,1,.45)`.
+Fallback meshes: Floor, Wall, Crate, NinjaBody, NinjaScarf, SentinelBody, GunnerBody, BossCrown, WeaponSteel, SkinHead, Visor. Player: NinjaBody `(0,.75,0)`, SkinHead `(0,1.55,0)`, Hood `(0,1.62,-.02)`, Scarf `(0,1.32,-.15)`. Guards: role body `(0,.78,0)`, SkinHead `(0,1.58,0)`, Visor `(0,1.62,.16)`; bosses add BossCrown `(0,1.96,0)`. Gunner adds WeaponSteel `(.32,1,.45)`.
 
 ## Prefab Shape
 
@@ -58,6 +64,6 @@ Fallback meshes: Floor, Wall, Crate, NinjaBody, NinjaScarf, SentinelBody, Gunner
 | `Guard_Sentinel`, `Guard_Boss_Sentinel` | CapsuleCollider, VisionSensor, SentinelGuard; VisualRoot, VisionCone, TargetRing, awareness canvas. |
 | `Guard_Gunner`, `Guard_Boss`, `Guard_Hunter` | CapsuleCollider, VisionSensor, GunnerGuard (Hunter: HunterGuard); VisualRoot, VisionCone, TargetRing, spawn point. |
 | `Laser_Static`, `Laser_Oscillating` | BoxCollider, LaserHazard; beam, two emitters. |
-| `HidingSpot` | BoxCollider, HidingSpot; two foliage parts, `ActiveHighlight` (the teal ring). |
+| `HidingSpot` | BoxCollider, HidingSpot; a grate, steam, `ActiveHighlight` (the teal ring). |
 | `Projectile` | Rigidbody, SphereCollider, Projectile; sphere visual. |
 | `GameHUD` | Canvas, CanvasScaler, GraphicRaycaster, HUDController; SafeArea -> bar, badge, joystick, panels. |
