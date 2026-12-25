@@ -4,6 +4,12 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Carry on a run:** leaving an endless run keeps it; the menu offers CONTINUE (or NEW RUN) and it starts at the door of the room you were in, with your health, cards and levels. It ends only when you fall or start over.
+- **Nightmare climbs:** Reavers (two dashes) join at its first rank, Gatlings (five-shot fans) at the second, Demolishers (three bombs) at the third, with more champions, bigger and faster volleys, redder light, and an extra attack laid over every boss.
+- **Shots that look like what fired them:** bullets, rifle tracers, arrows, poison darts, turret bolts and the Twins' spinning blades, with trails and sparks, all flying two to three times faster. The Hunter carries a bow.
+- **Real windows** in place of the flickering glass: framed panes that stop short of the walls they meet.
+- **The electric floor** is sixteen smaller tiles, wall to wall, with no gaps to stand in.
+- **Sharper characters in the menu:** the whole mesh, full-size textures with relief and shine, rendered at full resolution. In play they stay light.
 - **UI rebuilt around the Bloodlines pack:** its framed buttons, pressed states, pointed bars, rings and check boxes on every screen, an elegant serif, a HUD of thin lines and bare numbers, settings on a page of their own, records as a trophy wall with portraits of the bosses, and a run summary that counts up.
 - **Cards at a glance:** every name and text shortened to a few words.
 - **Clearer fights:** sight cones are hardly more than a breath of colour, fade with distance, and bosses have none; attack warnings are a light wash with a clear edge. The Bell Abbess's waves break on bells and pillars. The Puppeteer's footprints are faint and brief, its copies throw too, and it trades places among decoys.

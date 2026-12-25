@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
@@ -59,6 +59,13 @@ namespace ShadowStrike.Guards
             obj.transform.localScale = Vector3.one * 0.4f;
             MeshRenderer renderer = obj.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = body;
+            EffectArt art = EffectArt.Get();
+            if (art != null && art.bomb != null)
+            {
+                obj.transform.localScale = Vector3.one;
+                obj.GetComponent<MeshFilter>().sharedMesh = art.bomb;
+                renderer.sharedMaterial = art.prop;
+            }
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             Bomb bomb = obj.AddComponent<Bomb>();
             bomb._circle = AttackTelegraph.Create("BombMarker", marker);
@@ -93,6 +100,7 @@ namespace ShadowStrike.Guards
             _time += Time.deltaTime;
             float flight = Mathf.Clamp01(_time / (_fuse * 0.7f));
             transform.position = Vector3.Lerp(_from, _to, flight) + Vector3.up * (ArcHeight * 4f * flight * (1f - flight));
+            if (flight < 1f) transform.Rotate(240f * Time.deltaTime, 90f * Time.deltaTime, 0f);
             if (_time >= _fuse) Explode();
         }
 

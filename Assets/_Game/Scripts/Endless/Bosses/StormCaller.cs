@@ -81,7 +81,7 @@ namespace ShadowStrike.Endless
 
         private IEnumerator Bolts()
         {
-            int count = SecondHalf ? 5 : 4;
+            int count = (SecondHalf ? 5 : 4) + Mathf.Min(3, Rank); // no more marks than the charged ones leave free
             var shapes = new FloorShape[count];
             var fall = new float[count];
             PlayAnimation("Fire");
@@ -135,7 +135,7 @@ namespace ShadowStrike.Endless
 
         private IEnumerator Beams()
         {
-            int count = SecondHalf ? 4 : 2;
+            int count = (SecondHalf ? 4 : 2) + (Rank >= 2 ? 1 : 0);
             float angle = Mathf.Atan2(Target.x - transform.position.x, Target.z - transform.position.z) * Mathf.Rad2Deg + 180f / count;
             float turn = Random.value < 0.5f ? BeamTurn : -BeamTurn;
             PlayAnimation("Fire");

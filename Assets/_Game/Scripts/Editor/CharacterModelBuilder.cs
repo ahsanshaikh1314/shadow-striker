@@ -50,6 +50,60 @@ namespace ShadowStrike.Editor
             Directory.CreateDirectory(OutRoot);
         }
 
+        private const int Whole = int.MaxValue;
+
+        // ------------------------------------------------------------------------------------ for the menu
+
+        /// <summary>A statue's whole mesh, none of it simplified away.</summary>
+        public static Mesh WholeMesh(string model) => MakeMesh(model, Read(model), Whole);
+
+        /// <summary>The close-up material of a statue: its pictures at full size, with relief and shine.</summary>
+        public static Material Showcase(string model, string look, Func<Color, float, Color> paint, Color glow, Color edge, float glowStrength = 2.2f)
+        {
+            Texture2D colour = Load($"{StatueRoot}/{model}_menu_color.jpg"), shine = Load($"{StatueRoot}/{model}_glow.png");
+            Color[] pixels = colour.GetPixels();
+            int width = colour.width, height = colour.height;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float glowing = shine.GetPixelBilinear((i % width + 0.5f) / width, (i / width + 0.5f) / height).r;
+                Color c = paint(pixels[i], glowing);
+                pixels[i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), 1f);
+            }
+            colour.SetPixels(pixels);
+            Object.DestroyImmediate(shine);
+
+            string path = $"{OutRoot}/Mat_Menu_{look}.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Shadow Strike/Showcase"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = Shader.Find("Shadow Strike/Showcase");
+            material.SetTexture("_BaseMap", SavePicture(colour, $"{OutRoot}/Tex_Menu_{look}.png", true, 2048));
+            material.SetTexture("_BumpMap", Imported($"{StatueRoot}/{model}_menu_normal.jpg", TextureImporterType.NormalMap, 2048));
+            material.SetTexture("_SurfaceMap", Imported($"{StatueRoot}/{model}_menu_orm.jpg", TextureImporterType.Default, 1024));
+            material.SetTexture("_GlowMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{OutRoot}/Glow_{model}.png"));
+            material.SetColor("_GlowColor", glow * glowStrength);
+            material.SetColor("_RimColor", edge);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // A map read as numbers rather than as colour.
+        private static Texture2D Imported(string path, TextureImporterType type, int most)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.textureType != type || importer.sRGBTexture || importer.maxTextureSize != most)
+            {
+                importer.textureType = type;
+                importer.sRGBTexture = false;
+                importer.maxTextureSize = most;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         // ------------------------------------------------------------------------------------ in the scene
 
         /// <summary>
@@ -177,7 +231,7 @@ namespace ShadowStrike.Editor
                 }
                 kept[i] = to;
             }
-            var mesh = new Mesh { name = $"Mesh_{model}_{most}" };
+            var mesh = new Mesh { name = most == Whole ? $"Mesh_{model}_menu" : $"Mesh_{model}_{most}" };
             mesh.vertices = order.ConvertAll(i => body.Vertices[i]).ToArray();
             mesh.normals = order.ConvertAll(i => body.Normals[i]).ToArray();
             mesh.uv = order.ConvertAll(i => body.Uv[i]).ToArray();
@@ -185,6 +239,7 @@ namespace ShadowStrike.Editor
             mesh.bindposes = binds;
             mesh.triangles = kept;
             mesh.RecalculateBounds();
+            if (most == Whole) mesh.RecalculateTangents(); // for its relief map
             Debug.Log($"[Art] {mesh.name}: {body.Triangles.Length / 3} -> {kept.Length / 3} triangles, {order.Count} corners");
             return PropMesh.SaveInPlace(mesh, $"{OutRoot}/{mesh.name}.asset");
         }

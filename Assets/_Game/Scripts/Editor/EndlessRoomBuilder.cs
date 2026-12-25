@@ -106,10 +106,16 @@ namespace ShadowStrike.Editor
             geometry.Nav(plan);
             geometry.Floors(plan);
             var glassWalls = new Dictionary<string, List<MeshRenderer>>();
+            var glassPanes = new Dictionary<string, List<GameObject>>();
             foreach (LevelPlan.Wall wall in plan.Walls)
             {
                 GameObject built = geometry.Wall(wall);
+                if (wall.Glass) geometry.Pane(plan, wall);
                 if (wall.GlassSlot == null) continue;
+                GameObject pane = geometry.Pane(plan, wall);
+                pane.SetActive(false);
+                if (!glassPanes.TryGetValue(wall.GlassSlot, out List<GameObject> shown)) glassPanes[wall.GlassSlot] = shown = new List<GameObject>();
+                shown.Add(pane);
                 if (!glassWalls.TryGetValue(wall.GlassSlot, out List<MeshRenderer> list)) glassWalls[wall.GlassSlot] = list = new List<MeshRenderer>();
                 list.Add(built.GetComponent<MeshRenderer>());
             }
@@ -130,7 +136,11 @@ namespace ShadowStrike.Editor
                 if (slot.Beam != null) hazard.parts = new[] { geometry.Beam(slot.Beam) };
                 if (slot.Gun != null) hazard.parts = new[] { geometry.Turret(slot.Gun).gameObject };
                 if (slot.Pool != null) hazard.parts = new[] { geometry.Pool(slot.Pool) };
-                if (slot.Side != null && glassWalls.TryGetValue(slot.Side, out List<MeshRenderer> walls)) hazard.walls = walls.ToArray();
+                if (slot.Side != null && glassWalls.TryGetValue(slot.Side, out List<MeshRenderer> walls))
+                {
+                    hazard.walls = walls.ToArray();
+                    hazard.parts = glassPanes[slot.Side].ToArray();
+                }
                 hazards.Add(hazard);
             }
 
@@ -147,7 +157,6 @@ namespace ShadowStrike.Editor
             Set(room, "roomMaterial", geometry.SharedMat);
             Set(room, "groundMaterial", geometry.GroundMat);
             Set(room, "accentMaterial", _accent);
-            Set(room, "glassMaterial", geometry.GlassMat);
             if (plan.Lever != null) Set(room, "lever", BuildLever(things, plan));
             if (plan.Kind == RoomKind.Fork) BuildFork(root, things, geometry, plan);
             if (plan.Kind == RoomKind.Shrine) BuildShrine(root, things, plan);
@@ -444,7 +453,7 @@ namespace ShadowStrike.Editor
 
         private static IEnumerable<BossGuard> Twins(Arena fight)
         {
-            Projectile blade = AssetDatabase.LoadAssetAtPath<Projectile>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Projectile.prefab");
+            Projectile blade = AssetDatabase.LoadAssetAtPath<Projectile>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Shot_Blade.prefab");
             WeaponSettings blades = AssetDatabase.LoadAssetAtPath<WeaponSettings>($"{ShadowStrikeAssetBuilder.DataRoot}/TwinWeapon.asset");
             var pair = new CrescentTwin[2];
             for (int i = 0; i < 2; i++)

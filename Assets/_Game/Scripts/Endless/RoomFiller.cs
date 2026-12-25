@@ -17,6 +17,9 @@ namespace ShadowStrike.Endless
         private const int ArmourCost = 1;
         private const float ChampionChance = 0.12f; // for each zone, from the second on
 
+        private const int MostChampions = 2;     // in one room, deep in Nightmare
+        private const float NightmarePoints = 2f; // more to spend for each rank, up to the third
+
         /// <summary>What a room may spend on guards: 5 in the first, 14 from the fourth zone on.</summary>
         public static float Points(int room) => Math.Min(14f, 5f + room * 0.42f);
 
@@ -46,7 +49,8 @@ namespace ShadowStrike.Endless
         public static List<GuardOrder> Guards(IReadOnlyList<RoomSlot> slots, int lane, RoomKind kind, int room, int zone,
             ZoneTheme theme, int least, Random rng)
         {
-            float points = Points(room) * Share(kind);
+            int rank = EndlessZones.NightmareRank(zone);
+            float points = (Points(room) + NightmarePoints * Math.Min(3, rank)) * Share(kind);
             List<GuardKind> known = EndlessZones.KindsIn(zone);
             var orders = new List<GuardOrder>();
             var open = new List<RoomSlot>();
@@ -93,13 +97,49 @@ namespace ShadowStrike.Endless
                 }
             }
 
-            if (EndlessZones.IsNightmare(zone) && orders.Count > 0 && !orders.Exists(o => o.Elite))
+            // Nightmare has a champion in every room, and two from its second rank.
+            var plain = orders.FindAll(o => !o.Elite);
+            for (int champions = orders.Count - plain.Count; champions < Math.Min(rank, MostChampions) && plain.Count > 0; champions++)
             {
-                GuardOrder champion = orders[rng.Next(orders.Count)];
+                GuardOrder champion = plain[rng.Next(plain.Count)];
+                plain.Remove(champion);
                 champion.Elite = true;
                 champion.Armoured = false;
             }
+            if (rank > 0) Toughen(orders, rank, rng);
             return orders;
+        }
+
+        // Nightmare sends its own in place of familiar faces: reavers from the first rank, gatlings from the
+        // second, demolishers from the third. None sees further or wider than whoever it replaces, so a way
+        // that was unseen stays unseen.
+        private static void Toughen(List<GuardOrder> orders, int rank, Random rng)
+        {
+            float chance = Math.Min(0.85f, 0.4f + 0.15f * rank);
+            var shown = new List<GuardKind>(); // one of each that can appear is sure to
+            foreach (GuardOrder order in orders)
+            {
+                GuardKind? heavy = Heavier(order.Kind, rank, rng);
+                if (heavy == null) continue;
+                if (shown.Contains(heavy.Value) && rng.NextDouble() >= chance) continue;
+                shown.Add(heavy.Value);
+                order.Kind = heavy.Value;
+            }
+        }
+
+        /// <summary>Who takes a guard's place at a rank of Nightmare, or null to leave them.</summary>
+        public static GuardKind? Heavier(GuardKind kind, int rank, Random rng)
+        {
+            switch (kind)
+            {
+                case GuardKind.Sentinel: return rank >= 1 ? GuardKind.Reaver : (GuardKind?)null;
+                case GuardKind.Gunner:
+                    if (rank >= 3 && rng.Next(2) == 0) return GuardKind.Demolisher;
+                    return rank >= 2 ? GuardKind.Gatling : (GuardKind?)null;
+                case GuardKind.Spitter:
+                case GuardKind.Bomber: return rank >= 3 ? GuardKind.Demolisher : (GuardKind?)null;
+                default: return null;
+            }
         }
 
         private static GuardOrder Order(RoomSlot slot, List<GuardKind> known, ZoneTheme theme, List<GuardOrder> sofar, Random rng)
@@ -163,12 +203,14 @@ namespace ShadowStrike.Endless
         {
             switch (kind)
             {
-                case GuardKind.Gunner: return 'G';
+                case GuardKind.Gunner:
+                case GuardKind.Gatling: return 'G';
                 case GuardKind.Hunter: return 'H';
                 case GuardKind.Sniper: return 'N';
                 case GuardKind.Lookout: return 'W';
                 case GuardKind.Ninja: return 'J';
-                case GuardKind.Bomber: return 'M';
+                case GuardKind.Bomber:
+                case GuardKind.Demolisher: return 'M';
                 case GuardKind.Spitter: return 'P';
                 default: return 'S';
             }

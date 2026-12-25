@@ -78,5 +78,6 @@ Fallback meshes: Floor, Wall, Crate, NinjaBody, NinjaScarf, SentinelBody, Gunner
 | `Guard_Gunner`, `Guard_Boss`, `Guard_Hunter` | CapsuleCollider, VisionSensor, GunnerGuard (Hunter: HunterGuard); VisualRoot, VisionCone, TargetRing, spawn point. |
 | `Laser_Static`, `Laser_Oscillating` | BoxCollider, LaserHazard; beam, two emitters. |
 | `HidingSpot` | BoxCollider, HidingSpot; a grate, steam, `ActiveHighlight` (the teal ring). |
-| `Projectile` | Rigidbody, SphereCollider, Projectile; sphere visual. |
+| `Projectile`, `Arrow`, `PoisonDart`, `Shot_Rifle`, `Shot_Bolt`, `Shot_Blade` | Rigidbody, SphereCollider, Projectile; a model and a trail each. |
+| `Skin_1` to `Skin_3` | The player's looks. In the menu `CharacterLooks.CloseUp` swaps in the whole mesh and a `Shadow Strike/Showcase` material built from `{model}_menu_*.jpg` (`python Tools/CharacterRig/rig.py --menu` takes those from the models). |
 | `GameHUD` | Canvas, CanvasScaler, GraphicRaycaster, HUDController; SafeArea -> bar, badge, joystick, panels. |

@@ -300,6 +300,7 @@ namespace ShadowStrike.Editor
             to.indexFormat = from.indexFormat;
             to.vertices = from.vertices;
             to.normals = from.normals;
+            to.tangents = from.tangents;
             to.uv = from.uv;
             to.colors = from.colors;
             to.boneWeights = from.boneWeights;

@@ -29,6 +29,7 @@ namespace ShadowStrike.Endless
         private float? _cross; // the side to dash from, when the other twin calls for both at once
         private int _dashes;
 
+        private int Thrown => Blades + 2 * Mathf.Min(2, Rank);
         private bool Alone => partner == null || partner.CurrentState == GuardState.Dead;
         private float Haste => Alone ? 0.7f : 1f;
         public override bool IsShielded => _gone;
@@ -38,7 +39,7 @@ namespace ShadowStrike.Endless
             _dashes = 0;
             _cross = null;
             base.BeginFight(arena);
-            if (bladePrefab != null) Projectile.Prewarm(bladePrefab, Blades * 2);
+            if (bladePrefab != null) Projectile.Prewarm(bladePrefab, (Blades + 4) * 4);
         }
 
         protected override IEnumerator Fight()
@@ -139,16 +140,21 @@ namespace ShadowStrike.Endless
         private IEnumerator Fan()
         {
             yield return WalkTo(SpotNear(Target, 4.5f, 6.5f), 3.4f, 1.4f);
-            yield return Turn(Target, 360f, 0.25f);
-            Vector3 aim = transform.forward;
-            Warn(0, FloorShape.Wedge(transform.position, aim, 6f, BladeSpread * (Blades - 1) * 0.5f));
-            yield return Wait(0.6f * Haste);
-            ClearMarks();
-            PlayAnimation("Fire");
-            Vector3 from = transform.position + aim * 0.75f + Vector3.up;
-            for (int i = 0; i < Blades; i++)
+            int count = Thrown;
+            // Deep in Nightmare a second fan follows, aimed afresh and set between the gaps of the first.
+            for (int fan = 0; fan < (Rank >= 2 ? 2 : 1); fan++)
             {
-                Projectile.Spawn(bladePrefab, from, Quaternion.Euler(0f, (i - (Blades - 1) * 0.5f) * BladeSpread, 0f) * aim, blades);
+                yield return Turn(Target, 360f, 0.25f);
+                Vector3 aim = Quaternion.Euler(0f, fan * BladeSpread * 0.5f, 0f) * transform.forward;
+                Warn(0, FloorShape.Wedge(transform.position, aim, 6f, BladeSpread * (count - 1) * 0.5f));
+                yield return Wait((fan == 0 ? 0.6f : 0.4f) * Haste);
+                ClearMarks();
+                PlayAnimation("Fire");
+                Vector3 from = transform.position + aim * 0.75f + Vector3.up;
+                for (int i = 0; i < count; i++)
+                {
+                    Projectile.Spawn(bladePrefab, from, Quaternion.Euler(0f, (i - (count - 1) * 0.5f) * BladeSpread, 0f) * aim, blades);
+                }
             }
         }
 

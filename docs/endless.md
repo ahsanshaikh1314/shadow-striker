@@ -13,9 +13,24 @@ Each zone has six rooms in a fixed rhythm: **opener, stealth, fork, peak** (a ga
 | 3 Poison Gardens | green | poison pools | Spitter, Bomber |
 | 4 Sniper Rooftops | amber | walls turn to glass | Sniper, Ninja |
 | 5 Black Citadel | crimson | everything | more champions |
-| 6 on: Nightmare | shifts | zones again in any order | a champion in every room |
+| 6 on: Nightmare | the zone's, reddening | zones again in any order | see below |
 
 Names, newcomers and dangers are in `EndlessZones` (`RoomTypes.cs`), colours in `Editor/EndlessRoomBuilder.cs`.
+
+## Nightmare
+
+The rank is how many zones past the fifth you are (`EndlessZones.NightmareRank`). Each banner names what is new.
+
+| Rank | Joins | Also |
+|---|---|---|
+| 1 | **Reaver** in every Warden's place: a red samurai that dashes twice | a champion in every room, one more shot per volley, a third Abbess helper |
+| 2 | **Gatling** in Gunners' places: a five-shot fan | two champions, two more shots, one more bomb, one more chained dash |
+| 3 | **Demolisher** in places of Bombers, Spitters and some Gunners: three bombs in a row | a ring from every boss |
+| 4 on | | two more bombs, two more chained dashes |
+
+Shots fly 12% faster a rank (up to 45%), shooters aim 10% quicker a rank (down to 65%), and the room's budget grows 2 points a rank (up to 6). The numbers are in `EndlessRunManager.ApplyTierScaling` and `RoomFiller`. The newcomers never see further or wider than whoever they replace, so the route check still holds.
+
+**Bosses** get a layer of their own on top (`BossGuard.Hex`): ground that bursts under you, up to three in a row, and from rank 3 a ring with one gap. It pauses while the boss is open. Their own attacks also grow with the rank (more cleaves and charges, bolts and beams, blades and a second fan, rings, helpers, bombs).
 
 ## Rooms
 
@@ -109,6 +124,12 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 **Pacing** was changed after the owner's first play (upgrades came too thick): levels cost 130 plus 60 a level (was 60 plus 14), most cards were made half again to twice as strong, and bosses lost about 30% of their health and 25% of their damage. These are estimates, not yet played.
 
 **Balance so far** (measured before that change) comes from a paper model and about 300 runs by bots that play by the rules, not from people. For a bot that sneaks, one school is worth about four rooms over random picks (Shadow and Storm most). For one that brawls, attack cards alone gain nothing, because it dies as soon; Blade with a third of the hand spent on staying alive took it about eleven rooms further. The weapons ended close, within wide margins. Small samples misled more than once: compare the same seeds, and at least a dozen of them.
+
+## Putting a run by (`RunSave`)
+
+One run is kept in PlayerPrefs. It is written when a room is entered (and again 1.5 s later, once the room's pay has landed), after cards are picked, and after a prize or a boss. Leaving through the pause menu (SAVE AND QUIT), or the app going away, lowers the saved health to what is left but keeps the rest. CONTINUE starts at the door of that room with its guards fresh; once a room's prize is taken or its boss beaten, at the door of the next. Falling, restarting or NEW RUN ends it.
+
+It holds the room (and whether mirrored), the zones dealt, the storm's stage, health, supers, chimes, weapon, cards and ranks, level, XP, kills, bosses, rerolls and hands still owed. **A card that remembers anything from one room to the next must override `Kept` and `Resume`**, and anything new that grows during a run must be added to `RunSave`.
 
 ## Records and the run summary
 

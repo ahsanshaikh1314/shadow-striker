@@ -36,6 +36,7 @@ namespace ShadowStrike.Endless
         private System.Func<float, float> _clearAt;
         private float _next;
         private float _pair;
+        private int _follow; // rings still to come close behind the last
         private float _clock;
         private int _calls;
 
@@ -73,12 +74,18 @@ namespace ShadowStrike.Endless
                 {
                     _next = Every;
                     Send();
-                    if (SecondHalf) _pair = PairApart;
+                    if (SecondHalf) _follow = Rank >= 2 ? 2 : 1;
+                    _pair = PairApart;
                 }
-                if (_pair > 0f)
+                if (_follow > 0)
                 {
                     _pair -= Delta;
-                    if (_pair <= 0f) Send();
+                    if (_pair <= 0f)
+                    {
+                        Send();
+                        _follow--;
+                        _pair = PairApart;
+                    }
                 }
                 Spread();
                 RotateTowardPosition(Target, 60f, Delta);
@@ -105,10 +112,10 @@ namespace ShadowStrike.Endless
         {
             _calls++;
             _helpers.Clear();
-            foreach (float side in new[] { -1f, 1f })
+            foreach (float side in Rank >= 1 ? new[] { -1f, 0f, 1f } : new[] { -1f, 1f })
             {
                 Vector3 at = center.position + new Vector3(side * 5f, 0f, 7.5f);
-                GuardBase helper = Arena.Room.Reinforce(GuardKind.Gunner, at, 180f);
+                GuardBase helper = Arena.Room.Reinforce(Rank >= 2 ? GuardKind.Gatling : GuardKind.Gunner, at, 180f);
                 helper.Hunt(Target);
                 _helpers.Add(helper);
             }
@@ -161,6 +168,7 @@ namespace ShadowStrike.Endless
         {
             _rings.Clear();
             _pair = 0f;
+            _follow = 0;
         }
 
         protected override void OnClosed()

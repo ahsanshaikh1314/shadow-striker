@@ -1,4 +1,4 @@
-﻿using ShadowStrike.Core;
+using ShadowStrike.Core;
 using UnityEngine;
 
 namespace ShadowStrike.Guards
@@ -23,9 +23,10 @@ namespace ShadowStrike.Guards
         private Vector3 _lockedAim;
         private AttackTelegraph _aimLine;
 
-        private float AimWindUpTime => settings != null ? settings.aimWindUpTime : 0.25f;
-        private int BulletsPerShot => settings != null ? Mathf.Max(1, settings.bulletsPerShot) : 1;
-        private float BulletSpread => settings != null ? settings.bulletSpreadDegrees : 0f;
+        private float AimWindUpTime => (settings != null ? settings.aimWindUpTime : 0.25f) * RunModifiers.Active.WindUpMultiplier;
+        // A marksman who aims afresh for every shot sends only the one.
+        private int BulletsPerShot => settings == null ? 1 : Mathf.Max(1, settings.bulletsPerShot) + (settings.reaimEveryShot ? 0 : RunModifiers.Active.ExtraShots);
+        private float BulletSpread => settings != null && settings.bulletsPerShot > 1 ? settings.bulletSpreadDegrees : 11f;
         private float FireInterval => (settings != null ? settings.fireInterval : 1.0f) * Mathf.Max(0.35f, RunModifiers.Active.GuardFireIntervalMultiplier);
         private float AttackTurnSpeed => settings != null ? settings.attackTurnSpeedDegPerSec : 90f;
 
@@ -34,7 +35,7 @@ namespace ShadowStrike.Guards
             base.Start();
             if (projectilePrefab != null)
             {
-                Projectile.Prewarm(projectilePrefab, 6 * BulletsPerShot);
+                Projectile.Prewarm(projectilePrefab, 6 * (BulletsPerShot + 2));
             }
         }
 

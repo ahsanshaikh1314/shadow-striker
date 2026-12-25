@@ -111,6 +111,38 @@ namespace ShadowStrike.Endless
             Recompute();
         }
 
+        public void Store(RunSave save)
+        {
+            save.weapon = Weapon.Name;
+            save.cards = new string[_cards.Count];
+            save.ranks = new int[_cards.Count];
+            save.kept = new int[_cards.Count];
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                save.cards[i] = _cards[i].Info.Name;
+                save.ranks[i] = _cards[i].Rank;
+                save.kept[i] = _cards[i].Kept;
+            }
+        }
+
+        /// <summary>Puts a saved hand back. What a card gave only once, such as health, is already in the save.</summary>
+        public void Restore(RunSave save)
+        {
+            Level = save.level;
+            Zone = save.zone;
+            Equip(System.Array.Find(Weapon.All, w => w.Name == save.weapon) ?? Weapon.All[0]);
+            for (int i = 0; i < save.cards.Length; i++)
+            {
+                CardInfo info = CardCatalog.Find(save.cards[i]);
+                if (info == null) continue;
+                Card card = info.Make(this);
+                card.Rank = Mathf.Clamp(save.ranks[i], 1, info.Ranks);
+                _cards.Add(card);
+                card.Resume(save.kept[i]);
+            }
+            Recompute();
+        }
+
         /// <summary>Takes a card, or adds a rank to it.</summary>
         public void Add(CardInfo info)
         {

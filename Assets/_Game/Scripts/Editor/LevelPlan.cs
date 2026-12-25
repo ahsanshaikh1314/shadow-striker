@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using ShadowStrike.Endless;
@@ -101,7 +101,9 @@ namespace ShadowStrike.Editor
                 case GuardKind.Lookout: range = 3.6f; halfAngle = 63f; break;
                 case GuardKind.Ninja: range = 4.8f; halfAngle = 45f; break;
                 case GuardKind.Bomber: range = 6.4f; halfAngle = 40.5f; break;
-                case GuardKind.Spitter: range = 6.4f; halfAngle = 27f; break;
+                case GuardKind.Spitter:
+                case GuardKind.Gatling:
+                case GuardKind.Demolisher: range = 6.4f; halfAngle = 27f; break;
                 case GuardKind.Hunter: range = 5.6f; halfAngle = 31.5f; break;
                 case GuardKind.SentinelBoss:
                 case GuardKind.GunnerBoss: range = 8.5f; halfAngle = 40f; break;

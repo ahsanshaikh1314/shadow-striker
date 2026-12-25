@@ -1,6 +1,7 @@
 using ShadowStrike.Core;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
+using ShadowStrike.UI;
 using UnityEngine;
 
 namespace ShadowStrike.Endless
@@ -24,6 +25,15 @@ namespace ShadowStrike.Endless
 
         private const float LookSeconds = 1.5f; // how long a zone's light takes to come on
         private const float WarningGap = 0.35f;
+        private static readonly Color NightmareLight = new Color(1f, 0.42f, 0.4f), NightmareDark = new Color(0.16f, 0.01f, 0.03f);
+        private const float SettleSeconds = 1.5f; // for a room's pay or prize to land before it is saved
+
+        private RunSave _saved;       // what taking the run up again would bring back
+        private RunSave _resuming;    // still to be given to the player
+        private float _settle;
+        private bool _roomSpent;      // its prize is taken or its boss beaten, so a resume starts at the next
+        private bool _started;
+        private bool _resetting;      // the run's parts are being set up afresh, one after another
 
         private int _difficultyTier = 1;
         private int _maxDistanceMeters;
@@ -75,6 +85,7 @@ namespace ShadowStrike.Endless
             GameEvents.OnLevelFailed += HandleLevelFailed;
             EndlessEvents.OnBossWarning += HandleBossWarning;
             EndlessEvents.OnBossBeaten += HandleBossBeaten;
+            GameEvents.OnLeaving += Leave;
             _stats.Listen(true);
         }
 
@@ -88,23 +99,96 @@ namespace ShadowStrike.Endless
             GameEvents.OnLevelFailed -= HandleLevelFailed;
             EndlessEvents.OnBossWarning -= HandleBossWarning;
             EndlessEvents.OnBossBeaten -= HandleBossBeaten;
+            GameEvents.OnLeaving -= Leave;
             _stats.Listen(false);
             RunModifiers.Active.ResetToNeutral();
         }
 
         private void Start()
         {
+            RunSave save = RunSave.Resume ? RunSave.Load() : null;
+            RunSave.Resume = false;
+
             // Restart resets these through GameManager; the first run has to set them up here.
             loadout?.ResetState();
             progression?.ResetState();
             ResetState();
             storm?.ResetState();
             streamer?.ResetState();
+            if (save != null) TakeUp(save);
+            _started = true;
+
+            if (HUDController.Current != null) HUDController.Current.NamePauseMenu("SAVE AND QUIT");
         }
+
+        // ------------------------------------------------------------------------------------ putting a run by
+
+        private void TakeUp(RunSave save)
+        {
+            loadout.Restore(save);
+            progression.Restore(save);
+            storm.Restore(save);
+            _maxDistanceMeters = save.distance;
+            if (!streamer.Resume(save))
+            {
+                RunSave.Clear();
+                return;
+            }
+            _resuming = _saved = save; // health, supers and the spot wait for the player's own setting up, which undoes them
+        }
+
+        private bool CanSave => _started && !_resetting && _resuming == null && player != null && !player.IsDead && progression.HasChosenWeapon
+            && GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Failed;
+
+        // Everything as it stands, to be taken up at the door of this room, or of the next once this one is spent.
+        private void Checkpoint()
+        {
+            if (!CanSave) return;
+            var save = new RunSave();
+            if (!streamer.Describe(streamer.CurrentRoomIndex + (_roomSpent ? 1 : 0), save)) return;
+            save.distance = _maxDistanceMeters;
+            save.zone = config.ZoneOf(streamer.CurrentRoomIndex);
+            save.health = player.CurrentHP;
+            save.maxHealth = player.MaxHP;
+            PlayerAbilities abilities = player.GetComponent<PlayerAbilities>();
+            save.charges = abilities != null ? abilities.Charges : 0;
+            save.meter = abilities != null ? abilities.Meter : 0;
+            loadout.Store(save);
+            progression.Store(save);
+            storm.Store(save);
+            save.Write();
+            _saved = save;
+        }
+
+        // The player is going. The room starts over when they come back, so its guards' pay is not kept, but
+        // neither is any health they have lost in it.
+        private void Leave()
+        {
+            if (_saved == null || !CanSave) return;
+            _saved.health = Mathf.Min(_saved.health, player.CurrentHP);
+            _saved.Write();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) Leave();
+        }
+
+        private void OnApplicationQuit() => Leave();
 
         private void Update()
         {
             if (player == null || streamer == null) return;
+            _resetting = false;
+            if (_resuming != null)
+            {
+                streamer.StandAtDoor(_resuming);
+                player.RestoreHealth(_resuming.health, _resuming.maxHealth);
+                player.GetComponent<PlayerAbilities>()?.Restore(_resuming.charges, _resuming.meter);
+                _resuming = null;
+            }
+            // Unscaled, so that the save is made even while cards are on the table.
+            if (_settle > 0f && (_settle -= Time.unscaledDeltaTime) <= 0f) Checkpoint();
             FadeToZone(Time.deltaTime / LookSeconds);
             if (GameManager.Instance != null && !GameManager.Instance.IsInputActive) return;
 
@@ -130,12 +214,23 @@ namespace ShadowStrike.Endless
             EndlessChunkInstance room = streamer.CurrentRoom;
             if (room == null || config.zoneLooks.Length == 0) return;
             ZoneLook look = config.zoneLooks[System.Array.IndexOf(EndlessZones.Themes, room.Theme)];
-            if (directionalLight != null) directionalLight.color = Color.Lerp(directionalLight.color, look.light, share);
-            if (_camera != null) _camera.backgroundColor = Color.Lerp(_camera.backgroundColor, look.background, share);
+            // Each rank of Nightmare bleeds a little more red into the light and the dark.
+            float red = Mathf.Min(0.85f, 0.4f * EndlessZones.NightmareRank(room.Zone));
+            if (directionalLight != null) directionalLight.color = Color.Lerp(directionalLight.color, Color.Lerp(look.light, NightmareLight, red), share);
+            if (_camera != null) _camera.backgroundColor = Color.Lerp(_camera.backgroundColor, Color.Lerp(look.background, NightmareDark, red), share);
         }
 
         public void ResetState()
         {
+            _resetting = true; // until every part has had its turn, what they hold belongs to two runs
+            // Starting over gives up the run that was put by.
+            if (_started)
+            {
+                RunSave.Clear();
+                _saved = _resuming = null;
+            }
+            _settle = 0f;
+            _roomSpent = false;
             _difficultyTier = 1;
             _maxDistanceMeters = 0;
             _metricsTimer = 0f;
@@ -155,13 +250,20 @@ namespace ShadowStrike.Endless
 
         private void HandleRoomEntered(int room)
         {
+            _roomSpent = false;
+            _settle = SettleSeconds;
+            Checkpoint(); // at once, and again when the room's pay has landed
             int zone = config.ZoneOf(room);
             if (zone == _difficultyTier && room > 0) return;
             _difficultyTier = zone;
             ApplyTierScaling();
             string named = streamer != null && streamer.CurrentRoom != null ? streamer.CurrentRoom.Theme.Name : string.Empty;
-            EndlessEvents.RaiseStatusBanner(EndlessZones.IsNightmare(zone) ? $"NIGHTMARE {zone - EndlessZones.Themes.Length}: {named}" : $"ZONE {zone}: {named}");
+            int rank = EndlessZones.NightmareRank(zone);
+            EndlessEvents.RaiseStatusBanner(rank == 0 ? $"ZONE {zone}: {named}" : $"NIGHTMARE {rank}: {NewIn(rank)}");
         }
+
+        private static string NewIn(int rank) => rank == 1 ? "REAVERS HUNT" : rank == 2 ? "GATLINGS ARRIVE"
+            : rank == 3 ? "DEMOLISHERS ARRIVE" : "NO MERCY";
 
         private void HandleGateOpened(EndlessChunkInstance room)
         {
@@ -170,7 +272,12 @@ namespace ShadowStrike.Endless
             Haptics.Vibrate(40);
         }
 
-        private void HandlePrizeTaken() => Play(prizeClip, 0.6f);
+        private void HandlePrizeTaken()
+        {
+            _roomSpent = true;
+            _settle = SettleSeconds;
+            Play(prizeClip, 0.6f);
+        }
 
         // One sound for a warning however many shapes it draws.
         private void HandleBossWarning()
@@ -182,6 +289,8 @@ namespace ShadowStrike.Endless
 
         private void HandleBossBeaten()
         {
+            _roomSpent = true;
+            _settle = SettleSeconds;
             Play(victoryClip, 0.8f);
             if (_follow != null) _follow.Shake(0.3f, 0.5f);
         }
@@ -195,6 +304,14 @@ namespace ShadowStrike.Endless
         {
             RunModifiers.Active.GuardPatrolSpeedMultiplier = Mathf.Min(1.4f, 1f + 0.08f * (_difficultyTier - 1));
             RunModifiers.Active.GuardFireIntervalMultiplier = Mathf.Max(0.65f, 1f - 0.07f * (_difficultyTier - 1));
+
+            // Nightmare: fuller volleys, faster shots, quicker aim, and dashes that come in chains.
+            int rank = EndlessZones.NightmareRank(_difficultyTier);
+            RunModifiers.Active.ExtraShots = Mathf.Min(2, rank);
+            RunModifiers.Active.ExtraBombs = Mathf.Clamp(rank - 1, 0, 2);
+            RunModifiers.Active.ExtraLunges = rank >= 4 ? 2 : rank >= 2 ? 1 : 0;
+            RunModifiers.Active.ProjectileSpeedMultiplier = 1f + Mathf.Min(0.45f, 0.12f * rank);
+            RunModifiers.Active.WindUpMultiplier = Mathf.Max(0.65f, 1f - 0.1f * rank);
         }
 
         private void HandleDraftOpened(Draft draft)
@@ -208,7 +325,9 @@ namespace ShadowStrike.Endless
         private void HandleDraftAnswered(int choice)
         {
             progression.Answer(choice);
-            if (!progression.IsDraftOpen) GameManager.Instance?.SetModalSuspended(false);
+            if (progression.IsDraftOpen) return;
+            GameManager.Instance?.SetModalSuspended(false);
+            Checkpoint();
         }
 
         private const int MetresPerCoin = 20, CoinsPerBoss = 15;
@@ -218,6 +337,8 @@ namespace ShadowStrike.Endless
 
         private void HandleLevelFailed(FailReason reason)
         {
+            RunSave.Clear();
+            _saved = null;
             int kills = progression != null ? progression.TotalKills : 0;
             int bosses = progression != null ? progression.BossesDefeated : 0;
             int coins = CoinsFor(_maxDistanceMeters, bosses);

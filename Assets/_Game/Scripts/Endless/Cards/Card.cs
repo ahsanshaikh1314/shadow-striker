@@ -76,6 +76,10 @@ namespace ShadowStrike.Endless
         public virtual void Apply(RunModifiers mods) { }
         /// <summary>A rank has just been added.</summary>
         public virtual void Gained() { }
+        /// <summary>Anything the card must remember when a run is put by.</summary>
+        public virtual int Kept => 0;
+        /// <summary>The card is back in the hand of a run taken up again.</summary>
+        public virtual void Resume(int kept) { }
         /// <summary>The run is over: undo anything still going on.</summary>
         public virtual void Drop() { }
 

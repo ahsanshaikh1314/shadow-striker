@@ -12,6 +12,7 @@ namespace ShadowStrike.Endless
     public sealed class RoomPlacement
     {
         public int Index;
+        public bool First; // nothing stands behind it
         public Vector3 Position; // the south end of its porch, on the room's own middle line
         public bool Mirrored;
         public int Zone;
@@ -34,18 +35,17 @@ namespace ShadowStrike.Endless
         {
             public HazardType type;
             public GameObject[] parts = new GameObject[0];     // shown while it is on
-            public MeshRenderer[] walls = new MeshRenderer[0]; // turned to glass while it is on
+            public MeshRenderer[] walls = new MeshRenderer[0]; // taken away while it is on, leaving windows
         }
 
         [SerializeField] private RoomSlot[] slots = new RoomSlot[0];
         [SerializeField] private Hazard[] hazards = new Hazard[0];
         [SerializeField] private EndlessGate gate;
         [SerializeField] private SealPlate lever;
-        [SerializeField] private GameObject backWall; // only the first room has nothing behind it
+        [SerializeField] private GameObject backWall; // only the first room of a run has nothing behind it
         [SerializeField] private Material roomMaterial;
         [SerializeField] private Material groundMaterial;
         [SerializeField] private Material accentMaterial;
-        [SerializeField] private Material glassMaterial;
 
         private NavGrid _nav;
         private GuardBase[] _residents; // built into the room, such as a boss
@@ -152,7 +152,7 @@ namespace ShadowStrike.Endless
             _nav.SetMirrored(placement.Mirrored);
             Dress(placement.Look);
             SetHazards();
-            if (backWall != null) backWall.SetActive(placement.Index == 0);
+            if (backWall != null) backWall.SetActive(placement.First);
 
             foreach (LaserHazard laser in _lasers)
             {
@@ -224,7 +224,7 @@ namespace ShadowStrike.Endless
                 foreach (GameObject part in hazards[i].parts) part.SetActive(active);
                 foreach (MeshRenderer wall in hazards[i].walls)
                 {
-                    wall.sharedMaterial = active ? glassMaterial : _placement.Look.rooms;
+                    wall.enabled = !active; // its window is among the parts
                     wall.gameObject.layer = active ? glassLayer : wallLayer;
                 }
             }

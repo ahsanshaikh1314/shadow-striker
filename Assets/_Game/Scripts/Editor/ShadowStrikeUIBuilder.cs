@@ -211,8 +211,13 @@ namespace ShadowStrike.Editor
 
             // Endless mode leads; the campaign waits behind a smaller button while its future is open.
             Button endless = Chief("EndlessButton", main, null, Bottom, new Vector2(0f, 300f), new Vector2(900f, 214f));
-            Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
+            TMP_Text endlessLabel = Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
             TMP_Text endlessDetail = Words("Detail", endless.transform, string.Empty, 30f, UITheme.Gold, Center, new Vector2(0f, -62f), new Vector2(700f, 40f), spacing: 4f);
+
+            // Beside it while a run is put by; the controller shares the width between the two.
+            Button newRun = Plain("NewRunButton", main, null, Bottom, new Vector2(325f, 300f), new Vector2(250f, 214f));
+            TMP_Text newRunLabel = Words("Label", newRun.transform, "NEW\nRUN", 38f, UITheme.Text, Center, Vector2.zero, new Vector2(230f, 130f), spacing: 4f);
+            newRun.gameObject.SetActive(false);
 
             Button Small(string name, string label, Sprite icon, int place)
             {
@@ -252,6 +257,9 @@ namespace ShadowStrike.Editor
             Set(controller, "openLevelSelectButton", levels);
             Set(controller, "endlessButton", endless);
             Set(controller, "endlessDetailLabel", endlessDetail);
+            Set(controller, "endlessLabel", endlessLabel);
+            Set(controller, "newRunButton", newRun);
+            Set(controller, "newRunLabel", newRunLabel);
             Set(controller, "settingsButton", settings);
             Set(controller, "settingsPanel", settingsPage.gameObject);
             Set(controller, "settingsBack", settingsBack);

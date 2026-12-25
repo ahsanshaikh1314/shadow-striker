@@ -114,6 +114,8 @@ namespace ShadowStrike.Endless
         }
 
         public override void Drop() => _shield = 0;
+        public override int Kept => _shield;
+        public override void Resume(int kept) => _shield = kept;
         public override int StatusKey => _shield;
         public override string Status => $"SHIELD {_shield}";
     }

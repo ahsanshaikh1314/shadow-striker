@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ShadowStrike.UI
 {
@@ -13,8 +15,30 @@ namespace ShadowStrike.UI
 
         private Quaternion _front;
         private bool _turning;
+        private UniversalRenderPipelineAsset _pipeline;
+        private float _renderScale;
+        private int _smoothing;
 
         private void Awake() => _front = turntable.localRotation;
+
+        // Little else is drawn here, so the menu is rendered at full size with smoothed edges, and play is left as it was.
+        private void OnEnable()
+        {
+            _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (_pipeline == null) return;
+            _renderScale = _pipeline.renderScale;
+            _smoothing = _pipeline.msaaSampleCount;
+            _pipeline.renderScale = 1f;
+            _pipeline.msaaSampleCount = 4;
+        }
+
+        private void OnDisable()
+        {
+            if (_pipeline == null) return;
+            _pipeline.renderScale = _renderScale;
+            _pipeline.msaaSampleCount = _smoothing;
+            _pipeline = null;
+        }
 
         public void Show(int skin, bool turning)
         {
