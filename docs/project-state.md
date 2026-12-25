@@ -5,8 +5,7 @@ Start here. Last updated 2026-12-25.
 ## Where the work stands
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
-- Endless phase 3 (dash, weapons, cards) is committed locally, not pushed. The owner is away and asked for phases 4 to 6 to be finished, tested and committed one by one without waiting for them.
-- `origin/main` has two commits of a teammate's that are not merged here (13 generated material files). Merge them before pushing.
+- Endless phases 0 to 3 are done and pushed. The owner asked for phases 4 to 6 to be finished, tested and committed one by one without waiting. The phase 4 design and what a new session needs to know are in [handoff.md](handoff.md).
 - **In progress:** endless mode as a roguelike, in phases ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)). Phases 1 (storm, growth, levels), 2 (rooms, seals, forks, shrines, zones) and 3 (dash, weapons, cards) are built and tested by script. The owner has given no feedback on how any of them plays, so ask for it. Stop after each phase. Next: phase 4, five bosses, their arenas and relics.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
