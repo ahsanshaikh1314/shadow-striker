@@ -38,6 +38,7 @@ Do not reverse these without being asked.
 - They play the build themselves and report what feels wrong. Verify fixes before saying they are fixed.
 - They keep Unity open, run **Build Everything** and press Play straight away. Whatever a builder changes has to work without restarting Unity.
 - Say plainly whether something is done, not done, or untested. Keep it short.
+- Commit directly to `main`, no feature branches (asked 2026-12-25). Push only when asked.
 - Commit and push only when asked. "Push to main" means commit and push `main`.
 - For large features they have asked for research and a written plan first.
 

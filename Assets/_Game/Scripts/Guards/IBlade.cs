@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace ShadowStrike.Guards
 {
     /// <summary>
@@ -17,5 +19,14 @@ namespace ShadowStrike.Guards
 
         /// <summary>True if a shot about to hit the player is sent back instead.</summary>
         bool Deflect();
+
+        /// <summary>True if a hit about to land on the player comes to nothing.</summary>
+        bool Absorb();
+
+        /// <summary>True if a blow that would kill the player is survived after all.</summary>
+        bool Rescue();
+
+        /// <summary>A thrown chime has landed and can be heard this far.</summary>
+        void Chimed(Vector3 point, float radius);
     }
 }

@@ -99,7 +99,8 @@ namespace ShadowStrike.Endless
         private void Awake()
         {
             _nav = GetComponentInChildren<NavGrid>(true);
-            _residents = GetComponentsInChildren<GuardBase>(true);
+            // A boss's puppets are its own to bring out.
+            _residents = Array.FindAll(GetComponentsInChildren<GuardBase>(true), g => !(g is PuppetCopy));
             _lasers = GetComponentsInChildren<LaserHazard>(true);
             _hidingSpots = GetComponentsInChildren<HidingSpot>(true);
             _turrets = GetComponentsInChildren<TurretHazard>(true);
@@ -275,6 +276,19 @@ namespace ShadowStrike.Endless
             _guards.Add(guard);
             _lanes.Add(order.Slot.lane);
             return true;
+        }
+
+        /// <summary>Brings in one more guard during a fight. It goes back to the pool with the rest.</summary>
+        public GuardBase Reinforce(GuardKind kind, Vector3 position, float yaw)
+        {
+            GuardBase guard = _placement.Guards.Rent(kind, transform);
+            guard.Station(position, Quaternion.Euler(0f, yaw, 0f), Array.Empty<Transform>(), Array.Empty<float>(), IsMirrored);
+            guard.SetRank(false, false);
+            guard.SetHealth(_placement.Config.EnemyHealth(guard.KindHealth, false, false, ChunkIndex));
+            guard.ResetState();
+            _guards.Add(guard);
+            _lanes.Add(0);
+            return guard;
         }
 
         private IReadOnlyList<Transform> Round(float[] route)

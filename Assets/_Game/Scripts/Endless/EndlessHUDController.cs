@@ -40,6 +40,11 @@ namespace ShadowStrike.Endless
         [Tooltip("Points at an open gate that is off the screen.")]
         [SerializeField] private RectTransform exitArrow;
 
+        [Header("A boss's name")]
+        [SerializeField] private GameObject introRoot;
+        [SerializeField] private TMP_Text introName;
+        [SerializeField] private TMP_Text introHint;
+
         [Header("Status Banner")]
         [SerializeField] private GameObject bannerRoot;
         [SerializeField] private TMP_Text bannerText;
@@ -74,6 +79,7 @@ namespace ShadowStrike.Endless
         private Draft _draft;
         private float _answerableAt;
         private float _bannerTimer;
+        private float _introTimer;
         private float _targetDangerAlpha;
         private float _bossShown = 1f;
         private float _bossTarget = 1f;
@@ -93,6 +99,7 @@ namespace ShadowStrike.Endless
             draftRoot.SetActive(false);
             if (statusText != null) statusText.text = string.Empty;
             if (bannerRoot != null) bannerRoot.SetActive(false);
+            if (introRoot != null) introRoot.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (streakBadge != null) streakBadge.SetActive(false);
             if (summaryRoot != null) summaryRoot.SetActive(false);
@@ -110,6 +117,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnBossMilestoneUpdated += HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged += HandleStreakChanged;
             EndlessEvents.OnStatusBanner += HandleStatusBanner;
+            EndlessEvents.OnBossIntro += HandleBossIntro;
             EndlessEvents.OnDraftOpened += HandleDraftOpened;
             EndlessEvents.OnStatusesChanged += HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged += HandleObjectiveChanged;
@@ -126,6 +134,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnBossMilestoneUpdated -= HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged -= HandleStreakChanged;
             EndlessEvents.OnStatusBanner -= HandleStatusBanner;
+            EndlessEvents.OnBossIntro -= HandleBossIntro;
             EndlessEvents.OnDraftOpened -= HandleDraftOpened;
             EndlessEvents.OnStatusesChanged -= HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged -= HandleObjectiveChanged;
@@ -141,6 +150,12 @@ namespace ShadowStrike.Endless
                 {
                     bannerRoot.SetActive(false);
                 }
+            }
+
+            if (_introTimer > 0f)
+            {
+                _introTimer -= Time.unscaledDeltaTime;
+                if (_introTimer <= 0f && introRoot != null) introRoot.SetActive(false);
             }
 
             if (stormVignetteImage != null)
@@ -225,6 +240,17 @@ namespace ShadowStrike.Endless
             if (summaryRoot != null) summaryRoot.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (bannerRoot != null) bannerRoot.SetActive(false);
+            if (introRoot != null) introRoot.SetActive(false);
+            _introTimer = 0f;
+        }
+
+        private void HandleBossIntro(string title, string hint)
+        {
+            if (introRoot == null) return;
+            introName.text = title;
+            introHint.text = hint;
+            introRoot.SetActive(true);
+            _introTimer = 3.5f;
         }
 
         private void HandleXPChanged(int xp, int xpToNext, int runLevel)
@@ -315,6 +341,7 @@ namespace ShadowStrike.Endless
             for (int i = 0; i < cardButtons.Length; i++)
             {
                 cardButtons[i].gameObject.SetActive(false); // so that each one springs in again
+                Place(i, draft.Choices.Count);
                 if (i < draft.Choices.Count) Fill(i, draft.Choices[i]);
             }
             Offer(rerollButton, rerollText, draft.Reroll);
@@ -328,6 +355,15 @@ namespace ShadowStrike.Endless
             _draft = null;
             draftRoot.SetActive(false);
             runGroup.alpha = 1f;
+        }
+
+        // Three cards stand tall; a fourth has them all draw in.
+        private void Place(int slot, int count)
+        {
+            float step = count > 3 ? 0.168f : 0.222f, top = 0.785f - slot * step;
+            var rect = (RectTransform)cardButtons[slot].transform;
+            rect.anchorMin = new Vector2(rect.anchorMin.x, top - step + 0.014f);
+            rect.anchorMax = new Vector2(rect.anchorMax.x, top);
         }
 
         private void Fill(int slot, Draft.Choice choice)

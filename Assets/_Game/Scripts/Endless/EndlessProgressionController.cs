@@ -13,7 +13,8 @@ namespace ShadowStrike.Endless
     /// </summary>
     public class EndlessProgressionController : MonoBehaviour, IResettable
     {
-        private const int FirstWeaponIcon = 5; // the schools' icons come first
+        // The schools' icons come first.
+        private static readonly int FirstWeaponIcon = System.Enum.GetValues(typeof(CardSchool)).Length;
 
         private enum Question { None, Weapon, Cards }
 
@@ -76,6 +77,7 @@ namespace ShadowStrike.Endless
             GameEvents.OnPlayerSpotted += HandleSpotted;
             GameEvents.OnPlayerHPChanged += HandleHealth;
             EndlessEvents.OnRoomEntered += HandleRoomEntered;
+            EndlessEvents.OnBossBeaten += HandleBossBeaten;
             if (orbs != null) orbs.Collected += GrantXP;
         }
 
@@ -85,6 +87,7 @@ namespace ShadowStrike.Endless
             GameEvents.OnPlayerSpotted -= HandleSpotted;
             GameEvents.OnPlayerHPChanged -= HandleHealth;
             EndlessEvents.OnRoomEntered -= HandleRoomEntered;
+            EndlessEvents.OnBossBeaten -= HandleBossBeaten;
             if (orbs != null) orbs.Collected -= GrantXP;
         }
 
@@ -223,7 +226,7 @@ namespace ShadowStrike.Endless
             }
             else if (_open == Question.Cards)
             {
-                if (choice == Draft.Rerolled && _rerolls > 0)
+                if (choice == Draft.Rerolled && _rerolls > 0 && _handKind != HandKind.Relic)
                 {
                     _rerolls--;
                     Deal(_hand);
@@ -258,15 +261,21 @@ namespace ShadowStrike.Endless
 
         private bool Deal(List<CardInfo> instead)
         {
-            _hand = _deck.Deal(loadout, _handKind, _handSchool, _zone, instead);
+            if (_handKind == HandKind.Relic)
+            {
+                _hand = _deck.Relics(loadout);
+                if (_hand.Count == 0) _handKind = HandKind.Boss; // every relic is held: rare cards instead
+            }
+            if (_handKind != HandKind.Relic) _hand = _deck.Deal(loadout, _handKind, _handSchool, _zone, instead);
             if (_hand.Count == 0) return false;
 
             _open = Question.Cards;
             var draft = new Draft
             {
-                Title = _handSchool != null ? $"{CardCatalog.NameOf(_handSchool.Value)} CARDS" : _handKind == HandKind.Boss ? "SPOILS OF THE BOSS" : "CHOOSE A CARD",
+                Title = _handSchool != null ? $"{CardCatalog.NameOf(_handSchool.Value)} CARDS" : _handKind == HandKind.Relic ? "CLAIM A RELIC"
+                    : _handKind == HandKind.Boss ? "SPOILS OF THE BOSS" : "CHOOSE A CARD",
                 Note = DescribeBuild(),
-                Reroll = _rerolls > 0 ? $"NEW CARDS ({_rerolls})" : null,
+                Reroll = _rerolls > 0 && _handKind != HandKind.Relic ? $"NEW CARDS ({_rerolls})" : null,
                 Skip = $"SKIP: HEAL {config.healPerSkip}"
             };
             foreach (CardInfo card in _hand)
@@ -274,7 +283,8 @@ namespace ShadowStrike.Endless
                 int rank = loadout.RankOf(card) + 1;
                 draft.Choices.Add(new Draft.Choice
                 {
-                    Name = card.Name, Tag = $"{card.Rarity.ToString().ToUpperInvariant()}  {CardCatalog.NameOf(card.School)}", Text = card.Text(rank),
+                    Name = card.Name, Text = card.Text(rank),
+                    Tag = card.School == CardSchool.Relic ? "RELIC" : $"{card.Rarity.ToString().ToUpperInvariant()}  {CardCatalog.NameOf(card.School)}",
                     Colour = CardCatalog.ColourOf(card.School), TagColour = CardCatalog.ColourOf(card.Rarity), Icon = (int)card.School,
                     Rank = card.Ranks > 1 ? rank : 0, Ranks = card.Ranks, Shines = card.Rarity >= CardRarity.Epic
                 });
@@ -420,6 +430,13 @@ namespace ShadowStrike.Endless
             }
         }
 
+        // Counted once a fight, so that a pair of bosses is still one.
+        private void HandleBossBeaten()
+        {
+            BossesDefeated++;
+            _pending.Enqueue(HandKind.Relic);
+        }
+
         private void HandleGuardDefeated(GuardBase guard, bool ambush)
         {
             if (config == null)
@@ -451,12 +468,6 @@ namespace ShadowStrike.Endless
             int room = streamer != null ? streamer.CurrentRoomIndex : 0;
             int gained = Mathf.RoundToInt(guard.XpValue * (guard.IsElite ? config.xpElite : guard.IsArmoured ? config.xpArmoured : 1f) * config.XpWorth(room)
                 * streakMult);
-
-            if (isBoss)
-            {
-                BossesDefeated++;
-                _pending.Enqueue(HandKind.Boss);
-            }
 
             if (orbs != null) orbs.Burst(guard.transform.position, gained, isBoss ? 12 : guard.IsElite ? 9 : 4);
             else GrantXP(gained);

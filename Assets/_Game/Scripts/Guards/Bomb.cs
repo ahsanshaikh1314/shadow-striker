@@ -107,7 +107,7 @@ namespace ShadowStrike.Guards
             for (int i = GuardBase.All.Count - 1; i >= 0; i--)
             {
                 GuardBase guard = GuardBase.All[i];
-                if (guard != _thrower && Caught(guard.transform.position, walls)) guard.ForceInstantBackstabKill(null, 1, _to);
+                if (guard != _thrower && !guard.IgnoresBlasts && Caught(guard.transform.position, walls)) guard.ForceInstantBackstabKill(null, 1, _to);
             }
             Despawn();
         }

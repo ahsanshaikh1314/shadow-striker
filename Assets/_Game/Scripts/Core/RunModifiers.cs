@@ -36,6 +36,8 @@ namespace ShadowStrike.Core
         public int ExtraStrikes;        // blows a surviving guard takes on the spot before it is thrown clear
         public float ExecuteShare;      // any hit that leaves a guard with less than this share of its health kills it
         public bool BoltsSparePlayer;
+        public int ExtraChoices;        // more cards to choose from
+        public int ExtraDashes;         // dashes held in store beyond the first
 
         // What guards notice
         public float VisionRangeMultiplier;
@@ -72,6 +74,8 @@ namespace ShadowStrike.Core
             ExtraStrikes = 0;
             ExecuteShare = 0f;
             BoltsSparePlayer = false;
+            ExtraChoices = 0;
+            ExtraDashes = 0;
 
             VisionRangeMultiplier = 1f;
             SentinelFillRateMultiplier = 1f;

@@ -14,6 +14,7 @@ namespace ShadowStrike.Core
 
         private TopDownCameraFollow _camera;
         private Coroutine _hitStop;
+        private bool _slow;
 
         private void OnEnable()
         {
@@ -56,9 +57,28 @@ namespace ShadowStrike.Core
         // A menu that has stopped the clock owns the time scale until it closes.
         private static bool TimeHeld => GameManager.Instance != null && GameManager.Instance.IsTimeHeld;
 
-        private void HitStop(float duration)
+        /// <summary>A long, slow moment, such as the end of a boss. Ordinary hit-stops give way to it.</summary>
+        public void SlowMotion(float scale, float seconds)
         {
             if (TimeHeld) return;
+            if (_hitStop != null) StopCoroutine(_hitStop);
+            _slow = true;
+            _hitStop = StartCoroutine(Slowed(scale, seconds));
+        }
+
+        private IEnumerator Slowed(float scale, float seconds)
+        {
+            Time.timeScale = scale;
+            yield return new WaitForSecondsRealtime(seconds);
+
+            if (!TimeHeld) Time.timeScale = 1f;
+            _slow = false;
+            _hitStop = null;
+        }
+
+        private void HitStop(float duration)
+        {
+            if (TimeHeld || _slow) return;
             if (_hitStop != null)
             {
                 StopCoroutine(_hitStop);

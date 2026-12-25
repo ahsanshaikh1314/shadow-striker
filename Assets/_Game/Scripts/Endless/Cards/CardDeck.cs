@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using ShadowStrike.Core;
 
 namespace ShadowStrike.Endless
 {
-    public enum HandKind { Level, Rare, Boss }
+    public enum HandKind { Level, Rare, Boss, Relic }
 
     /// <summary>
     /// Deals the cards to choose from. It leans toward what the player already holds, so that a build can come
@@ -25,12 +26,23 @@ namespace ShadowStrike.Endless
 
         public CardDeck(Random rng) => _rng = rng;
 
+        /// <summary>Relics the player does not hold, as many as a hand takes.</summary>
+        public List<CardInfo> Relics(Loadout held)
+        {
+            var left = new List<CardInfo>();
+            foreach (CardInfo relic in CardCatalog.Relics) if (held.RankOf(relic) == 0) left.Insert(_rng.Next(left.Count + 1), relic);
+            int size = HandSize + RunModifiers.Active.ExtraChoices;
+            if (left.Count > size) left.RemoveRange(size, left.Count - size);
+            return left;
+        }
+
         /// <summary>
         /// A hand of up to three; fewer only when hardly anything is left to gain. Given a hand to deal instead of,
         /// it avoids those cards if there are enough others.
         /// </summary>
         public List<CardInfo> Deal(Loadout held, HandKind kind, CardSchool? only, int zone, List<CardInfo> instead = null)
         {
+            int size = HandSize + RunModifiers.Active.ExtraChoices;
             _pool.Clear();
             foreach (CardInfo card in CardCatalog.All)
             {
@@ -40,7 +52,7 @@ namespace ShadowStrike.Endless
             }
             // The two supers replace each other, so on their own they would be offered for ever.
             if (_pool.TrueForAll(c => c.School == CardSchool.Super)) _pool.Clear();
-            if (instead != null && _pool.Count >= instead.Count + HandSize) _pool.RemoveAll(c => c.Rarity != CardRarity.Mastery && instead.Contains(c));
+            if (instead != null && _pool.Count >= instead.Count + size) _pool.RemoveAll(c => c.Rarity != CardRarity.Mastery && instead.Contains(c));
 
             var hand = new List<CardInfo>();
             bool Draw(Predicate<CardInfo> fits)
@@ -57,12 +69,12 @@ namespace ShadowStrike.Endless
             _handsWithoutRare++;
             if (only != null)
             {
-                while (hand.Count < HandSize && Draw(c => c.School == only)) { }
+                while (hand.Count < size && Draw(c => c.School == only)) { }
             }
             else if (kind != HandKind.Level)
             {
                 if (kind == HandKind.Boss && hand.Count == 0) Draw(c => c.Rarity == CardRarity.Epic);
-                while (hand.Count < HandSize && Draw(c => c.Rarity != CardRarity.Common)) { }
+                while (hand.Count < size && Draw(c => c.Rarity != CardRarity.Common)) { }
             }
             else if (_handsWithoutRare >= PatienceForRare)
             {
@@ -70,8 +82,8 @@ namespace ShadowStrike.Endless
             }
 
             // One card at least that feeds the build.
-            if (hand.Count < HandSize && !hand.Exists(c => IsBuilding(held, c.School))) Draw(c => IsBuilding(held, c.School));
-            while (hand.Count < HandSize && Draw(c => true)) { }
+            if (hand.Count < size && !hand.Exists(c => IsBuilding(held, c.School))) Draw(c => IsBuilding(held, c.School));
+            while (hand.Count < size && Draw(c => true)) { }
 
             if (hand.Exists(c => c.Rarity != CardRarity.Common)) _handsWithoutRare = 0;
             for (int i = hand.Count - 1; i > 0; i--)

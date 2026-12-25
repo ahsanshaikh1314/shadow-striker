@@ -39,6 +39,19 @@ namespace ShadowStrike.Endless
             CardInfo.Of<FlurrySuper>("SHADOW FLURRY", CardSchool.Super, CardRarity.Epic, 1)
         };
 
+        /// <summary>Spoils of a boss, offered only when one falls.</summary>
+        public static readonly CardInfo[] Relics =
+        {
+            CardInfo.Of<ShogunsCrest>("SHOGUN'S CREST", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<TwinMoons>("TWIN MOONS", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<CrackedBell>("CRACKED BELL", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<Hourglass>("HOURGLASS", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<PuppetHeart>("PUPPET HEART", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<BloodContract>("BLOOD CONTRACT", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<GoldenMask>("GOLDEN MASK", CardSchool.Relic, CardRarity.Relic, 1),
+            CardInfo.Of<RavenFeather>("RAVEN FEATHER", CardSchool.Relic, CardRarity.Relic, 1)
+        };
+
         /// <summary>The schools a build can be made of, each with a mastery.</summary>
         public static readonly CardSchool[] Masters = { CardSchool.Shadow, CardSchool.Blade, CardSchool.Storm };
 
@@ -52,6 +65,7 @@ namespace ShadowStrike.Endless
                 case CardSchool.Blade: return new Color(1f, 0.42f, 0.42f, 1f);
                 case CardSchool.Storm: return new Color(0.45f, 0.78f, 1f, 1f);
                 case CardSchool.Body: return new Color(0.45f, 0.9f, 0.55f, 1f);
+                case CardSchool.Relic: return new Color(1f, 0.66f, 0.22f, 1f);
                 default: return new Color(0.35f, 0.95f, 0.9f, 1f);
             }
         }
@@ -63,6 +77,7 @@ namespace ShadowStrike.Endless
                 case CardRarity.Common: return new Color(0.72f, 0.78f, 0.86f, 1f);
                 case CardRarity.Rare: return new Color(0.30f, 0.80f, 0.95f, 1f);
                 case CardRarity.Epic: return new Color(0.82f, 0.50f, 1f, 1f);
+                case CardRarity.Relic: return new Color(1f, 0.62f, 0.2f, 1f);
                 default: return new Color(1f, 0.80f, 0.32f, 1f);
             }
         }

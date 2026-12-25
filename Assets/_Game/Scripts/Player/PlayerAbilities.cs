@@ -186,6 +186,7 @@ namespace ShadowStrike.Player
                     guard.Distract(point, InvestigateSeconds);
                 }
             }
+            RunModifiers.Active.Blade?.Chimed(point, HearingRadius);
             CharacterVfxHelper.SpawnSmokePuff(point + Vector3.up * 0.3f, new Color(0.5f, 0.85f, 1f, 1f), 8, 0.8f);
             if (chimeMaterial != null)
             {

@@ -1,0 +1,72 @@
+using ShadowStrike.Core;
+using ShadowStrike.Guards;
+using UnityEngine;
+
+namespace ShadowStrike.Endless
+{
+    /// <summary>
+    /// A false Puppeteer. It walks like the real one but leaves no footprints. Strike it and it falls apart,
+    /// leaving a bomb: no kill, no experience, no streak.
+    /// </summary>
+    public class PuppetCopy : GuardBase
+    {
+        private const float WalkSpeed = 2.2f;
+        private const float BombRadius = 1.6f;
+        private const float Fuse = 1f;
+        private const int BombDamage = 25;
+
+        [SerializeField] private Material bombMaterial;
+
+        // Planned on the next step: a copy just brought out still has its first reset to come.
+        private Vector3? _goal;
+
+        public override bool IgnoresBlasts => true;
+        public bool IsUp => gameObject.activeSelf;
+        protected override bool IsBusy => true;
+        protected override bool HoldsPosition => true;
+        protected override bool CanBeAutoKilled() => true;
+
+        public void Deploy(Vector3 at)
+        {
+            gameObject.SetActive(true);
+            RebindSpawnPose(new Vector3(at.x, transform.position.y, at.z), Quaternion.Euler(0f, 180f, 0f));
+            SetHealth(1);
+            ResetState();
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.7f, 0.4f, 0.9f, 1f), 8, 0.6f);
+        }
+
+        public void WalkTo(Vector3 goal) => _goal = goal;
+
+        public void MoveTo(Vector3 at) => transform.position = new Vector3(at.x, transform.position.y, at.z);
+
+        public void Collapse()
+        {
+            if (!IsUp) return;
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.7f, 0.4f, 0.9f, 1f), 10, 0.6f);
+            gameObject.SetActive(false);
+        }
+
+        protected override void UpdateGuardBehavior(float deltaTime)
+        {
+            CurrentState = GuardState.Attack;
+            if (_goal != null)
+            {
+                PlanPathTo(_goal.Value);
+                _goal = null;
+            }
+            if (!FollowPath(WalkSpeed, true, deltaTime) && Player != null) RotateTowardPosition(Player.transform.position, 90f, deltaTime);
+        }
+
+        public override void TakeHit(int damage)
+        {
+            if (!IsUp) return;
+            ResetDyingState();
+            Bomb.Throw(this, transform.position, BombRadius, Fuse, BombDamage, telegraphMaterial, bombMaterial);
+            Collapse();
+        }
+
+        public override void Jolt(int damage, Vector3 from, float seconds) => TakeHit(damage);
+        public override void Sap(int damage, Vector3 from) { }
+        public override void Stun(float seconds) { }
+    }
+}

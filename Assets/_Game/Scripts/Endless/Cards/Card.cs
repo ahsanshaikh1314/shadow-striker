@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace ShadowStrike.Endless
 {
-    public enum CardSchool { Shadow, Blade, Storm, Body, Super }
-    public enum CardRarity { Common, Rare, Epic, Mastery }
+    public enum CardSchool { Shadow, Blade, Storm, Body, Super, Relic } // the order of the HUD's icons
+    public enum CardRarity { Common, Rare, Epic, Mastery, Relic }
 
     /// <summary>What a card is, before anyone holds it.</summary>
     public sealed class CardInfo
@@ -85,6 +85,11 @@ namespace ShadowStrike.Endless
         public virtual void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) { }
         public virtual void StormBolt(Vector3 at) { }
         public virtual bool Deflects() => false;
+        /// <summary>A hit is about to land; true if it comes to nothing.</summary>
+        public virtual bool Absorbs() => false;
+        /// <summary>A blow is about to kill; true if it does not.</summary>
+        public virtual bool Rescues() => false;
+        public virtual void Chimed(Vector3 point, float radius) { }
 
         /// <summary>Words for the HUD while the card has something ready. The key changes whenever they would.</summary>
         public virtual int StatusKey => 0;
