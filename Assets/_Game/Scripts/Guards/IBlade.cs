@@ -1,0 +1,21 @@
+namespace ShadowStrike.Guards
+{
+    /// <summary>
+    /// What the player's weapon and cards make of a strike. Endless mode supplies one through
+    /// RunModifiers; the campaign has none and plays by the plain rules.
+    /// </summary>
+    public interface IBlade
+    {
+        /// <summary>True while this guard can be struck from the front as well as from behind.</summary>
+        bool OpensAnySide(GuardBase guard);
+
+        /// <summary>A strike begins. Answers what it will take off, and may make an ambush of it.</summary>
+        int Swing(GuardBase guard, ref bool ambush);
+
+        /// <summary>It has landed. The guard may be dead by now.</summary>
+        void Land(GuardBase guard, int damage, bool ambush);
+
+        /// <summary>True if a shot about to hit the player is sent back instead.</summary>
+        bool Deflect();
+    }
+}

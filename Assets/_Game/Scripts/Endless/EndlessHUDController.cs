@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ShadowStrike.Core;
 using TMPro;
 using UnityEngine;
@@ -6,8 +5,15 @@ using UnityEngine.UI;
 
 namespace ShadowStrike.Endless
 {
+    /// <summary>The run's own HUD: distance, zone and level, the storm, the boss, the way on, and the cards.</summary>
     public class EndlessHUDController : MonoBehaviour
     {
+        private const float DraftLockSeconds = 0.35f; // a thumb already on its way down must not pick a card
+        private const int MostPips = 5;
+
+        [Tooltip("Everything that belongs to the run itself, hidden while the player is choosing a card.")]
+        [SerializeField] private CanvasGroup runGroup;
+
         [Header("Top Run Bar")]
         [SerializeField] private TMP_Text distanceText;
         [SerializeField] private TMP_Text tierText;
@@ -38,21 +44,35 @@ namespace ShadowStrike.Endless
         [SerializeField] private GameObject bannerRoot;
         [SerializeField] private TMP_Text bannerText;
 
-        [Header("Buff Draft Modal")]
-        [SerializeField] private GameObject draftModalRoot;
+        [Header("What the cards have ready")]
+        [SerializeField] private TMP_Text statusText;
+
+        [Header("A choice of cards")]
+        [SerializeField] private GameObject draftRoot;
+        [SerializeField] private TMP_Text draftTitle;
+        [SerializeField] private TMP_Text draftNote;
         [SerializeField] private Button[] cardButtons;
-        [SerializeField] private Image[] cardAccentBars;
-        [SerializeField] private TMP_Text[] cardRarityTexts;
-        [SerializeField] private TMP_Text[] cardTitleTexts;
-        [SerializeField] private TMP_Text[] cardDescTexts;
-        [SerializeField] private TMP_Text[] cardStackTexts;
+        [SerializeField] private Image[] cardEdges;
+        [SerializeField] private Image[] cardDiscs;
+        [SerializeField] private Image[] cardIcons;
+        [SerializeField] private TMP_Text[] cardTags;
+        [SerializeField] private TMP_Text[] cardNames;
+        [SerializeField] private TMP_Text[] cardTexts;
+        [Tooltip("Five to a card.")]
+        [SerializeField] private Image[] cardPips;
+        [Tooltip("In the order of CardSchool, then the weapons.")]
+        [SerializeField] private Sprite[] icons;
+        [SerializeField] private Button rerollButton;
+        [SerializeField] private TMP_Text rerollText;
+        [SerializeField] private Button skipButton;
+        [SerializeField] private TMP_Text skipText;
 
         [Header("Run Summary")]
         [SerializeField] private GameObject summaryRoot;
         [SerializeField] private TMP_Text summaryText;
 
-        private readonly EndlessBuffDefinition[] _currentChoices = new EndlessBuffDefinition[3];
-        private EndlessProgressionController _progression;
+        private Draft _draft;
+        private float _answerableAt;
         private float _bannerTimer;
         private float _targetDangerAlpha;
         private float _bossShown = 1f;
@@ -62,18 +82,16 @@ namespace ShadowStrike.Endless
 
         private void Awake()
         {
-            _progression = FindAnyObjectByType<EndlessProgressionController>();
-
             for (int i = 0; i < cardButtons.Length; i++)
             {
                 int index = i;
-                if (cardButtons[i] != null)
-                {
-                    cardButtons[i].onClick.AddListener(() => SelectCard(index));
-                }
+                cardButtons[i].onClick.AddListener(() => Answer(index));
             }
+            rerollButton.onClick.AddListener(() => Answer(Draft.Rerolled));
+            skipButton.onClick.AddListener(() => Answer(Draft.Skipped));
 
-            if (draftModalRoot != null) draftModalRoot.SetActive(false);
+            draftRoot.SetActive(false);
+            if (statusText != null) statusText.text = string.Empty;
             if (bannerRoot != null) bannerRoot.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (streakBadge != null) streakBadge.SetActive(false);
@@ -92,7 +110,8 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnBossMilestoneUpdated += HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged += HandleStreakChanged;
             EndlessEvents.OnStatusBanner += HandleStatusBanner;
-            EndlessEvents.OnBuffChoicesReady += HandleBuffChoicesReady;
+            EndlessEvents.OnDraftOpened += HandleDraftOpened;
+            EndlessEvents.OnStatusesChanged += HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged += HandleObjectiveChanged;
             GameEvents.OnLevelStarted += HandleLevelStarted;
         }
@@ -107,7 +126,8 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnBossMilestoneUpdated -= HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged -= HandleStreakChanged;
             EndlessEvents.OnStatusBanner -= HandleStatusBanner;
-            EndlessEvents.OnBuffChoicesReady -= HandleBuffChoicesReady;
+            EndlessEvents.OnDraftOpened -= HandleDraftOpened;
+            EndlessEvents.OnStatusesChanged -= HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged -= HandleObjectiveChanged;
             GameEvents.OnLevelStarted -= HandleLevelStarted;
         }
@@ -134,6 +154,20 @@ namespace ShadowStrike.Endless
             {
                 _bossShown = Mathf.MoveTowards(_bossShown, _bossTarget, 0.8f * Time.deltaTime);
                 bossFill.fillAmount = _bossShown;
+            }
+
+            if (_draft != null) Shimmer();
+        }
+
+        // The edge of a card worth stopping for keeps glowing.
+        private void Shimmer()
+        {
+            float glow = 0.62f + 0.38f * Mathf.Sin(Time.unscaledTime * 5f);
+            for (int i = 0; i < _draft.Choices.Count && i < cardEdges.Length; i++)
+            {
+                if (!_draft.Choices[i].Shines) continue;
+                Color edge = _draft.Choices[i].TagColour;
+                cardEdges[i].color = Color.Lerp(edge * 0.55f, Color.Lerp(edge, Color.white, 0.35f), glow) + new Color(0f, 0f, 0f, 1f);
             }
         }
 
@@ -187,7 +221,7 @@ namespace ShadowStrike.Endless
 
         private void HandleLevelStarted(int levelNumber)
         {
-            if (draftModalRoot != null) draftModalRoot.SetActive(false);
+            CloseDraft();
             if (summaryRoot != null) summaryRoot.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (bannerRoot != null) bannerRoot.SetActive(false);
@@ -267,66 +301,66 @@ namespace ShadowStrike.Endless
             _bannerTimer = 2.0f;
         }
 
-        private void HandleBuffChoicesReady(IReadOnlyList<EndlessBuffDefinition> choices)
+        private void HandleStatusesChanged(string lines)
         {
-            if (draftModalRoot == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < cardButtons.Length; i++)
-            {
-                bool valid = choices != null && i < choices.Count && choices[i] != null;
-                _currentChoices[i] = valid ? choices[i] : null;
-                if (cardButtons[i] != null)
-                {
-                    cardButtons[i].gameObject.SetActive(valid);
-                }
-
-                if (!valid) continue;
-
-                EndlessBuffDefinition def = choices[i];
-                if (cardAccentBars != null && i < cardAccentBars.Length && cardAccentBars[i] != null)
-                {
-                    cardAccentBars[i].color = def.cardAccentColor;
-                }
-                if (cardRarityTexts != null && i < cardRarityTexts.Length && cardRarityTexts[i] != null)
-                {
-                    cardRarityTexts[i].text = def.rarity.ToString().ToUpperInvariant();
-                    cardRarityTexts[i].color = def.cardAccentColor;
-                }
-                if (cardTitleTexts != null && i < cardTitleTexts.Length && cardTitleTexts[i] != null)
-                {
-                    cardTitleTexts[i].text = def.displayName;
-                }
-                if (cardDescTexts != null && i < cardDescTexts.Length && cardDescTexts[i] != null)
-                {
-                    cardDescTexts[i].text = def.description;
-                }
-                if (cardStackTexts != null && i < cardStackTexts.Length && cardStackTexts[i] != null)
-                {
-                    int current = _progression != null ? _progression.GetBuffStacks(def) : 0;
-                    cardStackTexts[i].text = $"RANK {current}/{def.maxStacks}";
-                }
-            }
-
-            draftModalRoot.SetActive(true);
+            if (statusText != null) statusText.text = lines;
         }
 
-        private void SelectCard(int index)
+        private void HandleDraftOpened(Draft draft)
         {
-            if (index < 0 || index >= _currentChoices.Length || _currentChoices[index] == null)
+            _draft = draft;
+            _answerableAt = Time.unscaledTime + DraftLockSeconds;
+            draftTitle.text = draft.Title;
+            draftNote.text = draft.Note;
+            for (int i = 0; i < cardButtons.Length; i++)
             {
-                return;
+                cardButtons[i].gameObject.SetActive(false); // so that each one springs in again
+                if (i < draft.Choices.Count) Fill(i, draft.Choices[i]);
             }
+            Offer(rerollButton, rerollText, draft.Reroll);
+            Offer(skipButton, skipText, draft.Skip);
+            draftRoot.SetActive(true);
+            runGroup.alpha = 0f;
+        }
 
-            if (draftModalRoot != null)
+        private void CloseDraft()
+        {
+            _draft = null;
+            draftRoot.SetActive(false);
+            runGroup.alpha = 1f;
+        }
+
+        private void Fill(int slot, Draft.Choice choice)
+        {
+            cardTags[slot].text = choice.Tag;
+            cardTags[slot].color = choice.TagColour;
+            cardNames[slot].text = choice.Name;
+            cardTexts[slot].text = choice.Text;
+            cardIcons[slot].sprite = icons[choice.Icon];
+            cardDiscs[slot].color = new Color(choice.Colour.r * 0.55f, choice.Colour.g * 0.55f, choice.Colour.b * 0.55f, 1f);
+            cardEdges[slot].color = new Color(choice.TagColour.r * 0.45f, choice.TagColour.g * 0.45f, choice.TagColour.b * 0.45f, 1f);
+            for (int pip = 0; pip < MostPips; pip++)
             {
-                draftModalRoot.SetActive(false);
+                Image dot = cardPips[slot * MostPips + pip];
+                // They fill from the left and sit against the right edge.
+                int rank = pip - (MostPips - choice.Ranks);
+                dot.gameObject.SetActive(choice.Rank > 0 && rank >= 0);
+                dot.color = rank < choice.Rank - 1 ? choice.Colour : rank == choice.Rank - 1 ? Color.white : new Color(1f, 1f, 1f, 0.16f);
             }
+            cardButtons[slot].gameObject.SetActive(true);
+        }
 
-            EndlessEvents.RaiseBuffSelected(_currentChoices[index]);
+        private static void Offer(Button button, TMP_Text label, string text)
+        {
+            button.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            label.text = text;
+        }
+
+        private void Answer(int choice)
+        {
+            if (_draft == null || Time.unscaledTime < _answerableAt || choice >= _draft.Choices.Count) return;
+            CloseDraft();
+            EndlessEvents.RaiseDraftAnswered(choice);
         }
     }
 }
-

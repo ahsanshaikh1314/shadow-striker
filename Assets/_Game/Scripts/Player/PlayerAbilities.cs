@@ -45,6 +45,9 @@ namespace ShadowStrike.Player
         private readonly List<GuardBase> _targets = new List<GuardBase>();
         private readonly List<GuardBase> _swept = new List<GuardBase>();
 
+        // Endless mode hands out its own; what was bought with coins stays in the campaign.
+        private static SuperType Super => RunModifiers.Active.IsEndlessMode ? RunModifiers.Active.Super : SuperShop.Equipped;
+
         public int Charges { get; private set; } = ChargesPerLevel;
         public int Meter { get; private set; }
         public bool Casting { get; private set; }
@@ -218,7 +221,7 @@ namespace ShadowStrike.Player
         public void CastSuper()
         {
             if (!CanCast) return;
-            SuperType type = SuperShop.Equipped;
+            SuperType type = Super;
             var targets = new List<GuardBase>(FindTargets());
             SetMeter(0);
             StartCoroutine(Strike(type, targets));
@@ -227,7 +230,7 @@ namespace ShadowStrike.Player
         // Living guards the equipped super could hit now, nearest first.
         private List<GuardBase> FindTargets()
         {
-            SuperType type = SuperShop.Equipped;
+            SuperType type = Super;
             float range = type == SuperType.Whirlwind ? WhirlRange : type == SuperType.ShadowFlurry ? FlurryRange : DashRange;
             Vector3 eye = Vector3.up * 1.2f;
             int walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);

@@ -17,7 +17,7 @@ Mobile 3D stealth-assassin game built with Unity 6 (`6000.6.6f1`), URP, targetin
 | `Guards/` | `GuardBase` and every enemy kind, alarm, projectiles, bombs, warnings |
 | `Hazards/` | Lasers, hiding spots, turrets and switches, poison pools, lightning plates |
 | `Level/` | Progress, wallet, supers, keys, doors, coins, pathfinding |
-| `Endless/` | Rooms, gates, storm, levels and cards, bosses |
+| `Endless/` | Rooms, gates, storm, levels, weapon and cards (`Endless/Cards/`), bosses |
 | `UI/` | HUD, menus, shop, joystick |
 | `Editor/` | Builders that generate everything under `Scenes`, `Prefabs`, `Data`, `Art` and `Animations` |
 

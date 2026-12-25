@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace ShadowStrike.Endless
@@ -7,8 +6,9 @@ namespace ShadowStrike.Endless
     public static class EndlessEvents
     {
         public static event Action<int, int, int> OnXPChanged;                       // xp, xpToNext, runLevel
-        public static event Action<IReadOnlyList<EndlessBuffDefinition>> OnBuffChoicesReady;
-        public static event Action<EndlessBuffDefinition> OnBuffSelected;
+        public static event Action<Draft> OnDraftOpened;                             // a choice for the player; the game waits
+        public static event Action<int> OnDraftAnswered;                             // the number chosen, or one of Draft's
+        public static event Action<string> OnStatusesChanged;                        // what the cards have ready, a line each
         public static event Action<int, int, int> OnRunMetricsChanged;               // distanceMeters, tier, kills
         public static event Action<float> OnStormProximityChanged;                   // normalized danger 0..1
         public static event Action<float, float, StormStage, float> OnStormChanged;  // metres away, furthest it falls behind, stage, seconds to the next
@@ -22,8 +22,9 @@ namespace ShadowStrike.Endless
         public static event Action<string> OnStatusBanner;                           // transient callout text
 
         public static void RaiseXPChanged(int xp, int xpToNext, int runLevel) => OnXPChanged?.Invoke(xp, xpToNext, runLevel);
-        public static void RaiseBuffChoicesReady(IReadOnlyList<EndlessBuffDefinition> choices) => OnBuffChoicesReady?.Invoke(choices);
-        public static void RaiseBuffSelected(EndlessBuffDefinition buff) => OnBuffSelected?.Invoke(buff);
+        public static void RaiseDraftOpened(Draft draft) => OnDraftOpened?.Invoke(draft);
+        public static void RaiseDraftAnswered(int choice) => OnDraftAnswered?.Invoke(choice);
+        public static void RaiseStatusesChanged(string lines) => OnStatusesChanged?.Invoke(lines);
         public static void RaiseRunMetricsChanged(int distanceMeters, int tier, int kills) => OnRunMetricsChanged?.Invoke(distanceMeters, tier, kills);
         public static void RaiseStormProximityChanged(float danger01) => OnStormProximityChanged?.Invoke(danger01);
         public static void RaiseStormChanged(float gap, float leash, StormStage stage, float secondsToNext) => OnStormChanged?.Invoke(gap, leash, stage, secondsToNext);
@@ -40,8 +41,9 @@ namespace ShadowStrike.Endless
         private static void ResetStaticEvents()
         {
             OnXPChanged = null;
-            OnBuffChoicesReady = null;
-            OnBuffSelected = null;
+            OnDraftOpened = null;
+            OnDraftAnswered = null;
+            OnStatusesChanged = null;
             OnRunMetricsChanged = null;
             OnStormProximityChanged = null;
             OnStormChanged = null;

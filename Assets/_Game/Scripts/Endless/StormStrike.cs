@@ -124,7 +124,7 @@ namespace ShadowStrike.Endless
             _bolt.gameObject.SetActive(true);
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.7f, 0.85f, 1f, 1f), 8, _radius * 0.8f);
 
-            if (_player != null)
+            if (_player != null && !RunModifiers.Active.BoltsSparePlayer)
             {
                 Vector3 offset = _player.transform.position - transform.position;
                 offset.y = 0f;

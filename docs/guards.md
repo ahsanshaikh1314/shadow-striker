@@ -7,6 +7,7 @@ All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind
 - **Sight** (`VisionSensor`): range, half angle, then a linecast at eye height against `Obstacle` (glass is see-through). Hidden players are never seen. Checked every 5 physics ticks, staggered.
 - **Auto-kill:** within 1.5 m, behind the guard, with no wall or glass between. From a hiding spot: any side and 1.8 m, unless the guard has already been hit. A red ring flashes under the guard as the blow lands.
 - **Toughness:** ordinary guards 1 hit, armoured 2 (shown as pips), bosses 1 (levels 1-4), 2 (5-9), 3 (10+). Surviving a hit throws the guard back up to 2.8 m and leaves it untouchable for 1.2 s, facing the attacker, after which it fights or searches.
+- **Other ways to be hurt** (endless mode uses them all): `HitAtOnce` is a blow without the wind-up, `Jolt` hurts and holds a guard up for a moment, `Stun` leaves it helpless and open from any side. Bosses cannot be stunned.
 - **Errands:** `Alerted` (hunting with the alarm), `Investigate` (chime), `Search` (walk to a spot, look round, go home), `Returning`. Paths use `NavGrid.At(position)`: one grid per level, one per endless chunk. Bosses stay in their room.
 - **Bodies:** noticed within 3 m all round, or 2 m beyond and 40 degrees wider than the vision cone. The guard that notices goes to look, once per body; one that is hunting notices it afterwards. Nobody else is called.
 - **Shoving:** leaning into a guard moves it aside at 1.6 m/s; a standing guard no more than 1.5 m from its post.

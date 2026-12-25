@@ -441,16 +441,5 @@ namespace ShadowStrike.Endless
             }
             foreach (LaserHazard laser in _lasers) laser.ShiftOrigin(delta);
         }
-
-        public void StunTurrets(Vector3 origin, float radius, float seconds)
-        {
-            foreach (TurretHazard turret in _turrets)
-            {
-                if (turret.gameObject.activeInHierarchy && (turret.transform.position - origin).sqrMagnitude <= radius * radius)
-                {
-                    turret.PowerDown(seconds);
-                }
-            }
-        }
     }
 }

@@ -202,12 +202,6 @@ namespace ShadowStrike.Guards
             return Mathf.Lerp(3f, 1f, Mathf.InverseLerp(3f, 6.4f, offset.magnitude));
         }
 
-        public void ReduceAwareness(float fraction)
-        {
-            _awarenessMeter = Mathf.Max(0f, _awarenessMeter * (1f - Mathf.Clamp01(fraction)));
-            RefreshMeterUI();
-        }
-
         protected override bool CanBeAutoKilled() => true;
 
         protected override void OnStaggered() => CancelSwing();

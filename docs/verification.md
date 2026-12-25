@@ -25,7 +25,8 @@ Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.6f1\Editor\Unity.exe`. The ow
 - Use `Time.captureFramerate = 30` for repeatable timing. To run faster, also set `Application.targetFrameRate = -1` in the test's `Update` (GameManager caps it again on every scene load).
 - A kill slows the game for 0.06-0.14 s of real time, which fills many frames when uncapped. Measure in game seconds, never in frames.
 - Endless guards more than 22 m from the player are switched off. Keep a hidden player near (`EnterHidingSpot`).
-- An upgrade card stops endless until it is picked: invoke any active `BuffCard_n`. There may be fewer than three.
+- Endless asks for a weapon at the start of **every** run, restarts included, and for cards after levels. The clock stands still until a button `Card_n` is pressed, and taps in the first third of a second are ignored.
+- Disabling a system (`EndlessProgressionController`, say) also stops it answering a restart. Enable it first.
 - `EndlessWorldStreamer.Seed` makes a run repeatable. A teleported player still strikes guards it lands behind.
 - Exact half turns can go either way through rounding: compare patrols only where the turn is made definite.
 - Test the owner's way of working too: Build Everything, then Play, in one editor session, twice. Hold references to the character prefabs during the build, as an open editor does. A windowless run lets go of them, reads them afresh and hides broken links.

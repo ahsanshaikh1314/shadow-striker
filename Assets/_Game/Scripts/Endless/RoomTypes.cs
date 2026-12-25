@@ -7,7 +7,7 @@ namespace ShadowStrike.Endless
     public enum RoomKind { Opener, Stealth, Fork, Gauntlet, Elite, Shrine, Boss }
     public enum SlotType { Walk, Post, Range, Elite }
     public enum HazardType { Beam, Sweep, Turret, Pool, Glass }
-    public enum RewardType { Heal, Experience, RareCard, Focus }
+    public enum RewardType { Heal, Experience, RareCard, Focus, School }
 
     /// <summary>A marked spot in a room where a guard may stand. Who stands there changes with every visit.</summary>
     [Serializable]

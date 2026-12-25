@@ -78,6 +78,12 @@ namespace ShadowStrike.Endless
         public int healPerLevel = 10;
         public float bossHealFraction = 0.3f;
 
+        [Header("Cards")]
+        [Tooltip("Free second looks at a hand, given at the start and again in every zone.")]
+        public int rerollsPerZone = 1;
+        public int mostRerolls = 3;
+        public int healPerSkip = 10;
+
         [Header("Prizes and shrines")]
         [Tooltip("Share of full health.")]
         public float rewardHeal = 0.4f;
@@ -91,7 +97,6 @@ namespace ShadowStrike.Endless
         public float feverDurationSeconds = 6.0f;
 
         [Header("Catalogs")]
-        public List<EndlessBuffDefinition> buffCatalog = new List<EndlessBuffDefinition>();
         public List<EndlessChunkDefinition> chunkCatalog = new List<EndlessChunkDefinition>();
         public ZoneLook[] zoneLooks = new ZoneLook[0];
 

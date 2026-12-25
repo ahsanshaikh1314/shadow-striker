@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
@@ -7,28 +7,41 @@ using UnityEngine;
 
 namespace ShadowStrike.Endless
 {
+    /// <summary>
+    /// Experience and levels, and the choices they pay for: a weapon at the start, then cards whenever a level
+    /// is gained or a boss falls.
+    /// </summary>
     public class EndlessProgressionController : MonoBehaviour, IResettable
     {
+        private const int FirstWeaponIcon = 5; // the schools' icons come first
+
+        private enum Question { None, Weapon, Cards }
+
         [SerializeField] private EndlessModeConfig config;
         [SerializeField] private PlayerController player;
         [SerializeField] private EndlessWorldStreamer streamer;
         [SerializeField] private XpOrbs orbs;
+        [SerializeField] private Loadout loadout;
 
         private CombatFeedback _feedback;
 
         private const float CalmSeconds = 0.6f; // how long nobody must be after the player before cards open
 
-        private readonly Dictionary<EndlessBuffDefinition, int> _ownedBuffs = new Dictionary<EndlessBuffDefinition, int>();
-        private readonly Queue<bool> _pendingDrafts = new Queue<bool>();
-        private readonly List<EndlessBuffDefinition> _draftPool = new List<EndlessBuffDefinition>();
-        private readonly List<EndlessBuffDefinition> _draftChoices = new List<EndlessBuffDefinition>(3);
+        private readonly Queue<HandKind> _pending = new Queue<HandKind>();
+        private CardDeck _deck;
+        private List<CardInfo> _hand;
+        private HandKind _handKind;
+        private CardSchool? _handSchool;
+        private Question _open;
+        private bool _weaponDue;
+        private int _rerolls;
+        private int _zone;
+        private bool _rareNext;
+        private CardSchool? _schoolNext;
 
         private float _streakTimer;
         private float _feverTimer;
-        private int _pityCounter;
-        private bool _isDraftOpen;
         private float _calmTimer;
-        private bool _rareNext;
 
         // How the current room is going, for the stamps it pays on the way out.
         private int _room;
@@ -53,6 +66,7 @@ namespace ShadowStrike.Endless
             }
             if (streamer == null) streamer = FindAnyObjectByType<EndlessWorldStreamer>();
             if (orbs == null) orbs = FindAnyObjectByType<XpOrbs>();
+            if (loadout == null) loadout = FindAnyObjectByType<Loadout>();
             _feedback = FindAnyObjectByType<CombatFeedback>();
         }
 
@@ -86,6 +100,12 @@ namespace ShadowStrike.Endless
                 return;
             }
 
+            if (_weaponDue)
+            {
+                AskForWeapon();
+                return;
+            }
+
             _roomClock += Time.deltaTime;
 
             if (_streakTimer > 0f)
@@ -101,28 +121,27 @@ namespace ShadowStrike.Endless
             if (_feverTimer > 0f)
             {
                 _feverTimer -= Time.deltaTime;
-                if (_feverTimer <= 0f)
-                {
-                    RecomputeModifiers();
-                }
+                if (_feverTimer <= 0f) loadout.Fevered = false;
             }
 
             // Cards wait for a quiet moment, so they never cut into a fight.
             bool hunted = GuardBase.AnyoneAware || TurretHazard.AnyTracking || (player != null && player.IsDead);
             _calmTimer = hunted ? 0f : _calmTimer + Time.deltaTime;
-            if (!_isDraftOpen && _pendingDrafts.Count > 0 && _calmTimer >= CalmSeconds)
-            {
-                TryOpenNextDraft();
-            }
+            if (!IsDraftOpen && _pending.Count > 0 && _calmTimer >= CalmSeconds) DealNext();
         }
 
         public void ResetState()
         {
-            _ownedBuffs.Clear();
-            _pendingDrafts.Clear();
-            _isDraftOpen = false;
+            // A run set up by its number for testing deals the same cards each time too.
+            _deck = new CardDeck(new System.Random(streamer != null && streamer.Seed.HasValue ? streamer.Seed.Value : Random.Range(0, int.MaxValue)));
+            _pending.Clear();
+            _open = Question.None;
+            _weaponDue = true;
             _calmTimer = 0f;
             _rareNext = false;
+            _schoolNext = null;
+            _rerolls = config.rerollsPerZone;
+            _zone = 1;
             EnterRoom(0);
 
             RunLevel = 1;
@@ -133,9 +152,6 @@ namespace ShadowStrike.Endless
             StreakCount = 0;
             _streakTimer = 0f;
             _feverTimer = 0f;
-            _pityCounter = 0;
-
-            RecomputeModifiers();
 
             EndlessEvents.RaiseXPChanged(CurrentXP, XPToNextLevel, RunLevel);
             EndlessEvents.RaiseStreakChanged(0, 1f);
@@ -155,7 +171,7 @@ namespace ShadowStrike.Endless
                 CurrentXP -= XPToNextLevel;
                 RunLevel++;
                 XPToNextLevel = config.XpToLevelUp(RunLevel);
-                _pendingDrafts.Enqueue(false);
+                _pending.Enqueue(HandKind.Level);
                 levelled = true;
 
                 // Every level makes the player a little stronger, whatever card follows.
@@ -168,50 +184,156 @@ namespace ShadowStrike.Endless
 
             EndlessEvents.RaiseXPChanged(CurrentXP, XPToNextLevel, RunLevel);
             if (!levelled) return;
-            RecomputeModifiers();
+            loadout.SetLevel(RunLevel);
             EndlessEvents.RaiseLevelUp(RunLevel);
         }
 
-        public int GetBuffStacks(EndlessBuffDefinition buff)
+        // ------------------------------------------------------------------------------------ choices
+
+        /// <summary>True while the player is choosing.</summary>
+        public bool IsDraftOpen => _open != Question.None;
+
+        private void AskForWeapon()
         {
-            return buff != null && _ownedBuffs.TryGetValue(buff, out int count) ? count : 0;
+            _weaponDue = false;
+            _open = Question.Weapon;
+            var draft = new Draft
+            {
+                Title = "CHOOSE YOUR WEAPON",
+                Note = "DASH slips through guards, lasers and blades.\nCome out behind a guard and you strike its back."
+            };
+            for (int i = 0; i < Weapon.All.Length; i++)
+            {
+                Weapon weapon = Weapon.All[i];
+                draft.Choices.Add(new Draft.Choice
+                {
+                    Name = weapon.Name, Tag = weapon.Feel, Text = weapon.Text, Icon = FirstWeaponIcon + i,
+                    Colour = new Color(0.95f, 0.79f, 0.30f, 1f), TagColour = CardCatalog.ColourOf(CardRarity.Common)
+                });
+            }
+            EndlessEvents.RaiseDraftOpened(draft);
         }
 
-        public void ApplySelectedBuff(EndlessBuffDefinition buff)
+        /// <summary>The player's answer to whatever was asked last.</summary>
+        public void Answer(int choice)
         {
-            _isDraftOpen = false;
-
-            if (buff != null) AddRank(buff);
-
-            if (_pendingDrafts.Count > 0 &&
-                (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing))
+            if (_open == Question.Weapon)
             {
-                TryOpenNextDraft();
+                loadout.Equip(Weapon.All[Mathf.Clamp(choice, 0, Weapon.All.Length - 1)]);
+            }
+            else if (_open == Question.Cards)
+            {
+                if (choice == Draft.Rerolled && _rerolls > 0)
+                {
+                    _rerolls--;
+                    Deal(_hand);
+                    return;
+                }
+                if (choice >= 0 && choice < _hand.Count) loadout.Add(_hand[choice]);
+                else player.Heal(config.healPerSkip);
+            }
+            _open = Question.None;
+            DealNext();
+        }
+
+        // Opens the next hand that is owed, if any.
+        private void DealNext()
+        {
+            while (_pending.Count > 0 && !player.IsDead)
+            {
+                _handKind = _pending.Dequeue();
+                _handSchool = null;
+                if (_handKind == HandKind.Level)
+                {
+                    // What a door promised is kept for the next ordinary hand.
+                    if (_schoolNext != null) _handSchool = _schoolNext;
+                    else if (_rareNext) _handKind = HandKind.Rare;
+                    if (_schoolNext != null) _schoolNext = null;
+                    else _rareNext = false;
+                }
+                if (Deal(null)) return;
+                player.Heal(config.healPerLevel); // every card is at its highest rank, so the level pays in health
             }
         }
 
-        public void AddRank(EndlessBuffDefinition buff)
+        private bool Deal(List<CardInfo> instead)
         {
-            _ownedBuffs.TryGetValue(buff, out int existing);
-            _ownedBuffs[buff] = existing + 1;
+            _hand = _deck.Deal(loadout, _handKind, _handSchool, _zone, instead);
+            if (_hand.Count == 0) return false;
 
-            if (buff.bonusMaxHP != 0 && player != null)
+            _open = Question.Cards;
+            var draft = new Draft
             {
-                player.ApplyMaxHPDelta(buff.bonusMaxHP, healDelta: true);
+                Title = _handSchool != null ? $"{CardCatalog.NameOf(_handSchool.Value)} CARDS" : _handKind == HandKind.Boss ? "SPOILS OF THE BOSS" : "CHOOSE A CARD",
+                Note = DescribeBuild(),
+                Reroll = _rerolls > 0 ? $"NEW CARDS ({_rerolls})" : null,
+                Skip = $"SKIP: HEAL {config.healPerSkip}"
+            };
+            foreach (CardInfo card in _hand)
+            {
+                int rank = loadout.RankOf(card) + 1;
+                draft.Choices.Add(new Draft.Choice
+                {
+                    Name = card.Name, Tag = $"{card.Rarity.ToString().ToUpperInvariant()}  {CardCatalog.NameOf(card.School)}", Text = card.Text(rank),
+                    Colour = CardCatalog.ColourOf(card.School), TagColour = CardCatalog.ColourOf(card.Rarity), Icon = (int)card.School,
+                    Rank = card.Ranks > 1 ? rank : 0, Ranks = card.Ranks, Shines = card.Rarity >= CardRarity.Epic
+                });
             }
+            EndlessEvents.RaiseDraftOpened(draft);
+            return true;
+        }
 
-            RecomputeModifiers();
+        // How far each school is from its mastery, then every card held.
+        private string DescribeBuild()
+        {
+            if (loadout.Cards.Count == 0) return $"{CardDeck.CardsForMastery} different cards of one school unlock its mastery";
+            var text = new System.Text.StringBuilder();
+            foreach (CardSchool school in CardCatalog.Masters)
+            {
+                int held = loadout.CardsIn(school);
+                if (held == 0) continue;
+                bool mastered = false;
+                foreach (Card card in loadout.Cards) mastered |= card.Info.School == school && card.Info.Rarity == CardRarity.Mastery;
+                if (text.Length > 0) text.Append("    ");
+                text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(CardCatalog.ColourOf(school))}>{CardCatalog.NameOf(school)} ")
+                    .Append(mastered ? "MASTERED" : $"{Mathf.Min(held, CardDeck.CardsForMastery)}/{CardDeck.CardsForMastery}").Append("</color>");
+            }
+            if (text.Length > 0) text.Append('\n');
+            text.Append("<size=78%>");
+            for (int i = 0; i < loadout.Cards.Count; i++)
+            {
+                Card card = loadout.Cards[i];
+                if (i > 0) text.Append(", ");
+                text.Append(card.Info.Name);
+                if (card.Info.Ranks > 1) text.Append(' ').Append(card.Rank);
+            }
+            return text.Append("</size>").ToString();
         }
 
         /// <summary>A card the player holds that can still grow, or null.</summary>
-        public EndlessBuffDefinition CardToSharpen()
+        public CardInfo CardToSharpen()
         {
-            var growing = new List<EndlessBuffDefinition>();
-            foreach (KeyValuePair<EndlessBuffDefinition, int> owned in _ownedBuffs)
-            {
-                if (owned.Value > 0 && owned.Value < owned.Key.maxStacks) growing.Add(owned.Key);
-            }
+            var growing = new List<CardInfo>();
+            foreach (Card card in loadout.Cards) if (card.Rank < card.Info.Ranks) growing.Add(card.Info);
             return growing.Count > 0 ? growing[Random.Range(0, growing.Count)] : null;
+        }
+
+        /// <summary>
+        /// Raises a card by a rank and answers which. The player may have raised it to the top in the meantime, in
+        /// which case another grows instead; null if none can.
+        /// </summary>
+        public CardInfo Sharpen(CardInfo card)
+        {
+            if (loadout.RankOf(card) >= card.Ranks) card = CardToSharpen();
+            if (card != null) loadout.Add(card);
+            return card;
+        }
+
+        /// <summary>The next ordinary hand will come from one school.</summary>
+        public void PromiseSchool(CardSchool school)
+        {
+            _schoolNext = school;
+            EndlessEvents.RaiseStatusBanner($"NEXT: THREE {CardCatalog.NameOf(school)} CARDS");
         }
 
         /// <summary>Pays out what a door or a shrine promised.</summary>
@@ -224,7 +346,7 @@ namespace ShadowStrike.Endless
                     GameEvents.RaisePlayerHealed();
                     break;
                 case RewardType.Experience:
-                    int worth = Mathf.RoundToInt(XPToNextLevel * config.rewardExperience * RunModifiers.Active.XpMultiplier);
+                    int worth = Mathf.RoundToInt(XPToNextLevel * config.rewardExperience);
                     if (orbs != null) orbs.Burst(from, worth, 12);
                     else GrantXP(worth);
                     break;
@@ -241,9 +363,6 @@ namespace ShadowStrike.Endless
             }
         }
 
-        /// <summary>True while the player is choosing a card.</summary>
-        public bool IsDraftOpen => _isDraftOpen;
-
         private void HandleSpotted() => _wasSeen = true;
 
         // Any loss counts against "untouched", poison included.
@@ -259,6 +378,10 @@ namespace ShadowStrike.Endless
             if (config == null) return;
             if (room > _room) PayForRoom();
             EnterRoom(room);
+            int zone = config.ZoneOf(room);
+            if (zone <= _zone) return;
+            _zone = zone;
+            _rerolls = Mathf.Min(config.mostRerolls, _rerolls + config.rerollsPerZone);
         }
 
         private void EnterRoom(int room)
@@ -282,7 +405,7 @@ namespace ShadowStrike.Endless
                 if (!_wasHurt) Stamp("UNTOUCHED");
             }
 
-            int worth = Mathf.RoundToInt(config.xpPerRoom * share * config.XpWorth(_room) * RunModifiers.Active.XpMultiplier);
+            int worth = Mathf.RoundToInt(config.xpPerRoom * share * config.XpWorth(_room));
             if (orbs != null && player != null) orbs.Burst(player.transform.position, worth, 5);
             else GrantXP(worth);
             if (stamps.Length > 0 && _feedback != null && player != null)
@@ -314,7 +437,7 @@ namespace ShadowStrike.Endless
             {
                 _feverTimer = config.feverDurationSeconds;
                 feverTriggered = true;
-                RecomputeModifiers();
+                loadout.Fevered = true;
                 EndlessEvents.RaiseStatusBanner("SHADOW FEVER!");
             }
             else if (StreakCount >= config.feverStreakThreshold)
@@ -327,12 +450,12 @@ namespace ShadowStrike.Endless
 
             int room = streamer != null ? streamer.CurrentRoomIndex : 0;
             int gained = Mathf.RoundToInt(guard.XpValue * (guard.IsElite ? config.xpElite : guard.IsArmoured ? config.xpArmoured : 1f) * config.XpWorth(room)
-                * streakMult * RunModifiers.Active.XpMultiplier);
+                * streakMult);
 
             if (isBoss)
             {
                 BossesDefeated++;
-                _pendingDrafts.Enqueue(true);
+                _pending.Enqueue(HandKind.Boss);
             }
 
             if (orbs != null) orbs.Burst(guard.transform.position, gained, isBoss ? 12 : guard.IsElite ? 9 : 4);
@@ -343,197 +466,5 @@ namespace ShadowStrike.Endless
                 EndlessEvents.RaiseStreakChanged(StreakCount, streakMult);
             }
         }
-
-        private void TryOpenNextDraft()
-        {
-            while (_pendingDrafts.Count > 0)
-            {
-                bool bossRelicOnly = _pendingDrafts.Dequeue();
-                RollDraftChoices(bossRelicOnly);
-                if (_draftChoices.Count == 0 && bossRelicOnly) RollDraftChoices(false);
-
-                if (_draftChoices.Count > 0)
-                {
-                    _isDraftOpen = true;
-                    EndlessEvents.RaiseBuffChoicesReady(_draftChoices);
-                    return;
-                }
-
-                // Every card is at its highest rank, so the level pays in health instead.
-                if (player != null) player.Heal(config.healPerLevel);
-            }
-        }
-
-        private void RollDraftChoices(bool bossRelicOnly)
-        {
-            _draftChoices.Clear();
-            _draftPool.Clear();
-
-            if (config == null || config.buffCatalog == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < config.buffCatalog.Count; i++)
-            {
-                EndlessBuffDefinition def = config.buffCatalog[i];
-                if (def == null) continue;
-
-                int stacks = GetBuffStacks(def);
-                if (stacks >= def.maxStacks) continue;
-
-                if (bossRelicOnly)
-                {
-                    if (def.rarity == BuffRarity.BossRelic || def.rarity == BuffRarity.Epic)
-                    {
-                        _draftPool.Add(def);
-                    }
-                }
-                else
-                {
-                    if (def.rarity != BuffRarity.BossRelic)
-                    {
-                        _draftPool.Add(def);
-                    }
-                }
-            }
-
-            if (_draftPool.Count == 0)
-            {
-                return;
-            }
-
-            // A promised rare hand: common cards only fill up what is missing.
-            if (_rareNext && !bossRelicOnly)
-            {
-                _rareNext = false;
-                while (_draftChoices.Count < 3)
-                {
-                    EndlessBuffDefinition rare = PickWeighted(b => b.rarity != BuffRarity.Common);
-                    if (rare == null) break;
-                    _draftChoices.Add(rare);
-                    _draftPool.Remove(rare);
-                }
-                _pityCounter = 0;
-            }
-
-            bool forceRareOrEpic = !bossRelicOnly && _draftChoices.Count == 0 && (++_pityCounter >= 3);
-            if (forceRareOrEpic)
-            {
-                EndlessBuffDefinition pityPick = PickWeighted(b => b.rarity == BuffRarity.Rare || b.rarity == BuffRarity.Epic);
-                if (pityPick != null)
-                {
-                    _draftChoices.Add(pityPick);
-                    _draftPool.Remove(pityPick);
-                    _pityCounter = 0;
-                }
-            }
-
-            while (_draftChoices.Count < 3 && _draftPool.Count > 0)
-            {
-                EndlessBuffDefinition pick = PickWeighted(null);
-                if (pick == null) break;
-
-                if (pick.rarity == BuffRarity.Rare || pick.rarity == BuffRarity.Epic)
-                {
-                    _pityCounter = 0;
-                }
-
-                _draftChoices.Add(pick);
-                _draftPool.Remove(pick);
-            }
-        }
-
-        private EndlessBuffDefinition PickWeighted(System.Predicate<EndlessBuffDefinition> filter)
-        {
-            float totalWeight = 0f;
-            for (int i = 0; i < _draftPool.Count; i++)
-            {
-                if (filter == null || filter(_draftPool[i]))
-                {
-                    totalWeight += Mathf.Max(0.01f, _draftPool[i].selectionWeight);
-                }
-            }
-
-            if (totalWeight <= 0f)
-            {
-                return null;
-            }
-
-            float roll = Random.Range(0f, totalWeight);
-            float accum = 0f;
-            for (int i = 0; i < _draftPool.Count; i++)
-            {
-                if (filter != null && !filter(_draftPool[i])) continue;
-
-                accum += Mathf.Max(0.01f, _draftPool[i].selectionWeight);
-                if (roll <= accum)
-                {
-                    return _draftPool[i];
-                }
-            }
-
-            return null;
-        }
-
-        private void RecomputeModifiers()
-        {
-            RunModifiers mods = RunModifiers.Active;
-
-            // Preserve mode toggles & tier multipliers managed by EndlessRunManager
-            bool isEndless = mods.IsEndlessMode;
-            float patrolMult = mods.GuardPatrolSpeedMultiplier;
-            float fireMult = mods.GuardFireIntervalMultiplier;
-            float enemyDamage = mods.EnemyDamageMultiplier;
-
-            mods.ResetToNeutral();
-
-            mods.IsEndlessMode = isEndless;
-            mods.GuardPatrolSpeedMultiplier = patrolMult;
-            mods.GuardFireIntervalMultiplier = fireMult;
-            mods.EnemyDamageMultiplier = enemyDamage;
-            mods.StrikeBonus = config != null ? config.strikePerLevel * (RunLevel - 1) : 0f;
-
-            float[] effectValues = new float[7];
-            int[] effectStacks = new int[7];
-
-            foreach (KeyValuePair<EndlessBuffDefinition, int> kvp in _ownedBuffs)
-            {
-                EndlessBuffDefinition def = kvp.Key;
-                int stacks = kvp.Value;
-                if (def == null || stacks <= 0) continue;
-
-                mods.MoveSpeedMultiplier += def.moveSpeedAdd * stacks;
-                mods.KillRangeBonus += def.killRangeAdd * stacks;
-                mods.BackArcDotBonus += def.backArcDotBonus * stacks;
-                mods.KillWindUpMultiplier = Mathf.Max(0.25f, mods.KillWindUpMultiplier + def.killWindUpMultDelta * stacks);
-                mods.VisionRangeMultiplier = Mathf.Max(0.45f, mods.VisionRangeMultiplier + def.visionRangeMultDelta * stacks);
-                mods.SentinelFillRateMultiplier = Mathf.Max(0.35f, mods.SentinelFillRateMultiplier + def.sentinelFillRateMultDelta * stacks);
-                mods.XpMultiplier += def.xpMultAdd * stacks;
-                mods.BonusStormStall += def.stormStallBonus * stacks;
-                mods.StormPushbackOnKill += def.stormPushbackOnKill * stacks;
-                mods.StrikeBonus += def.strikeAdd * stacks;
-                mods.AmbushMultiplier += def.ambushAdd * stacks;
-                mods.HealOnKill += def.healOnKill * stacks;
-
-                if (def.specialEffect != BuffEffectType.None)
-                {
-                    int idx = (int)def.specialEffect;
-                    effectStacks[idx] += stacks;
-                    effectValues[idx] += def.specialValue * stacks;
-                }
-            }
-
-            if (_feverTimer > 0f)
-            {
-                mods.TempSpeedBonus += 0.15f;
-            }
-
-            for (int i = 1; i < effectStacks.Length; i++)
-            {
-                mods.SetEffect((BuffEffectType)i, effectStacks[i], effectValues[i]);
-            }
-        }
     }
 }
-

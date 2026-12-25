@@ -7,6 +7,7 @@
 - **Kills** are automatic (see [guards.md](guards.md)).
 - **Chime:** 2 per level (endless: 2, +1 per boss, max 3). Hold the button and drag to aim; the stone flies 1.5-8 m, over walls, and guards within 5 m of where it lands go to look. Unavailable once any guard or turret has noticed you.
 - **Super meter:** fills from 3 kills that nobody noticed. Nothing drains it.
+- **In endless mode** the player also has a dash, a weapon and cards, and starts with Shadow Dash whatever was bought: see [endless.md](endless.md).
 - **Supers** (`SuperShop`, main menu, one equipped): Shadow Dash (free, nearest enemy within 6 m), Whirlwind (150, spins like a top, everyone swept past within 3.5 m), Shadow Flurry (300, four enemies within 7 m, two hits each).
 
 ## Health, coins and stars

@@ -241,7 +241,7 @@ namespace ShadowStrike.Guards
                 PlayerController player = other.GetComponentInParent<PlayerController>();
                 if (player != null && !player.IsInvincible && !player.IsDead)
                 {
-                    if (RunModifiers.TryConsumeBladeDeflect != null && RunModifiers.TryConsumeBladeDeflect(transform.position, _moveDirection))
+                    if (RunModifiers.Active.Blade != null && RunModifiers.Active.Blade.Deflect())
                     {
                         Reflect();
                         return;

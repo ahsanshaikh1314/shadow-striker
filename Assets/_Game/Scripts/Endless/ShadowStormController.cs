@@ -16,6 +16,7 @@ namespace ShadowStrike.Endless
     {
         private const float HurtInterval = 0.5f;
         private const float SurgeSpeed = 8f;
+        private const float PlayerBoltDelay = 0.05f;
 
         public static readonly string[] StageNames = { "RISING WIND", "DOWNPOUR", "BLACK LIGHTNING", "THE MAW" };
 
@@ -42,10 +43,15 @@ namespace ShadowStrike.Endless
         private float _ringTime;
         private float _wallLimitZ;
 
+        /// <summary>Raised where one of the storm's own bolts has struck.</summary>
+        public event System.Action<Vector3> BoltLanded;
+
         public float StormFrontZ { get; private set; }
         public StormStage Stage { get; private set; }
         public float Gap => playerTransform != null ? playerTransform.position.z - StormFrontZ : 0f;
         public bool RingActive => _ringActive;
+        /// <summary>Safe ground left between the player and the storm, or its ring, in metres.</summary>
+        public float Distance => _ringActive ? RingRadius - Flat(playerTransform.position - _ringCenter).magnitude : Gap;
         public float RingRadius => config == null ? 0f
             : Mathf.Lerp(config.ringStartRadius, config.ringEndRadius, _ringTime / config.ringSeconds);
 
@@ -75,11 +81,16 @@ namespace ShadowStrike.Endless
             if (streamer == null) streamer = FindAnyObjectByType<EndlessWorldStreamer>();
         }
 
-        private void OnEnable() => GameEvents.OnGuardDefeated += HandleGuardDefeated;
+        private void OnEnable()
+        {
+            GameEvents.OnGuardDefeated += HandleGuardDefeated;
+            GameEvents.OnAlarmRaised += HandleAlarm;
+        }
 
         private void OnDisable()
         {
             GameEvents.OnGuardDefeated -= HandleGuardDefeated;
+            GameEvents.OnAlarmRaised -= HandleAlarm;
             StormStrike.ClearAll();
         }
 
@@ -189,7 +200,16 @@ namespace ShadowStrike.Endless
         private void HandleBoltLanded(Vector3 at)
         {
             if (visuals != null) visuals.Thunder(0.5f);
+            BoltLanded?.Invoke(at);
         }
+
+        /// <summary>Lightning the player calls down. It harms nobody by itself; the caller decides who.</summary>
+        public void PlayerBolt(Vector3 at, float radius, System.Action<Vector3> landed) =>
+            StormStrike.Call(at, PlayerBoltDelay, radius, 0, null, boltMarkMaterial, boltMaterial, spot =>
+            {
+                if (visuals != null) visuals.Thunder(0.3f);
+                landed(spot);
+            });
 
         private void Hurt(float dt)
         {
@@ -214,8 +234,7 @@ namespace ShadowStrike.Endless
         private void LateUpdate()
         {
             if (visuals == null || playerTransform == null || config == null) return;
-            float edge = _ringActive ? RingRadius - Flat(playerTransform.position - _ringCenter).magnitude : Gap;
-            visuals.Show(StormFrontZ, playerTransform.position, edge, Danger(edge), _ringActive, _ringCenter, RingRadius);
+            visuals.Show(StormFrontZ, playerTransform.position, Distance, Danger(Distance), _ringActive, _ringCenter, RingRadius);
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
@@ -229,9 +248,8 @@ namespace ShadowStrike.Endless
             _reportTimer -= dt;
             if (_reportTimer > 0f) return;
             _reportTimer = 0.1f;
-            float edge = _ringActive ? RingRadius - Flat(playerTransform.position - _ringCenter).magnitude : Gap;
-            EndlessEvents.RaiseStormProximityChanged(Danger(edge));
-            EndlessEvents.RaiseStormChanged(Mathf.Max(0f, edge), _ringActive ? config.ringStartRadius : config.StormLeash(Zone),
+            EndlessEvents.RaiseStormProximityChanged(Danger(Distance));
+            EndlessEvents.RaiseStormChanged(Mathf.Max(0f, Distance), _ringActive ? config.ringStartRadius : config.StormLeash(Zone),
                 Stage, _ringActive ? 0f : SecondsToNextStage);
         }
 
@@ -316,9 +334,13 @@ namespace ShadowStrike.Endless
         private void HandleGuardDefeated(GuardBase guard, bool ambush)
         {
             if (config == null) return;
-            float ground = guard.IsElite ? config.stormElitePushback : ambush ? config.stormAmbushPushback : config.stormKillPushback;
-            PushBack(ground + RunModifiers.Active.StormPushbackOnKill);
-            if (RunModifiers.Active.BonusStormStall > 0f) Hold(RunModifiers.Active.BonusStormStall);
+            PushBack(guard.IsElite ? config.stormElitePushback : ambush ? config.stormAmbushPushback : config.stormKillPushback);
+        }
+
+        private void HandleAlarm()
+        {
+            LurchForward(config.stormAlarmLurch);
+            EndlessEvents.RaiseStatusBanner("ALARM! STORM CLOSING IN");
         }
     }
 }

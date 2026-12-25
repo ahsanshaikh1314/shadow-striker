@@ -21,6 +21,9 @@ namespace ShadowStrike.Editor
         private static TMP_FontAsset _font;
         private static Sprite _rounded, _circle, _ring, _star, _heart, _lock, _pause, _coin, _chevron, _fade;
 
+        internal static Sprite Rounded => _rounded;
+        internal static Sprite Circle => _circle;
+
         // ---------------------------------------------------------------- Screens
 
         public static void BuildHud(string prefabPath)
@@ -421,7 +424,7 @@ namespace ShadowStrike.Editor
             return obj;
         }
 
-        private static RectTransform Stretch(string name, Transform parent)
+        internal static RectTransform Stretch(string name, Transform parent)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             rect.SetParent(parent, false);
@@ -450,7 +453,7 @@ namespace ShadowStrike.Editor
             rect.anchoredPosition = position;
         }
 
-        private static Image Box(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 position, Vector2 size)
+        internal static Image Box(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 position, Vector2 size)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             rect.SetParent(parent, false);
@@ -464,14 +467,14 @@ namespace ShadowStrike.Editor
             return image;
         }
 
-        private static Image Pill(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size)
+        internal static Image Pill(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size)
         {
             Image image = Box(name, parent, _circle, color, anchor, position, size);
             image.pixelsPerUnitMultiplier = 128f / size.y; // fully rounded ends at any height
             return image;
         }
 
-        private static Image Icon(string name, Transform parent, Sprite sprite, Color color, Vector2 position, float size)
+        internal static Image Icon(string name, Transform parent, Sprite sprite, Color color, Vector2 position, float size)
         {
             Image image = Box(name, parent, sprite, color, Center, position, new Vector2(size, size));
             image.type = Image.Type.Simple;
@@ -479,7 +482,7 @@ namespace ShadowStrike.Editor
             return image;
         }
 
-        private static TMP_Text Label(Transform parent, string name, string content, float size, Color color, Vector2 position, Vector2 area)
+        internal static TMP_Text Label(Transform parent, string name, string content, float size, Color color, Vector2 position, Vector2 area)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             obj.transform.SetParent(parent, false);
@@ -498,7 +501,7 @@ namespace ShadowStrike.Editor
             return text;
         }
 
-        private static Button AsButton(Image image)
+        internal static Button AsButton(Image image)
         {
             Button button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
@@ -513,13 +516,13 @@ namespace ShadowStrike.Editor
             return button;
         }
 
-        private static Button RoundButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size) =>
+        internal static Button RoundButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size) =>
             AsButton(Box(name, parent, _rounded, color, anchor, position, size));
 
-        private static Button PillButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size) =>
+        internal static Button PillButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, Vector2 size) =>
             AsButton(Pill(name, parent, color, anchor, position, size));
 
-        private static Button CircleButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, float size) =>
+        internal static Button CircleButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 position, float size) =>
             AsButton(Pill(name, parent, color, anchor, position, new Vector2(size, size)));
 
         private static Button CardButton(Transform parent, string name, string label, Color color, Vector2 position, Vector2 size)
@@ -574,7 +577,7 @@ namespace ShadowStrike.Editor
         // ---------------------------------------------------------------- Sprites
         // Shapes are tested on a -1..1 square (y up) and supersampled for smooth edges.
 
-        private static void Prepare()
+        internal static void Prepare()
         {
             _font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
             Directory.CreateDirectory(UiArtRoot);
@@ -663,6 +666,49 @@ namespace ShadowStrike.Editor
                 }
                 return new Color(1f, 1f, 1f, hits / (float)(samples * samples));
             });
+        }
+
+        /// <summary>Pictures for the card schools and then the weapons, in the order endless mode's HUD expects.</summary>
+        internal static Sprite[] DraftIcons()
+        {
+            var bolt = new[]
+            {
+                new Vector2(0.22f, 0.95f), new Vector2(-0.52f, -0.1f), new Vector2(-0.06f, -0.1f), new Vector2(-0.26f, -0.95f),
+                new Vector2(0.54f, 0.2f), new Vector2(0.08f, 0.2f), new Vector2(0.5f, 0.95f)
+            };
+            return new[]
+            {
+                Shape("ui_school_shadow.png", 128, 0, (x, y) => x * x + y * y <= 0.72f && (x - 0.38f) * (x - 0.38f) + (y - 0.2f) * (y - 0.2f) > 0.5f),
+                Shape("ui_school_blade.png", 128, 0, (x, y) => Sword(x, y, 0.78f, 0.1f)),
+                Shape("ui_school_storm.png", 128, 0, (x, y) => InPolygon(x, y, bolt)),
+                _heart,
+                _star,
+                Shape("ui_weapon_katana.png", 128, 0, (x, y) => Sword(x, y, 0.88f, 0.075f)),
+                // Two short blades crossed.
+                Shape("ui_weapon_fangs.png", 128, 0, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.62f, 0.12f) || Sword(-x * 1.25f, y * 1.25f, 0.62f, 0.12f)),
+                Shape("ui_weapon_nodachi.png", 128, 0, (x, y) => Sword(x, y, 0.97f, 0.15f))
+            };
+        }
+
+        // A sword from the bottom left to the top right: a blade that narrows to its point, a guard and a grip.
+        private static bool Sword(float x, float y, float reach, float width)
+        {
+            float along = (x + y) * 0.7071f, across = Mathf.Abs((y - x) * 0.7071f);
+            float tip = reach * 1.3f;
+            if (along > -0.42f && along < tip) return across <= width * Mathf.Clamp01((tip - along) / 0.3f);
+            if (along > -0.56f && along <= -0.42f) return across <= 0.3f;
+            return along > -1.05f && along <= -0.56f && across <= 0.085f;
+        }
+
+        private static bool InPolygon(float x, float y, Vector2[] corners)
+        {
+            bool inside = false;
+            for (int i = 0, j = corners.Length - 1; i < corners.Length; j = i++)
+            {
+                if (corners[i].y > y != corners[j].y > y
+                    && x < (corners[j].x - corners[i].x) * (y - corners[i].y) / (corners[j].y - corners[i].y) + corners[i].x) inside = !inside;
+            }
+            return inside;
         }
 
         /// <summary>Solid at the bottom, fading out upward: a glow along the screen's lower edge.</summary>

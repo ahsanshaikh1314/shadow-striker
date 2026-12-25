@@ -56,6 +56,8 @@ namespace ShadowStrike.Guards
         private const float KnockbackDistance = 2.8f;
         private const float KnockbackSeconds = 0.25f;
         private const float ReactSeconds = 1.2f; // untouchable this long after surviving a hit
+        private const float ReelSeconds = 0.7f;  // time to follow up on a guard that is not thrown clear
+        private const float BossExecuteShare = 0.4f; // bosses are finished off that much later than others
         private const float AmbushBonus = 0.3f;  // extra reach when striking from cover
         private const float BodyCheckInterval = 0.2f;
         // A body is easier to notice than a person who is trying not to be.
@@ -100,6 +102,10 @@ namespace ShadowStrike.Guards
         private int _fullHealth = 1;
         private int _pendingDamage = 1;
         private bool _ambushed;
+        private bool _byBlade;       // struck by the blade itself, not by something it set off
+        private int _extraTaken;
+        private float _stunTimer;
+        private float _reactSeconds;
         private float _reactTimer;
         private Vector3 _knockStart;
         private Vector3 _knockEnd;
@@ -139,6 +145,8 @@ namespace ShadowStrike.Guards
             && (Sensor == null || !Sensor.IsDetectingPlayer);
         public bool IsAlerted => _errand == Errand.Alerted;
         public bool IsStaggered => _reactTimer > 0f;
+        /// <summary>Helpless on its feet, and open from any side.</summary>
+        public bool IsStunned => _stunTimer > 0f;
         /// <summary>A dead guard still lying where others can find it.</summary>
         public bool HasBody => CurrentState == GuardState.Dead && _leftBody;
         /// <summary>Hunting whoever struck it.</summary>
@@ -164,7 +172,7 @@ namespace ShadowStrike.Guards
         protected float WaypointPauseDuration => settings != null ? settings.waypointPauseDuration : 1.0f;
         protected float WaypointReachThreshold => settings != null ? settings.waypointReachThreshold : 0.15f;
         protected float KillRange => (settings != null ? settings.killRange : 1.5f) + RunModifiers.Active.KillRangeBonus;
-        protected float BackArcDotThreshold => Mathf.Clamp((settings != null ? settings.backArcDotThreshold : -0.3f) + RunModifiers.Active.BackArcDotBonus, -0.95f, 0.85f);
+        protected float BackArcDotThreshold => settings != null ? settings.backArcDotThreshold : -0.3f;
         protected float KillWindUpDuration => Mathf.Max(0.05f, (settings != null ? settings.killWindUpDuration : 0.18f) * RunModifiers.Active.KillWindUpMultiplier);
         protected float LookTurnSpeed => settings != null ? settings.lookTurnSpeedDegPerSec : 90f;
         protected float LookPauseDuration => settings != null ? settings.lookPauseDuration : 1.6f;
@@ -269,10 +277,7 @@ namespace ShadowStrike.Guards
             if (_isDying)
             {
                 _killWindUpTimer -= Time.deltaTime;
-                if (_killWindUpTimer <= 0f)
-                {
-                    TakeHit(_pendingDamage);
-                }
+                if (_killWindUpTimer <= 0f) LandStrike();
                 return;
             }
 
@@ -285,6 +290,13 @@ namespace ShadowStrike.Guards
             EvaluateAutoKill();
             if (_isDying || CurrentState == GuardState.Dead)
             {
+                return;
+            }
+
+            if (_stunTimer > 0f)
+            {
+                _stunTimer -= Time.deltaTime;
+                if (_stunTimer <= 0f) ComeRound();
                 return;
             }
 
@@ -690,14 +702,55 @@ namespace ShadowStrike.Guards
             Hurt(damage);
             if (_hitsLeft <= 0)
             {
-                bool stealth = _struckUnaware;
-                CompleteKill();
-                if (stealth) GameEvents.RaiseStealthKill();
+                Fall();
                 return;
             }
 
-            KnockBack();
+            if (_byBlade && _extraTaken < RunModifiers.Active.ExtraStrikes)
+            {
+                _extraTaken++;
+                Stun(ReelSeconds);
+            }
+            else
+            {
+                KnockBack();
+            }
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.78f, 0.25f, 1f), 6, 0.45f);
+        }
+
+        // The super charges only on kills nobody noticed.
+        private void Fall()
+        {
+            bool stealth = _struckUnaware;
+            CompleteKill();
+            if (stealth) GameEvents.RaiseStealthKill();
+        }
+
+        /// <summary>
+        /// Harm that is not a blow of the blade: a cleave, an arc of lightning. It holds a guard up for a moment
+        /// instead of throwing it clear.
+        /// </summary>
+        public virtual void Jolt(int damage, Vector3 from, float seconds)
+        {
+            if (CurrentState == GuardState.Dead || _isDying || IsInvulnerable) return;
+            _ambushed = false;
+            _struckUnaware = !AnyoneAware;
+            _hitFrom = from;
+            Hurt(damage);
+            if (_hitsLeft <= 0) Fall();
+            else Stun(seconds);
+        }
+
+        /// <summary>Leaves the guard helpless where it stands, open from any side.</summary>
+        public virtual void Stun(float seconds)
+        {
+            if (CurrentState == GuardState.Dead || _isDying || _reactTimer > 0f) return;
+            _stunTimer = Mathf.Max(_stunTimer, seconds);
+            _errand = Errand.None;
+            CurrentState = GuardState.Suspicious;
+            if (alertMark != null) alertMark.Show();
+            Flinch();
+            OnStaggered();
         }
 
         /// <summary>Takes health off without deciding what happens next.</summary>
@@ -705,6 +758,7 @@ namespace ShadowStrike.Guards
         {
             damage = Mathf.Max(1, damage);
             _hitsLeft = Mathf.Max(0, _hitsLeft - damage);
+            if (_hitsLeft <= _fullHealth * RunModifiers.Active.ExecuteShare * (isBoss ? BossExecuteShare : 1f)) _hitsLeft = 0;
             RefreshPips();
             GameEvents.RaiseGuardDamaged(this, damage, _ambushed);
         }
@@ -721,21 +775,29 @@ namespace ShadowStrike.Guards
         // attacker, so one ambush cannot be followed straight by another.
         private void KnockBack()
         {
-            _reactTimer = ReactSeconds;
+            _reactSeconds = ReactSeconds * RunModifiers.Active.RecoveryMultiplier;
+            _reactTimer = _reactSeconds;
+            _extraTaken = 0;
+            _stunTimer = 0f;
             _errand = Errand.None;
             CurrentState = GuardState.Suspicious;
             SetTargetRingActive(false);
             _knockStart = transform.position;
             _knockEnd = KnockbackPoint();
             if (alertMark != null) alertMark.Show();
-            // The strike that got here usually started the flinch already; a second trigger would
-            // wait its turn and replay it over the walk.
+            Flinch();
+            OnStaggered();
+        }
+
+        // The strike that got here usually started the flinch already; a second trigger would wait its turn
+        // and replay it over the walk.
+        private void Flinch()
+        {
             if (animator != null && !animator.GetCurrentAnimatorStateInfo(0).IsName("GetHit")
                 && !animator.GetNextAnimatorStateInfo(0).IsName("GetHit"))
             {
                 animator.SetTrigger(AnimHitHash);
             }
-            OnStaggered();
         }
 
         // Straight back from the attacker if there is room, otherwise whichever way gets furthest away.
@@ -771,7 +833,7 @@ namespace ShadowStrike.Guards
         private void React(float deltaTime)
         {
             SetTargetRingActive(false);
-            float elapsed = ReactSeconds - _reactTimer;
+            float elapsed = _reactSeconds - _reactTimer;
             _reactTimer -= deltaTime;
             if (elapsed < KnockbackSeconds)
             {
@@ -780,8 +842,15 @@ namespace ShadowStrike.Guards
             }
             RotateTowardPosition(_hitFrom, 720f, deltaTime); // spins round to face whoever did it
 
-            if (_reactTimer > 0f) return;
+            if (_reactTimer <= 0f) ComeRound();
+        }
+
+        // Back in the fight, and after whoever did it.
+        private void ComeRound()
+        {
             _reactTimer = 0f;
+            _stunTimer = 0f;
+            _extraTaken = 0;
             Sensor.ResetSensor();
             if (!(AlarmNet.Active && Alert())) SearchFor(_hitFrom);
             Sensor.EvaluateVisionImmediate();
@@ -913,7 +982,7 @@ namespace ShadowStrike.Guards
             }
         }
 
-        /// <summary>A strike from range worth so many hits: chain blink, a reflected shot, a bomb or a super attack.</summary>
+        /// <summary>A strike from range worth so many hits: a reflected shot, a bomb or a super attack.</summary>
         public void ForceInstantBackstabKill(PlayerController attacker, int hits = 1, Vector3? from = null)
         {
             if (CurrentState == GuardState.Dead || _isDying)
@@ -921,14 +990,23 @@ namespace ShadowStrike.Guards
                 return;
             }
 
-            _ambushed = IsUnaware;
             if (attacker != null)
             {
                 attacker.PlayKillStrike(transform.position);
             }
-            _struckUnaware = false;
-            _hitFrom = from ?? (Player != null ? Player.transform.position : transform.position);
-            TakeHit(RunModifiers.Active.StrikeDamage(hits, _ambushed));
+            bool ambush = IsUnaware;
+            HitAtOnce(RunModifiers.Active.StrikeDamage(hits, ambush), ambush, false,
+                from ?? (Player != null ? Player.transform.position : transform.position));
+        }
+
+        /// <summary>A blow with no wind-up, such as a wide swing catching a second guard. Unseen ones charge the super.</summary>
+        public void HitAtOnce(int damage, bool ambush, bool unseen, Vector3 from)
+        {
+            if (CurrentState == GuardState.Dead || _isDying) return;
+            _ambushed = ambush;
+            _struckUnaware = unseen;
+            _hitFrom = from;
+            TakeHit(damage);
         }
 
         public void SetVisionCulled(bool culled)
@@ -964,6 +1042,8 @@ namespace ShadowStrike.Guards
             _pathIndex = 0;
             _hitsLeft = _fullHealth;
             _reactTimer = 0f;
+            _stunTimer = 0f;
+            _extraTaken = 0;
             _leftBody = false;
             _bodyCheckTimer = 0f;
             _seenBodies.Clear();
@@ -1105,7 +1185,7 @@ namespace ShadowStrike.Guards
 
         public bool IsPlayerInBackArcAndRange()
         {
-            if (Player == null || Player.IsDead)
+            if (Player == null || Player.IsDead || Player.IsCarried)
             {
                 return false;
             }
@@ -1133,7 +1213,9 @@ namespace ShadowStrike.Guards
             }
 
             float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
-            return (dot <= BackArcDotThreshold || IsOpenFromAnySide) && Sensor.HasClearStrike(Player.transform.position);
+            IBlade blade = RunModifiers.Active.Blade;
+            bool open = dot <= BackArcDotThreshold || IsOpenFromAnySide || IsStunned || (blade != null && blade.OpensAnySide(this));
+            return open && Sensor.HasClearStrike(Player.transform.position);
         }
 
         private void EvaluateAutoKill()
@@ -1151,7 +1233,8 @@ namespace ShadowStrike.Guards
         {
             _struckUnaware = !AnyoneAware; // nobody, the victim included, is on to the player
             _ambushed = IsUnaware;
-            _pendingDamage = RunModifiers.Active.StrikeDamage(1, _ambushed);
+            IBlade blade = RunModifiers.Active.Blade;
+            _pendingDamage = blade != null ? blade.Swing(this, ref _ambushed) : RunModifiers.Active.StrikeDamage(1, _ambushed);
             if (Player != null) _hitFrom = Player.transform.position;
             _isDying = true;
             _killWindUpTimer = KillWindUpDuration;
@@ -1166,11 +1249,17 @@ namespace ShadowStrike.Guards
             {
                 Player.PlayKillStrike(transform.position);
             }
+        }
 
-            if (_killWindUpTimer <= 0f)
-            {
-                TakeHit(_pendingDamage);
-            }
+        // The wind-up is over: the blade lands, then whatever the weapon and cards add to it.
+        private void LandStrike()
+        {
+            int damage = _pendingDamage;
+            bool ambush = _ambushed;
+            _byBlade = true;
+            TakeHit(damage);
+            _byBlade = false;
+            RunModifiers.Active.Blade?.Land(this, damage, ambush);
         }
 
         protected void ResetDyingState()

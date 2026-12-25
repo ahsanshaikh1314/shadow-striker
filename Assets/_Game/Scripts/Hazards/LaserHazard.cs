@@ -27,16 +27,11 @@ namespace ShadowStrike.Hazards
 
         private Vector3 _startPosition;
         private float _elapsed;
-        private Collider _collider;
-        private Renderer[] _renderers;
-        private float _empDisableTimer;
         private float _swing = 1f;
 
         private void Awake()
         {
-            _collider = GetComponent<Collider>();
-            _collider.isTrigger = true;
-            _renderers = GetComponentsInChildren<Renderer>(true);
+            GetComponent<Collider>().isTrigger = true;
             _startPosition = transform.position;
         }
 
@@ -50,15 +45,6 @@ namespace ShadowStrike.Hazards
             if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
             {
                 return;
-            }
-
-            if (_empDisableTimer > 0f)
-            {
-                _empDisableTimer -= Time.deltaTime;
-                if (_empDisableTimer <= 0f)
-                {
-                    SetBeamActive(true);
-                }
             }
 
             if (!isOscillating)
@@ -93,7 +79,7 @@ namespace ShadowStrike.Hazards
             if (other.CompareTag(GameTagsAndLayers.TagPlayer))
             {
                 PlayerController player = other.GetComponentInParent<PlayerController>();
-                if (player == null) return;
+                if (player == null || player.IsDodging) return;
                 player.TakeDamage(Damage);
                 if (alarm)
                 {
@@ -126,40 +112,10 @@ namespace ShadowStrike.Hazards
             transform.position = worldPos;
         }
 
-        public void TriggerEmpDisable(float duration)
-        {
-            if (duration <= 0f)
-            {
-                return;
-            }
-            _empDisableTimer = Mathf.Max(_empDisableTimer, duration);
-            SetBeamActive(false);
-        }
-
         public void ResetState()
         {
             _elapsed = 0f;
-            _empDisableTimer = 0f;
-            SetBeamActive(true);
             transform.position = _startPosition;
-        }
-
-        private void SetBeamActive(bool active)
-        {
-            if (_collider != null)
-            {
-                _collider.enabled = active;
-            }
-            if (_renderers != null)
-            {
-                for (int i = 0; i < _renderers.Length; i++)
-                {
-                    if (_renderers[i] != null)
-                    {
-                        _renderers[i].enabled = active;
-                    }
-                }
-            }
         }
     }
 }

@@ -1,6 +1,6 @@
 # Endless mode
 
-Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **Built so far: phases 1 and 2** (storm, growth, levels, rooms, zones). The dash, weapons, new cards and more bosses are to come.
+Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **Built so far: phases 1 to 3** (storm, growth, levels, rooms, zones, dash, weapons, cards). Four more bosses, their arenas and relics are next.
 
 ## A run
 
@@ -22,8 +22,8 @@ Names, newcomers and dangers are in `EndlessZones` (`RoomTypes.cs`), colours in 
 - **Plans** are in `Editor/EndlessRooms.cs`, in the campaign's notation plus a few lines (`LevelPlan.Parse` lists them). 23 rooms and an arena. A 3 m porch is added to each entrance, and the next entrance is lined up with the last gate.
 - **Filling** (`RoomFiller`): marked spots (`slot walk`, `post`, `range`, `elite`) get guards from a budget of 5 points in room 1 up to 14. Warden, Gunner and Lookout cost 2, the rest 3, armour 1, a champion 4 more. At most 6 guards, 1 Sniper, 1 Bomber and 2 each of Ninja, Hunter and Spitter. Marked dangers are switched on by zone, up to 2 or 3.
 - **Seals** (`EndlessGate`): the gate opens once enough guards have fallen, one lantern for each. A guard taken by the storm counts, so nobody is ever stuck. Some rooms also have a golden plate that opens the gate.
-- **Forks** (`ForkRoom`): two doors with their prizes written over them (heal 40%, big XP, three rare cards, or a full super and a chime). Entering one shuts the other.
-- **Shrines** (`ShrineRoom`): the storm waits 10 s; choose health, one more rank on a card you hold, or a full super.
+- **Forks** (`ForkRoom`): two doors with their prizes written over them (heal 40%, big XP, three rare cards, three cards of one school, or a full super and a chime). Entering one shuts the other.
+- **Shrines** (`ShrineRoom`): the storm waits 10 s; choose health, one more rank on a card you hold, or a full super (until the dash can be changed, in phase 5).
 - **Champions:** 2.5 times the health, larger, with a gold ring and a bar that always shows. Worth 3 times the XP and 6 m of storm.
 - **Stamps:** *Unseen*, *Swift* and *Untouched* each add 25% to the room's XP.
 
@@ -47,14 +47,43 @@ Names, newcomers and dangers are in `EndlessZones` (`RoomTypes.cs`), colours in 
 ## Growth
 
 - **Enemies**, each room: health +8.5%, bosses +6%, damage +4%, from a start of 0.8 of the campaign's damage. Base health and XP are per kind in `GuardSettings` (`healthPoints`, `xpValue`).
-- **Player:** a strike does 100, doubled on a guard that has not noticed anyone (`GuardBase.IsUnaware`). Each level adds 3% damage, 3 max health, 10 healing and a card. About 6 levels in zone 1, then 4 to 5 a zone.
+- **Player:** each level adds 3% damage, 3 max health, 10 healing and a hand of cards. About 6 levels in zone 1, then 4 to 5 a zone.
 - **XP** flies in as orbs (`XpOrbs`) and counts on arrival; leaving a room pays 30 more, growing with distance.
-- **Cards** wait until nobody has been after the player for 0.6 s, so they never interrupt a fight. Once every card is at its top rank, levels heal instead.
 - Damage numbers, health bars and stamps: `CombatFeedback`.
+
+## Dash, weapon and cards
+
+**Dash** (`PlayerDash`; the button, or Space): 4.5 m the way the stick points, through guards but not walls, untouchable for 0.3 s, ready again after 4 s. With a guard in the way it ends 0.95 m behind it, stretching a little if it must, and strikes wait until it is over. It passes lasers, blades and shots.
+
+**Weapon** (`Weapon.All`), asked for at the start of every run:
+
+| | Strike | Ambush | Also |
+|---|---|---|---|
+| Katana | 100 | x2 | a dash through a guard leaves only a quarter of the wait for the next |
+| Twin Fangs | 70, lands sooner | x4 | a guard that survives can be hurt again after 0.7 s instead of 1.2 s |
+| Nodachi | 135, lands later | x1.5 | hits everyone in front within 2.2 m |
+
+**Cards** (`Endless/Cards/`): 26 of them, listed in `CardCatalog`. Three ranks unless marked.
+
+| School | Common | Rare | Epic | Mastery |
+|---|---|---|---|---|
+| **Shadow** | Assassin's Patience (ambush +30% a rank), Silent Footwork (sight -10%, meter -15% a rank) | Smoke Shroud (kills leave smoke, 2.5 to 4.5 s), Vanish (ambush kills make you invisible, 1 to 2 s) | First Blood (1): first strike in a room is an ambush from any side | Chain Blink: ambush kills blink you on, up to three times |
+| **Blade** | Keen Edge (5 ranks, +20% each), Flow (+10% a hit, up to 5, 8, 12) | Cleave (60% to everyone within 1.8 to 3 m), Relentless (1 to 3 more strikes before a guard is thrown clear) | Counter (1): after a dash, a double strike from any side | Executioner: under 35% health any hit kills; kills ready the dash |
+| **Storm** | Static Blade (35% to 1 to 3 more), Eye of the Storm (+20, 35, 50% within 5 m of it) | Storm Leech (pushes it 2 to 4 m, heals 3 to 7), Thunder Step (bolts at both ends of a dash, 80 to 160%) | Conductor (1): storm bolts spare you and strike guards | Black Sky: every 5 s a bolt for 200% on the toughest guard in sight |
+| **Body** | Iron Will (+25 health), Swift Steps (+8%), Thick Skin (-8, 15, 21% damage) | Blood Oath (kills heal 4, 6, 8), Quick Feet (dash 15, 28, 40% sooner) | Blade Deflect (every 1.5, 1, 0.5 s) | none |
+| **Supers** | | | Whirlwind, Shadow Flurry (1): either replaces Shadow Dash, which every run starts with | |
+
+**Hands** (`CardDeck`): three cards per level. An open mastery is always among them; otherwise one card at least comes from a school you use, there is a rare or better every third hand at the latest, and a boss's hand has no common cards. A mastery opens with **four different cards** of its school, usually around room 8 for someone set on it. New cards can be asked for once a zone (kept up to three); skipping heals 10. Cards wait until nobody has been after the player for 0.6 s, and ignore taps for the first third of a second. When every card is at its top rank, levels heal instead.
+
+**How it fits together:** `Loadout` holds the weapon and the cards and is the run's `IBlade` (`RunModifiers.Active.Blade`, null in the campaign). `GuardBase` asks it whether a guard may be struck from the front, how hard a strike lands, and tells it when one has. Lasting effects are added up afresh by `Loadout.Recompute` whenever anything changes; passing ones (`Card.Live`) every frame. Harm that is not the blade goes through `GuardBase.Jolt`, which holds a guard up for half a second instead of throwing it.
+
+**To add a card**, write its class next to the others, with its numbers beside its words, and list it in `CardCatalog`.
+
+**Balance so far** comes from a paper model and about 300 runs by bots that play by the rules, not from people. For a bot that sneaks, one school is worth about four rooms over random picks (Shadow and Storm most). For one that brawls, attack cards alone gain nothing, because it dies as soon; Blade with a third of the hand spent on staying alive took it about eleven rooms further. The weapons ended close, within wide margins. Small samples misled more than once: compare the same seeds, and at least a dozen of them.
 
 ## How it stays out of the campaign
 
-`RunModifiers` starts neutral, and `StrikeDamage` returns plain hits unless `IsEndlessMode` is on. The same guard field counts hits in the campaign and health points here. Poison pools and lightning plates are shared pieces: the campaign's plans may use them too (`pool`, `plate`).
+`RunModifiers` starts neutral, and `StrikeDamage` returns plain hits unless `IsEndlessMode` is on. The dash is added to the player by the endless scene, not by its prefab. The same guard field counts hits in the campaign and health points here. Poison pools and lightning plates are shared pieces: the campaign's plans may use them too (`pool`, `plate`).
 
 ## Tuning and testing
 

@@ -18,7 +18,7 @@ namespace ShadowStrike.Endless
         private PlayerController _player;
         private Action _taken;
 
-        public const int RankIcon = 4;
+        public const int RankIcon = 5;
         public bool IsOffering => _taken != null;
 
         private void Awake() => _player = FindAnyObjectByType<PlayerController>();
@@ -61,6 +61,7 @@ namespace ShadowStrike.Endless
                 case RewardType.Heal: return "HEAL";
                 case RewardType.Experience: return "BIG XP";
                 case RewardType.RareCard: return "RARE CARD";
+                case RewardType.School: return "CARDS"; // of a school, which the fork names
                 default: return "FULL SUPER";
             }
         }

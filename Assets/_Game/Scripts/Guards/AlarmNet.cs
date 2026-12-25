@@ -61,8 +61,6 @@ namespace ShadowStrike.Guards
             if (_timer > 0f) _timer -= deltaTime;
         }
 
-        public static void Shorten(float seconds) => _timer -= seconds;
-
         public static void ShiftOrigin(Vector3 delta) => LastSeen += delta;
     }
 }

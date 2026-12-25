@@ -51,12 +51,11 @@ namespace ShadowStrike.Editor
 
             BuilderAssets assets = LoadBuilderAssets();
 
-            List<EndlessBuffDefinition> buffs = CreateAllBuffs();
             List<EndlessChunkDefinition> rooms = EndlessRoomBuilder.BuildAll(EndlessDataRoot, EndlessPrefabsRoot);
-            RemoveStaleRooms(rooms);
+            RemoveStaleAssets(rooms);
             CreateStormWallPrefab(assets);
 
-            CreateOrUpdateModeConfig(buffs, rooms, EndlessRoomBuilder.BuildLooks());
+            CreateOrUpdateModeConfig(rooms, EndlessRoomBuilder.BuildLooks());
             BuildEndlessScene();
             RegisterSceneInBuildSettings();
 
@@ -90,9 +89,14 @@ namespace ShadowStrike.Editor
             }
         }
 
-        // Rooms that are no longer in EndlessRooms, such as the corridors of the first version.
-        private static void RemoveStaleRooms(List<EndlessChunkDefinition> rooms)
+        // Rooms that are no longer in EndlessRooms, and cards from before they were written in code.
+        private static void RemoveStaleAssets(List<EndlessChunkDefinition> rooms)
         {
+            foreach (string guid in AssetDatabase.FindAssets("Buff_", new[] { EndlessDataRoot }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (Path.GetFileName(path).StartsWith("Buff_")) AssetDatabase.DeleteAsset(path);
+            }
             foreach (string guid in AssetDatabase.FindAssets("t:EndlessChunkDefinition", new[] { EndlessDataRoot }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -170,140 +174,6 @@ namespace ShadowStrike.Editor
             return cloud;
         }
 
-        private static List<EndlessBuffDefinition> CreateAllBuffs()
-        {
-            Color commonCol = new Color(0.55f, 0.78f, 0.90f, 1f);
-            Color rareCol = new Color(0.22f, 0.70f, 0.67f, 1f);
-            Color epicCol = new Color(0.75f, 0.42f, 0.95f, 1f);
-            Color relicCol = new Color(0.95f, 0.79f, 0.30f, 1f);
-
-            var list = new List<EndlessBuffDefinition>
-            {
-                CreateBuff("Buff_SwiftSteps", "SWIFT STEPS", "+12% movement speed.", BuffRarity.Common, commonCol, 3, 1.2f, b =>
-                {
-                    b.moveSpeedAdd = 0.12f;
-                }),
-                CreateBuff("Buff_IronWill", "IRON WILL", "+25 max health and heal 25.", BuffRarity.Common, commonCol, 3, 1.0f, b =>
-                {
-                    b.bonusMaxHP = 25;
-                }),
-                CreateBuff("Buff_SilentFootwork", "SILENT FOOTWORK", "-15% guard vision range and -20% Sentinel alert fill rate.", BuffRarity.Common, commonCol, 3, 1.1f, b =>
-                {
-                    b.visionRangeMultDelta = -0.15f;
-                    b.sentinelFillRateMultDelta = -0.20f;
-                }),
-                CreateBuff("Buff_QuickBlade", "QUICK BLADE", "-20% assassination wind-up and +15% XP gain.", BuffRarity.Common, commonCol, 3, 1.1f, b =>
-                {
-                    b.killWindUpMultDelta = -0.20f;
-                    b.xpMultAdd = 0.15f;
-                }),
-                CreateBuff("Buff_KeenEdge", "KEEN EDGE", "+20% damage with every strike.", BuffRarity.Common, commonCol, 5, 1.6f, b =>
-                {
-                    b.strikeAdd = 0.20f;
-                }),
-                CreateBuff("Buff_AssassinsPatience", "ASSASSIN'S PATIENCE", "Ambushes do x2.5 damage instead of x2, and more with each rank.", BuffRarity.Common, commonCol, 3, 1.4f, b =>
-                {
-                    b.ambushAdd = 0.5f;
-                }),
-                CreateBuff("Buff_BloodOath", "BLOOD OATH", "Every kill heals 4.", BuffRarity.Rare, rareCol, 3, 0.9f, b =>
-                {
-                    b.healOnKill = 4;
-                }),
-                CreateBuff("Buff_PhantomReach", "PHANTOM REACH", "+0.55m kill range and wider back-arc assassination angle.", BuffRarity.Rare, rareCol, 2, 0.85f, b =>
-                {
-                    b.killRangeAdd = 0.55f;
-                    b.backArcDotBonus = 0.20f;
-                }),
-                CreateBuff("Buff_ChainBlink", "CHAIN BLINK", "Kills blink behind the nearest guard within 3.5m for an instant chain strike.", BuffRarity.Epic, epicCol, 2, 0.65f, b =>
-                {
-                    b.specialEffect = BuffEffectType.ChainBlink;
-                    b.specialValue = 3.5f;
-                }),
-                CreateBuff("Buff_SmokeShroud", "SMOKE SHROUD", "Kills drop a 2.5s stealth smoke shroud at your feet.", BuffRarity.Rare, rareCol, 2, 0.8f, b =>
-                {
-                    b.specialEffect = BuffEffectType.SmokeShroud;
-                    b.specialValue = 2.5f;
-                }),
-                CreateBuff("Buff_BladeDeflect", "BLADE DEFLECT", "While moving, reflect an incoming projectile back to kill its shooter (1.5s cd).", BuffRarity.Epic, epicCol, 2, 0.65f, b =>
-                {
-                    b.specialEffect = BuffEffectType.BladeDeflect;
-                    b.specialValue = 1.5f;
-                }),
-                CreateBuff("Buff_ShadowSurge", "SHADOW SURGE", "Leaving a hiding spot grants a 2.0s speed burst and halves nearby Sentinel awareness.", BuffRarity.Rare, rareCol, 2, 0.8f, b =>
-                {
-                    b.specialEffect = BuffEffectType.ShadowSurge;
-                    b.specialValue = 2.0f;
-                }),
-                CreateBuff("Buff_StormLeech", "STORM LEECH", "Kills stall the Shadow Storm +0.5s longer and push it back 1.5m.", BuffRarity.Rare, rareCol, 2, 0.8f, b =>
-                {
-                    b.stormStallBonus = 0.5f;
-                    b.stormPushbackOnKill = 1.5f;
-                    b.specialEffect = BuffEffectType.StormLeech;
-                    b.specialValue = 1.5f;
-                }),
-                CreateBuff("Buff_EmpStep", "EMP STEP", "Approaching a laser disables it for 1.5s (8s cooldown).", BuffRarity.Rare, rareCol, 2, 0.75f, b =>
-                {
-                    b.specialEffect = BuffEffectType.EmpStep;
-                    b.specialValue = 1.5f;
-                }),
-                CreateBuff("Buff_ShogunSoul", "SHOGUN SOUL", "Relic: +25 max health, +10% speed, +0.4m kill range, and +25% XP.", BuffRarity.BossRelic, relicCol, 2, 1.0f, b =>
-                {
-                    b.bonusMaxHP = 25;
-                    b.moveSpeedAdd = 0.10f;
-                    b.killRangeAdd = 0.40f;
-                    b.xpMultAdd = 0.25f;
-                })
-            };
-
-            return list;
-        }
-
-        private static EndlessBuffDefinition CreateBuff(
-            string assetName,
-            string displayName,
-            string description,
-            BuffRarity rarity,
-            Color accent,
-            int maxStacks,
-            float weight,
-            System.Action<EndlessBuffDefinition> configure)
-        {
-            string path = $"{EndlessDataRoot}/{assetName}.asset";
-            EndlessBuffDefinition asset = AssetDatabase.LoadAssetAtPath<EndlessBuffDefinition>(path);
-            if (asset == null)
-            {
-                asset = ScriptableObject.CreateInstance<EndlessBuffDefinition>();
-                AssetDatabase.CreateAsset(asset, path);
-            }
-
-            asset.buffId = assetName;
-            asset.displayName = displayName;
-            asset.description = description;
-            asset.rarity = rarity;
-            asset.cardAccentColor = accent;
-            asset.maxStacks = maxStacks;
-            asset.selectionWeight = weight;
-            asset.moveSpeedAdd = 0f;
-            asset.bonusMaxHP = 0;
-            asset.killRangeAdd = 0f;
-            asset.backArcDotBonus = 0f;
-            asset.killWindUpMultDelta = 0f;
-            asset.visionRangeMultDelta = 0f;
-            asset.sentinelFillRateMultDelta = 0f;
-            asset.xpMultAdd = 0f;
-            asset.strikeAdd = 0f;
-            asset.ambushAdd = 0f;
-            asset.healOnKill = 0;
-            asset.stormStallBonus = 0f;
-            asset.stormPushbackOnKill = 0f;
-            asset.specialEffect = BuffEffectType.None;
-            asset.specialValue = 0f;
-
-            configure?.Invoke(asset);
-            EditorUtility.SetDirty(asset);
-            return asset;
-        }
-
         // StormVisuals makes its own cloud, rain and sound when the scene starts; it only needs the ingredients.
         private static GameObject CreateStormWallPrefab(BuilderAssets assets)
         {
@@ -321,10 +191,7 @@ namespace ShadowStrike.Editor
             return saved;
         }
 
-        private static EndlessModeConfig CreateOrUpdateModeConfig(
-            List<EndlessBuffDefinition> buffs,
-            List<EndlessChunkDefinition> rooms,
-            ZoneLook[] looks)
+        private static EndlessModeConfig CreateOrUpdateModeConfig(List<EndlessChunkDefinition> rooms, ZoneLook[] looks)
         {
             string path = $"{EndlessDataRoot}/EndlessModeConfig.asset";
             EndlessModeConfig config = AssetDatabase.LoadAssetAtPath<EndlessModeConfig>(path);
@@ -341,7 +208,6 @@ namespace ShadowStrike.Editor
             config.name = assetName;
             Object.DestroyImmediate(defaults);
 
-            config.buffCatalog = new List<EndlessBuffDefinition>(buffs);
             config.chunkCatalog = new List<EndlessChunkDefinition>(rooms);
             config.zoneLooks = looks;
             EditorUtility.SetDirty(config);
@@ -394,6 +260,7 @@ namespace ShadowStrike.Editor
             SerializedObject playerSo = new SerializedObject(player);
             playerSo.FindProperty("joystick").objectReferenceValue = joystick;
             playerSo.ApplyModifiedPropertiesWithoutUndo();
+            AddDash(playerObj);
 
             // Main Camera
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow));
@@ -424,7 +291,8 @@ namespace ShadowStrike.Editor
                 typeof(EndlessWorldStreamer),
                 typeof(ShadowStormController),
                 typeof(EndlessProgressionController),
-                typeof(EndlessSpecialEffects),
+                typeof(Loadout),
+                typeof(Lightning),
                 typeof(CombatFeedback),
                 typeof(XpOrbs),
                 typeof(EndlessDebugHarness));
@@ -433,7 +301,8 @@ namespace ShadowStrike.Editor
             EndlessWorldStreamer streamer = sysObj.GetComponent<EndlessWorldStreamer>();
             ShadowStormController storm = sysObj.GetComponent<ShadowStormController>();
             EndlessProgressionController prog = sysObj.GetComponent<EndlessProgressionController>();
-            EndlessSpecialEffects fx = sysObj.GetComponent<EndlessSpecialEffects>();
+            Loadout loadout = sysObj.GetComponent<Loadout>();
+            Lightning lightning = sysObj.GetComponent<Lightning>();
             EndlessDebugHarness debug = sysObj.GetComponent<EndlessDebugHarness>();
 
             SerializedObject stormSo = new SerializedObject(storm);
@@ -471,14 +340,22 @@ namespace ShadowStrike.Editor
             progSo.FindProperty("player").objectReferenceValue = player;
             progSo.FindProperty("streamer").objectReferenceValue = streamer;
             progSo.FindProperty("orbs").objectReferenceValue = orbs;
+            progSo.FindProperty("loadout").objectReferenceValue = loadout;
             progSo.ApplyModifiedPropertiesWithoutUndo();
 
-            SerializedObject fxSo = new SerializedObject(fx);
-            fxSo.FindProperty("config").objectReferenceValue = config;
-            fxSo.FindProperty("player").objectReferenceValue = player;
-            fxSo.FindProperty("streamer").objectReferenceValue = streamer;
-            fxSo.FindProperty("storm").objectReferenceValue = storm;
-            fxSo.ApplyModifiedPropertiesWithoutUndo();
+            SerializedObject lightningSo = new SerializedObject(lightning);
+            lightningSo.FindProperty("material").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Arc.mat", new Color(0.72f, 0.9f, 1f, 1f), transparent: false);
+            lightningSo.FindProperty("zap").objectReferenceValue = ShadowStrikeAudioBuilder.Zap();
+            lightningSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject loadoutSo = new SerializedObject(loadout);
+            loadoutSo.FindProperty("config").objectReferenceValue = config;
+            loadoutSo.FindProperty("player").objectReferenceValue = player;
+            loadoutSo.FindProperty("storm").objectReferenceValue = storm;
+            loadoutSo.FindProperty("lightning").objectReferenceValue = lightning;
+            loadoutSo.FindProperty("smokeMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Smoke.mat", new Color(0.45f, 0.49f, 0.62f, 0.26f), transparent: true);
+            loadoutSo.FindProperty("smokeFloorMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_SmokeFloor.mat", new Color(0.36f, 0.32f, 0.62f, 0.42f), transparent: true);
+            loadoutSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject runSo = new SerializedObject(runMgr);
             runSo.FindProperty("config").objectReferenceValue = config;
@@ -486,11 +363,13 @@ namespace ShadowStrike.Editor
             runSo.FindProperty("streamer").objectReferenceValue = streamer;
             runSo.FindProperty("storm").objectReferenceValue = storm;
             runSo.FindProperty("progression").objectReferenceValue = prog;
-            runSo.FindProperty("specialEffects").objectReferenceValue = fx;
+            runSo.FindProperty("loadout").objectReferenceValue = loadout;
             runSo.FindProperty("endlessHud").objectReferenceValue = endlessHud;
             runSo.FindProperty("directionalLight").objectReferenceValue = dirLight;
             runSo.FindProperty("gateClip").objectReferenceValue = ShadowStrikeAudioBuilder.Gate();
             runSo.FindProperty("prizeClip").objectReferenceValue = ShadowStrikeAudioBuilder.Prize();
+            runSo.FindProperty("cardsClip").objectReferenceValue = ShadowStrikeAudioBuilder.Cards();
+            runSo.FindProperty("epicClip").objectReferenceValue = ShadowStrikeAudioBuilder.Epic();
             runSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject dbgSo = new SerializedObject(debug);
@@ -500,6 +379,19 @@ namespace ShadowStrike.Editor
             dbgSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, EndlessScenePath);
+        }
+
+        // Only endless mode has the dash, so it is added here and not to the player's prefab.
+        private static void AddDash(GameObject playerObj)
+        {
+            SerializedObject ghost = new SerializedObject(playerObj.AddComponent<GhostLook>());
+            ghost.FindProperty("ghostMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Ghost.mat", new Color(0.35f, 0.92f, 0.95f, 0.42f), transparent: true);
+            ghost.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject dash = new SerializedObject(playerObj.AddComponent<PlayerDash>());
+            dash.FindProperty("trailMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_DashTrail.mat", new Color(0.35f, 0.92f, 0.95f, 0.5f), transparent: true);
+            dash.FindProperty("clip").objectReferenceValue = ShadowStrikeAudioBuilder.Dash();
+            dash.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // Enough of each kind for three rooms in a row; a rare fourth is made on the spot.
@@ -548,9 +440,11 @@ namespace ShadowStrike.Editor
 
             GameObject safe = CreateRect("SafeArea", canvasObj.transform, Vector2.zero, Vector2.one);
             safe.AddComponent<SafeAreaFitter>();
+            Transform run = CreateRect("Run", safe.transform, Vector2.zero, Vector2.one).transform; // steps aside while cards are out
+            CanvasGroup runGroup = run.gameObject.AddComponent<CanvasGroup>();
 
             // Top Run Bar (below GameHUD HP pips)
-            GameObject topBar = CreateRect("TopRunBar", safe.transform, new Vector2(0.04f, 0.84f), new Vector2(0.96f, 0.91f));
+            GameObject topBar = CreateRect("TopRunBar", run, new Vector2(0.04f, 0.84f), new Vector2(0.96f, 0.91f));
             TMP_Text distTxt = CreateHudText("DistanceText", topBar.transform, font, "0m", 38, new Vector2(0f, 0.35f), new Vector2(0.35f, 1f), TextAlignmentOptions.Left, Color.white);
             TMP_Text tierTxt = CreateHudText("TierText", topBar.transform, font, "ZONE 1", 28, new Vector2(0.35f, 0.35f), new Vector2(0.68f, 1f), TextAlignmentOptions.Center, new Color(0.22f, 0.70f, 0.67f, 1f));
             TMP_Text lvlTxt = CreateHudText("LevelText", topBar.transform, font, "LV 1", 32, new Vector2(0.68f, 0.35f), new Vector2(1f, 1f), TextAlignmentOptions.Right, new Color(0.95f, 0.79f, 0.30f, 1f));
@@ -570,7 +464,7 @@ namespace ShadowStrike.Editor
             xpFillImg.raycastTarget = false;
 
             // Storm meter: the safe ground left behind the player, and how bad the storm is
-            GameObject stormBar = CreateRect("StormBar", safe.transform, new Vector2(0.04f, 0.803f), new Vector2(0.96f, 0.832f));
+            GameObject stormBar = CreateRect("StormBar", run, new Vector2(0.04f, 0.803f), new Vector2(0.96f, 0.832f));
             Image stormBg = stormBar.AddComponent<Image>();
             stormBg.color = new Color(0.08f, 0.09f, 0.14f, 0.9f);
             stormBg.raycastTarget = false;
@@ -580,14 +474,14 @@ namespace ShadowStrike.Editor
             TMP_Text stormStageTxt = CreateHudText("StormStage", stormBar.transform, font, "RISING WIND", 28, new Vector2(0.40f, 0f), new Vector2(0.98f, 1f), TextAlignmentOptions.Right, Color.white);
 
             // Streak Badge
-            GameObject streakObj = CreateRect("StreakBadge", safe.transform, new Vector2(0.04f, 0.762f), new Vector2(0.46f, 0.796f));
+            GameObject streakObj = CreateRect("StreakBadge", run, new Vector2(0.04f, 0.762f), new Vector2(0.46f, 0.796f));
             Image streakBg = streakObj.AddComponent<Image>();
             streakBg.color = new Color(0.85f, 0.24f, 0.28f, 0.90f);
             streakBg.raycastTarget = false;
             TMP_Text streakTxt = CreateHudText("StreakText", streakObj.transform, font, "2x STREAK", 24, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, Color.white);
 
             // What the gate is waiting for, and an arrow to it once it is open
-            GameObject objective = CreateRect("ObjectiveBadge", safe.transform, new Vector2(0.48f, 0.762f), new Vector2(0.96f, 0.796f));
+            GameObject objective = CreateRect("ObjectiveBadge", run, new Vector2(0.48f, 0.762f), new Vector2(0.96f, 0.796f));
             Image objectiveBg = objective.AddComponent<Image>();
             objectiveBg.color = new Color(0.42f, 0.13f, 0.18f, 0.92f);
             objectiveBg.raycastTarget = false;
@@ -596,7 +490,7 @@ namespace ShadowStrike.Editor
             objectiveTxt.fontSizeMin = 16;
             objectiveTxt.fontSizeMax = 26;
 
-            GameObject arrow = CreateRect("ExitArrow", safe.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            GameObject arrow = CreateRect("ExitArrow", run, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
             arrow.GetComponent<RectTransform>().sizeDelta = new Vector2(110f, 110f);
             Image arrowImg = arrow.AddComponent<Image>();
             arrowImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{ShadowStrikeAssetBuilder.ArtRoot}/UI/ui_chevron.png");
@@ -604,7 +498,7 @@ namespace ShadowStrike.Editor
             arrowImg.raycastTarget = false;
 
             // Boss health
-            GameObject bossBar = CreateRect("BossBar", safe.transform, new Vector2(0.12f, 0.715f), new Vector2(0.88f, 0.752f));
+            GameObject bossBar = CreateRect("BossBar", run, new Vector2(0.12f, 0.715f), new Vector2(0.88f, 0.752f));
             Image bossBg = bossBar.AddComponent<Image>();
             bossBg.color = new Color(0.08f, 0.09f, 0.14f, 0.92f);
             bossBg.raycastTarget = false;
@@ -612,45 +506,11 @@ namespace ShadowStrike.Editor
             TMP_Text bossTxt = CreateHudText("BossText", bossBar.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, Color.white);
 
             // Status Banner
-            GameObject bannerObj = CreateRect("StatusBanner", safe.transform, new Vector2(0.10f, 0.655f), new Vector2(0.90f, 0.705f));
+            GameObject bannerObj = CreateRect("StatusBanner", run, new Vector2(0.10f, 0.655f), new Vector2(0.90f, 0.705f));
             Image bannerBg = bannerObj.AddComponent<Image>();
             bannerBg.color = new Color(0.08f, 0.10f, 0.14f, 0.85f);
             bannerBg.raycastTarget = false;
             TMP_Text bannerTxt = CreateHudText("BannerText", bannerObj.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
-
-            // Buff Draft Modal
-            GameObject modalObj = CreateRect("BuffDraftModal", safe.transform, Vector2.zero, Vector2.one);
-            Image modalBg = modalObj.AddComponent<Image>();
-            modalBg.color = new Color(0f, 0f, 0f, 0.80f);
-
-            CreateHudText("DraftHeader", modalObj.transform, font, "CHOOSE SHADOW TECHNIQUE", 44, new Vector2(0.05f, 0.802f), new Vector2(0.95f, 0.838f), TextAlignmentOptions.Center, Color.white);
-
-            Button[] cardBtns = new Button[3];
-            Image[] cardAccents = new Image[3];
-            TMP_Text[] cardRarities = new TMP_Text[3];
-            TMP_Text[] cardTitles = new TMP_Text[3];
-            TMP_Text[] cardDescs = new TMP_Text[3];
-            TMP_Text[] cardStacks = new TMP_Text[3];
-
-            for (int i = 0; i < 3; i++)
-            {
-                float top = 0.80f - i * 0.24f;
-                float bottom = top - 0.21f;
-                GameObject card = CreateRect($"BuffCard_{i}", modalObj.transform, new Vector2(0.08f, bottom), new Vector2(0.92f, top));
-                Image cardBg = card.AddComponent<Image>();
-                cardBg.color = new Color(0.14f, 0.17f, 0.24f, 1f);
-                cardBtns[i] = card.AddComponent<Button>();
-
-                GameObject accent = CreateRect("AccentBar", card.transform, new Vector2(0f, 0f), new Vector2(0.03f, 1f));
-                cardAccents[i] = accent.AddComponent<Image>();
-                cardAccents[i].raycastTarget = false;
-
-                cardRarities[i] = CreateHudText("Rarity", card.transform, font, "RARE", 22, new Vector2(0.06f, 0.72f), new Vector2(0.55f, 0.94f), TextAlignmentOptions.Left, Color.cyan);
-                cardStacks[i] = CreateHudText("Rank", card.transform, font, "RANK 0/3", 22, new Vector2(0.55f, 0.72f), new Vector2(0.95f, 0.94f), TextAlignmentOptions.Right, new Color(0.75f, 0.80f, 0.88f, 1f));
-                cardTitles[i] = CreateHudText("Title", card.transform, font, "BUFF NAME", 36, new Vector2(0.06f, 0.44f), new Vector2(0.95f, 0.72f), TextAlignmentOptions.Left, Color.white);
-                cardDescs[i] = CreateHudText("Desc", card.transform, font, "Description", 26, new Vector2(0.06f, 0.08f), new Vector2(0.95f, 0.44f), TextAlignmentOptions.TopLeft, new Color(0.85f, 0.88f, 0.94f, 1f));
-                cardDescs[i].textWrappingMode = TextWrappingModes.Normal;
-            }
 
             // Run Summary Strip (clear of the Fail panel, which fills the middle of the screen)
             GameObject summaryObj = CreateRect("RunSummaryStrip", safe.transform, new Vector2(0.08f, 0.69f), new Vector2(0.92f, 0.79f));
@@ -661,6 +521,9 @@ namespace ShadowStrike.Editor
 
             EndlessHUDController hud = canvasObj.GetComponent<EndlessHUDController>();
             SerializedObject so = new SerializedObject(hud);
+            so.FindProperty("runGroup").objectReferenceValue = runGroup;
+            BuildDashAndStatus(run, so);
+            BuildDraftScreen(safe.transform, so);
             so.FindProperty("distanceText").objectReferenceValue = distTxt;
             so.FindProperty("tierText").objectReferenceValue = tierTxt;
             so.FindProperty("levelText").objectReferenceValue = lvlTxt;
@@ -680,18 +543,152 @@ namespace ShadowStrike.Editor
             so.FindProperty("bossText").objectReferenceValue = bossTxt;
             so.FindProperty("bannerRoot").objectReferenceValue = bannerObj;
             so.FindProperty("bannerText").objectReferenceValue = bannerTxt;
-            so.FindProperty("draftModalRoot").objectReferenceValue = modalObj;
-            SetArrayProp(so.FindProperty("cardButtons"), cardBtns);
-            SetArrayProp(so.FindProperty("cardAccentBars"), cardAccents);
-            SetArrayProp(so.FindProperty("cardRarityTexts"), cardRarities);
-            SetArrayProp(so.FindProperty("cardTitleTexts"), cardTitles);
-            SetArrayProp(so.FindProperty("cardDescTexts"), cardDescs);
-            SetArrayProp(so.FindProperty("cardStackTexts"), cardStacks);
             so.FindProperty("summaryRoot").objectReferenceValue = summaryObj;
             so.FindProperty("summaryText").objectReferenceValue = summaryTxt;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return hud;
+        }
+
+        // The dash sits lowest on the thumb's side, where the campaign keeps its coins and healing. What the cards
+        // have ready is listed across from it.
+        private static void BuildDashAndStatus(Transform safe, SerializedObject hud)
+        {
+            ShadowStrikeUIBuilder.Prepare();
+            Vector2 aboveZone = new Vector2(1f, 0.34f);
+            Image dash = ShadowStrikeUIBuilder.Pill("DashButton", safe, new Color(0.16f, 0.50f, 0.56f, 1f), aboveZone, new Vector2(-128f, 124f), new Vector2(208f, 208f));
+            dash.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            ShadowStrikeUIBuilder.Label(dash.transform, "Label", "DASH", 46f, Color.white, Vector2.zero, new Vector2(180f, 80f));
+            Image shade = CreateRect("Shade", dash.transform, Vector2.zero, Vector2.one).AddComponent<Image>();
+            shade.sprite = ShadowStrikeUIBuilder.Circle;
+            shade.color = new Color(0.03f, 0.05f, 0.09f, 0.72f);
+            shade.type = Image.Type.Filled;
+            shade.fillMethod = Image.FillMethod.Radial360;
+            shade.fillOrigin = (int)Image.Origin360.Top;
+            shade.fillClockwise = false;
+            shade.fillAmount = 0f;
+            shade.raycastTarget = false;
+            SerializedObject button = new SerializedObject(dash.gameObject.AddComponent<DashButton>());
+            button.FindProperty("shade").objectReferenceValue = shade;
+            button.ApplyModifiedPropertiesWithoutUndo();
+
+            TMP_Text status = CreateHudText("Statuses", safe, LoadTmpFont(), string.Empty, 30, new Vector2(0.03f, 0.345f), new Vector2(0.62f, 0.50f), TextAlignmentOptions.BottomLeft, Color.white);
+            hud.FindProperty("statusText").objectReferenceValue = status;
+        }
+
+        private static void BuildDraftScreen(Transform safe, SerializedObject hud)
+        {
+            const int Cards = 3, Pips = 5;
+            TMP_FontAsset font = LoadTmpFont();
+            GameObject screen = CreateRect("Draft", safe, new Vector2(-0.1f, -0.1f), new Vector2(1.1f, 1.1f));
+            screen.AddComponent<Image>().color = new Color(0.01f, 0.02f, 0.05f, 0.94f);
+            Transform page = CreateRect("Page", screen.transform, new Vector2(1f / 12f, 1f / 12f), new Vector2(11f / 12f, 11f / 12f)).transform;
+
+            TMP_Text title = CreateHudText("Title", page, font, "CHOOSE A CARD", 60, new Vector2(0.04f, 0.885f), new Vector2(0.96f, 0.945f), TextAlignmentOptions.Center, Color.white);
+            TMP_Text note = CreateHudText("Note", page, font, string.Empty, 32, new Vector2(0.05f, 0.795f), new Vector2(0.95f, 0.88f), TextAlignmentOptions.Center, new Color(0.78f, 0.83f, 0.92f, 1f));
+            note.enableAutoSizing = true;
+            note.fontSizeMin = 18f;
+            note.fontSizeMax = 32f;
+            note.textWrappingMode = TextWrappingModes.Normal;
+
+            var buttons = new Button[Cards];
+            var edges = new Image[Cards];
+            var discs = new Image[Cards];
+            var icons = new Image[Cards];
+            var tags = new TMP_Text[Cards];
+            var names = new TMP_Text[Cards];
+            var texts = new TMP_Text[Cards];
+            var pips = new Image[Cards * Pips];
+            for (int i = 0; i < Cards; i++)
+            {
+                float top = 0.785f - i * 0.222f;
+                GameObject card = CreateRect($"Card_{i}", page, new Vector2(0.045f, top - 0.208f), new Vector2(0.955f, top));
+                edges[i] = Rounded(card);
+                buttons[i] = card.AddComponent<Button>();
+                PopIn pop = card.AddComponent<PopIn>();
+                SerializedObject popSo = new SerializedObject(pop);
+                popSo.FindProperty("delay").floatValue = 0.07f * i;
+                popSo.ApplyModifiedPropertiesWithoutUndo();
+
+                GameObject face = CreateRect("Face", card.transform, Vector2.zero, Vector2.one);
+                Inset(face, 8f);
+                Rounded(face).color = new Color(0.115f, 0.14f, 0.205f, 1f);
+                face.GetComponent<Image>().raycastTarget = false;
+
+                discs[i] = ShadowStrikeUIBuilder.Icon("Disc", face.transform, ShadowStrikeUIBuilder.Circle, Color.gray, Vector2.zero, 190f);
+                PlaceLeft(discs[i].rectTransform, 122f);
+                icons[i] = ShadowStrikeUIBuilder.Icon("Icon", discs[i].transform, null, Color.white, Vector2.zero, 116f);
+
+                tags[i] = CreateHudText("Tag", face.transform, font, string.Empty, 30, new Vector2(0.255f, 0.77f), new Vector2(0.74f, 0.94f), TextAlignmentOptions.Left, Color.white);
+                names[i] = CreateHudText("Name", face.transform, font, string.Empty, 52, new Vector2(0.255f, 0.56f), new Vector2(0.97f, 0.79f), TextAlignmentOptions.Left, Color.white);
+                names[i].enableAutoSizing = true;
+                names[i].fontSizeMin = 30f;
+                names[i].fontSizeMax = 52f;
+                texts[i] = CreateHudText("Text", face.transform, font, string.Empty, 41, new Vector2(0.255f, 0.05f), new Vector2(0.97f, 0.55f), TextAlignmentOptions.TopLeft, new Color(0.86f, 0.89f, 0.95f, 1f));
+                texts[i].textWrappingMode = TextWrappingModes.Normal;
+                texts[i].enableAutoSizing = true;
+                texts[i].fontSizeMin = 28f;
+                texts[i].fontSizeMax = 41f;
+                texts[i].fontStyle = FontStyles.Normal;
+                for (int pip = 0; pip < Pips; pip++)
+                {
+                    Image dot = ShadowStrikeUIBuilder.Icon("Pip", face.transform, ShadowStrikeUIBuilder.Circle, Color.white, Vector2.zero, 26f);
+                    dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(1f, 1f);
+                    dot.rectTransform.anchoredPosition = new Vector2(-40f - (Pips - 1 - pip) * 36f, -44f);
+                    pips[i * Pips + pip] = dot;
+                }
+            }
+
+            Button reroll = DraftButton("Reroll", page, new Vector2(0.045f, 0.035f), new Vector2(0.49f, 0.105f), new Color(0.26f, 0.23f, 0.46f, 1f), out TMP_Text rerollText);
+            Button skip = DraftButton("Skip", page, new Vector2(0.51f, 0.035f), new Vector2(0.955f, 0.105f), new Color(0.20f, 0.26f, 0.36f, 1f), out TMP_Text skipText);
+
+            hud.FindProperty("draftRoot").objectReferenceValue = screen;
+            hud.FindProperty("draftTitle").objectReferenceValue = title;
+            hud.FindProperty("draftNote").objectReferenceValue = note;
+            SetArrayProp(hud.FindProperty("cardButtons"), buttons);
+            SetArrayProp(hud.FindProperty("cardEdges"), edges);
+            SetArrayProp(hud.FindProperty("cardDiscs"), discs);
+            SetArrayProp(hud.FindProperty("cardIcons"), icons);
+            SetArrayProp(hud.FindProperty("cardTags"), tags);
+            SetArrayProp(hud.FindProperty("cardNames"), names);
+            SetArrayProp(hud.FindProperty("cardTexts"), texts);
+            SetArrayProp(hud.FindProperty("cardPips"), pips);
+            SetArrayProp(hud.FindProperty("icons"), ShadowStrikeUIBuilder.DraftIcons());
+            hud.FindProperty("rerollButton").objectReferenceValue = reroll;
+            hud.FindProperty("rerollText").objectReferenceValue = rerollText;
+            hud.FindProperty("skipButton").objectReferenceValue = skip;
+            hud.FindProperty("skipText").objectReferenceValue = skipText;
+        }
+
+        private static Button DraftButton(string name, Transform parent, Vector2 from, Vector2 to, Color colour, out TMP_Text label)
+        {
+            GameObject obj = CreateRect(name, parent, from, to);
+            Rounded(obj).color = colour;
+            label = CreateHudText("Label", obj.transform, LoadTmpFont(), string.Empty, 34, new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), TextAlignmentOptions.Center, Color.white);
+            Button button = obj.AddComponent<Button>();
+            obj.AddComponent<PressFeedback>();
+            return button;
+        }
+
+        private static Image Rounded(GameObject obj)
+        {
+            Image image = obj.AddComponent<Image>();
+            image.sprite = ShadowStrikeUIBuilder.Rounded;
+            image.type = Image.Type.Sliced;
+            return image;
+        }
+
+        private static void Inset(GameObject obj, float by)
+        {
+            RectTransform rect = obj.GetComponent<RectTransform>();
+            rect.offsetMin = new Vector2(by, by);
+            rect.offsetMax = new Vector2(-by, -by);
+        }
+
+        private static void PlaceLeft(RectTransform rect, float x)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, 0f);
         }
 
         private static void RegisterSceneInBuildSettings()

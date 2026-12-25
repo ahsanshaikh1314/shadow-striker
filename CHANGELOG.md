@@ -4,6 +4,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Endless phase 3, builds:** a dash that slips through guards and comes out at their backs; three weapons to choose from at the start of every run; 26 cards in four schools with ranks, masteries and new supers in place of the old upgrades; one new hand a zone, or skip and heal. Forks can now pay in cards of one school.
 - **Endless phase 2, a different map every run:** 23 hand-made rooms with inner walls, side rooms and loops in place of the corridors, dealt in a new order, mirrored at random and filled with new enemies each time. Gates stay sealed until enough guards fall; forks offer two doors with different prizes; shrines give a rest and a choice before the boss. Five zones with their own colours, dangers and enemies, then Nightmare. Champions, poison pools, lightning plates and XP stamps for rooms played unseen, swiftly or untouched. Endless records start again.
 - `Tools/RoomCheck` checks the endless rooms without Unity and draws them all on one page.
 - Turrets switched off by a floor plate now stay off in endless too.

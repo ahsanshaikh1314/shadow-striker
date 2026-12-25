@@ -20,20 +20,30 @@ namespace ShadowStrike.Endless
 
         public override void TakeHit(int damage)
         {
-            if (CurrentState == GuardState.Dead) return;
-            Hurt(damage);
-            if (HitsLeft <= 0)
-            {
-                EndlessEvents.RaiseBossMilestoneUpdated(false, 0, FullHealth);
-                CompleteKill();
-                return;
-            }
+            if (CurrentState == GuardState.Dead || Wound(damage)) return;
 
             ResetDyingState();
-            EndlessEvents.RaiseBossMilestoneUpdated(true, HitsLeft, FullHealth);
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.79f, 0.30f, 1f), 10, 0.7f);
             LeapClear();
             if (Player != null) SearchFor(Player.transform.position);
+        }
+
+        // Lightning and cleaves hurt a boss, but only the blade makes it leap, and nothing holds it still.
+        public override void Jolt(int damage, Vector3 from, float seconds)
+        {
+            if (CurrentState != GuardState.Dead) Wound(damage);
+        }
+
+        public override void Stun(float seconds) { }
+
+        // True if that was the end of it.
+        private bool Wound(int damage)
+        {
+            Hurt(damage);
+            bool fallen = HitsLeft <= 0;
+            EndlessEvents.RaiseBossMilestoneUpdated(!fallen, HitsLeft, FullHealth);
+            if (fallen) CompleteKill();
+            return fallen;
         }
 
         private void LeapClear()

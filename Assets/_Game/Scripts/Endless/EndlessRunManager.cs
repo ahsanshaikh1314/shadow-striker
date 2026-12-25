@@ -11,11 +11,13 @@ namespace ShadowStrike.Endless
         [SerializeField] private EndlessWorldStreamer streamer;
         [SerializeField] private ShadowStormController storm;
         [SerializeField] private EndlessProgressionController progression;
-        [SerializeField] private EndlessSpecialEffects specialEffects;
+        [SerializeField] private Loadout loadout;
         [SerializeField] private EndlessHUDController endlessHud;
         [SerializeField] private Light directionalLight;
         [SerializeField] private AudioClip gateClip;
         [SerializeField] private AudioClip prizeClip;
+        [SerializeField] private AudioClip cardsClip;
+        [SerializeField] private AudioClip epicClip;
 
         private const float LookSeconds = 1.5f; // how long a zone's light takes to come on
 
@@ -37,7 +39,7 @@ namespace ShadowStrike.Endless
             if (streamer == null) streamer = FindAnyObjectByType<EndlessWorldStreamer>();
             if (storm == null) storm = FindAnyObjectByType<ShadowStormController>();
             if (progression == null) progression = FindAnyObjectByType<EndlessProgressionController>();
-            if (specialEffects == null) specialEffects = FindAnyObjectByType<EndlessSpecialEffects>();
+            if (loadout == null) loadout = FindAnyObjectByType<Loadout>();
             if (endlessHud == null) endlessHud = FindAnyObjectByType<EndlessHUDController>();
             if (directionalLight == null) directionalLight = FindAnyObjectByType<Light>();
             _camera = Camera.main;
@@ -51,7 +53,7 @@ namespace ShadowStrike.Endless
                 if (streamer != null) GameManager.Instance.RegisterResettable(streamer);
                 if (storm != null) GameManager.Instance.RegisterResettable(storm);
                 if (progression != null) GameManager.Instance.RegisterResettable(progression);
-                if (specialEffects != null) GameManager.Instance.RegisterResettable(specialEffects);
+                if (loadout != null) GameManager.Instance.RegisterResettable(loadout);
                 foreach (CombatFeedback feedback in GetComponents<CombatFeedback>()) GameManager.Instance.RegisterResettable(feedback);
                 foreach (XpOrbs orbs in GetComponents<XpOrbs>()) GameManager.Instance.RegisterResettable(orbs);
             }
@@ -59,8 +61,8 @@ namespace ShadowStrike.Endless
 
         private void OnEnable()
         {
-            EndlessEvents.OnBuffChoicesReady += HandleBuffChoicesReady;
-            EndlessEvents.OnBuffSelected += HandleBuffSelected;
+            EndlessEvents.OnDraftOpened += HandleDraftOpened;
+            EndlessEvents.OnDraftAnswered += HandleDraftAnswered;
             EndlessEvents.OnRoomEntered += HandleRoomEntered;
             EndlessEvents.OnGateOpened += HandleGateOpened;
             EndlessEvents.OnPrizeTaken += HandlePrizeTaken;
@@ -69,8 +71,8 @@ namespace ShadowStrike.Endless
 
         private void OnDisable()
         {
-            EndlessEvents.OnBuffChoicesReady -= HandleBuffChoicesReady;
-            EndlessEvents.OnBuffSelected -= HandleBuffSelected;
+            EndlessEvents.OnDraftOpened -= HandleDraftOpened;
+            EndlessEvents.OnDraftAnswered -= HandleDraftAnswered;
             EndlessEvents.OnRoomEntered -= HandleRoomEntered;
             EndlessEvents.OnGateOpened -= HandleGateOpened;
             EndlessEvents.OnPrizeTaken -= HandlePrizeTaken;
@@ -81,10 +83,10 @@ namespace ShadowStrike.Endless
         private void Start()
         {
             // Restart resets these through GameManager; the first run has to set them up here.
+            loadout?.ResetState();
             progression?.ResetState();
             ResetState();
             storm?.ResetState();
-            specialEffects?.ResetState();
             streamer?.ResetState();
         }
 
@@ -168,19 +170,18 @@ namespace ShadowStrike.Endless
             RunModifiers.Active.GuardFireIntervalMultiplier = Mathf.Max(0.65f, 1f - 0.07f * (_difficultyTier - 1));
         }
 
-        private void HandleBuffChoicesReady(System.Collections.Generic.IReadOnlyList<EndlessBuffDefinition> choices)
+        private void HandleDraftOpened(Draft draft)
         {
-            player?.ClearInput();
+            player.ClearInput();
             GameManager.Instance?.SetModalSuspended(true);
+            Play(draft.Choices.Exists(c => c.Shines) ? epicClip : cardsClip, 0.6f);
         }
 
-        private void HandleBuffSelected(EndlessBuffDefinition buff)
+        // The world stays still until nothing more is asked.
+        private void HandleDraftAnswered(int choice)
         {
-            progression?.ApplySelectedBuff(buff);
-            if (progression == null || !progression.IsDraftOpen)
-            {
-                GameManager.Instance?.SetModalSuspended(false);
-            }
+            progression.Answer(choice);
+            if (!progression.IsDraftOpen) GameManager.Instance?.SetModalSuspended(false);
         }
 
         private void HandleLevelFailed(FailReason reason)

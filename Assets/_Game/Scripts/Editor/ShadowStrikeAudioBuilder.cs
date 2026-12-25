@@ -42,6 +42,40 @@ namespace ShadowStrike.Editor
             (Sine(92f - 50f * t, t) * 0.75f * Mathf.Exp(-t * 7f) + Noise(rng) * 0.4f * Mathf.Exp(-t * 18f)
              + (Sine(1175f, t) + Sine(1568f, t) * 0.7f + Sine(2349f, t) * 0.4f) * 0.13f * Mathf.Exp(-t * 4.5f)) * Decay(p, 0.6f));
 
+        // A dash: a breath of air that rises and is gone.
+        public static AudioClip Dash()
+        {
+            float soft = 0f;
+            return Build("sfx_dash.wav", 0.26f, (t, p, rng) =>
+            {
+                soft += (Noise(rng) - soft) * Mathf.Lerp(0.08f, 0.5f, p);
+                return soft * 1.5f * Mathf.Sin(p * Mathf.PI) * (1f - 0.5f * p);
+            });
+        }
+
+        // Lightning jumping across: a dry crackle over a buzz.
+        public static AudioClip Zap() => Build("sfx_zap.wav", 0.2f, (t, p, rng) =>
+            (Noise(rng) * (rng.NextDouble() < 0.35 ? 0.8f : 0.12f) + Mathf.Sign(Sine(130f, t)) * 0.12f) * Decay(p, 2.2f));
+
+        // A hand of cards laid down: three soft flicks.
+        public static AudioClip Cards()
+        {
+            float soft = 0f;
+            return Build("sfx_cards.wav", 0.34f, (t, p, rng) =>
+            {
+                soft += (Noise(rng) - soft) * 0.45f;
+                float since = t % 0.09f;
+                return t < 0.27f ? soft * Mathf.Exp(-since * 70f) * 0.9f : 0f;
+            });
+        }
+
+        // A hand with something special in it: a shimmer over the flicks.
+        public static AudioClip Epic() => Build("sfx_epic.wav", 0.9f, (t, p, rng) =>
+        {
+            float note = Note(t, 0.09f, 587f, 740f, 880f, 1175f);
+            return (Sine(note, t) * 0.3f + Sine(note * 2.01f, t) * 0.12f + Sine(note * 3f, t) * 0.05f + Noise(rng) * 0.03f) * Decay(p, 1.1f);
+        });
+
         // A prize taken: four quick rising bells.
         public static AudioClip Prize() => Build("sfx_prize.wav", 0.6f, (t, p, rng) =>
         {

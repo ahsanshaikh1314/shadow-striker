@@ -399,7 +399,7 @@ namespace ShadowStrike.Editor
               door hall b 1.9 2.2
               door a end -2.5 2.2
               door b end 2.5 2.2
-              lane a 2 experience/rarecard
+              lane a 2 experience/rarecard/school
               lane b 0 heal/focus
               box -3.4 10.4 1.4 1.4
               hide -5.9 7
@@ -432,7 +432,7 @@ namespace ShadowStrike.Editor
               door hall b 2.9 2.2
               door a end -2.5 2.2
               door b end 3.2 2.2
-              lane a 2 rarecard/experience
+              lane a 2 rarecard/experience/school
               lane b 0 heal/focus
               box -5.4 10.4 1.4 1.4
               box -0.6 10.4 1.4 1.4
@@ -466,7 +466,7 @@ namespace ShadowStrike.Editor
               door hall b 1.9 2.2
               door a end -2.5 2.2
               door b end 2.5 2.2
-              lane a 1 experience/rarecard
+              lane a 1 experience/rarecard/school
               lane b 0 focus/heal
               box -3 8.4 1.6 1.2
               box -5.2 11.6 1.6 1.2
@@ -500,7 +500,7 @@ namespace ShadowStrike.Editor
               door hall b 1.9 2.2
               door a end -2.5 2.2
               door b end 2.5 2.2
-              lane a 1 rarecard/experience
+              lane a 1 rarecard/school
               lane b 1 heal/focus
               box -5 8.6 1.4 1.4
               box -2 12.4 1.4 1.4

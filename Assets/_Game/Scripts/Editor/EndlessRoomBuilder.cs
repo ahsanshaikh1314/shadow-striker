@@ -299,7 +299,8 @@ namespace ShadowStrike.Editor
             hover.localPosition = new Vector3(0f, 1.1f, 0f);
 
             // In the order of RewardType, then a card's extra rank.
-            Transform heal = Icon(hover, "Heal"), xp = Icon(hover, "Experience"), rare = Icon(hover, "RareCard"), focus = Icon(hover, "Focus"), rank = Icon(hover, "Rank");
+            Transform heal = Icon(hover, "Heal"), xp = Icon(hover, "Experience"), rare = Icon(hover, "RareCard"), focus = Icon(hover, "Focus"),
+                school = Icon(hover, "School"), rank = Icon(hover, "Rank");
             Material green = Prize("Heal", RewardType.Heal), violet = Prize("Experience", RewardType.Experience), gold = Prize("RareCard", RewardType.RareCard), teal = Prize("Focus", RewardType.Focus);
             PlanGeometry.Primitive("Upright", PrimitiveType.Cube, heal, green, Vector3.zero, new Vector3(0.2f, 0.62f, 0.2f));
             PlanGeometry.Primitive("Bar", PrimitiveType.Cube, heal, green, Vector3.zero, new Vector3(0.62f, 0.2f, 0.2f));
@@ -309,12 +310,18 @@ namespace ShadowStrike.Editor
             PlanGeometry.Primitive("Card", PrimitiveType.Cube, rare, gold, Vector3.zero, new Vector3(0.44f, 0.64f, 0.06f), new Vector3(0f, 0f, 10f));
             PlanGeometry.Primitive("Card", PrimitiveType.Cube, rare, gold, new Vector3(-0.1f, -0.02f, 0.09f), new Vector3(0.44f, 0.64f, 0.04f), new Vector3(0f, 0f, -12f));
             foreach (float turn in new[] { 0f, 45f, 90f, 135f }) PlanGeometry.Primitive("Ray", PrimitiveType.Cube, focus, teal, Vector3.zero, new Vector3(0.12f, 0.7f, 0.12f), new Vector3(0f, 0f, turn));
+            // Three cards fanned out; the words above say which school.
+            for (int i = -1; i <= 1; i++)
+            {
+                PlanGeometry.Primitive("Card", PrimitiveType.Cube, school, i == 0 ? gold : teal, new Vector3(0.2f * i, -0.04f * Mathf.Abs(i), 0.05f * i),
+                    new Vector3(0.34f, 0.56f, 0.04f), new Vector3(0f, 0f, -16f * i));
+            }
             PlanGeometry.Primitive("Blade", PrimitiveType.Cube, rank, gold, new Vector3(0f, 0.12f, 0f), new Vector3(0.12f, 0.78f, 0.05f));
             PlanGeometry.Primitive("Guard", PrimitiveType.Cube, rank, gold, new Vector3(0f, -0.26f, 0f), new Vector3(0.36f, 0.07f, 0.12f));
 
             RewardPedestal pedestal = root.gameObject.AddComponent<RewardPedestal>();
             Set(pedestal, "hover", hover);
-            Set(pedestal, "icons", new[] { heal.gameObject, xp.gameObject, rare.gameObject, focus.gameObject, rank.gameObject });
+            Set(pedestal, "icons", new[] { heal.gameObject, xp.gameObject, rare.gameObject, focus.gameObject, school.gameObject, rank.gameObject });
             Set(pedestal, "label", Sign(root, position + new Vector3(0f, 2.35f, 0f), 3.4f));
             return pedestal;
         }

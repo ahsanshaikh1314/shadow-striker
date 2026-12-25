@@ -38,13 +38,14 @@ namespace ShadowStrike.Endless
 
             offers[0].Offer((int)RewardType.Heal, "HEAL", RewardPedestal.ColourOf(RewardType.Heal), () => Take(RewardType.Heal, offers[0]));
 
-            EndlessBuffDefinition card = _progression != null ? _progression.CardToSharpen() : null;
+            CardInfo card = _progression != null ? _progression.CardToSharpen() : null;
             if (card != null)
             {
-                offers[1].Offer(RewardPedestal.RankIcon, $"SHARPEN\n<size=62%>{card.displayName}</size>", RewardPedestal.ColourOf(RewardType.RareCard), () =>
+                offers[1].Offer(RewardPedestal.RankIcon, $"SHARPEN\n<size=62%>{card.Name}</size>", RewardPedestal.ColourOf(RewardType.RareCard), () =>
                 {
-                    _progression.AddRank(card);
-                    EndlessEvents.RaiseStatusBanner($"{card.displayName} GROWS STRONGER");
+                    CardInfo raised = _progression.Sharpen(card);
+                    if (raised != null) EndlessEvents.RaiseStatusBanner($"{raised.Name} GROWS STRONGER");
+                    else _progression.Give(RewardType.Experience, offers[1].transform.position);
                     Finish(offers[1]);
                 });
             }

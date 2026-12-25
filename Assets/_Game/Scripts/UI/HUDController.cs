@@ -194,8 +194,22 @@ namespace ShadowStrike.UI
             if (hintToast != null) hintToast.Show(found ? entry.hintText : null);
             if (healButton != null) healButton.gameObject.SetActive(campaign);
             if (coinsLabel != null) coinsLabel.transform.parent.gameObject.SetActive(campaign);
+            if (!campaign)
+            {
+                // The run's own bars fill the top of the screen.
+                MoveTo(hiddenBadge, 0.63f);
+                MoveTo(alarmBar, 0.585f);
+            }
 
             RefreshHealUI();
+        }
+
+        private static void MoveTo(GameObject badge, float height)
+        {
+            if (badge == null) return;
+            var rect = (RectTransform)badge.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, height);
+            rect.anchoredPosition = Vector2.zero;
         }
 
         private void HandleHPChanged(int currentHP, int maxHP)

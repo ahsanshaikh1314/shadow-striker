@@ -16,7 +16,7 @@ Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/
 
 ## UI
 
-`ShadowStrikeUIBuilder` draws the icon sprites into `Art/UI/` and builds `GameHUD` and the main menu. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
+`ShadowStrikeUIBuilder` draws the icon sprites into `Art/UI/` and builds `GameHUD` and the main menu. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them. The card schools' and weapons' pictures (`ui_school_*`, `ui_weapon_*`) are drawn there too; the hand of cards itself is laid out in `ShadowStrikeEndlessBuilder`.
 
 ## Blink Input
 

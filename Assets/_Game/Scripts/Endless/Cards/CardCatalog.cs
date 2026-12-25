@@ -1,0 +1,70 @@
+using UnityEngine;
+
+namespace ShadowStrike.Endless
+{
+    /// <summary>Every card in the game. To add one, write its class and list it here.</summary>
+    public static class CardCatalog
+    {
+        public static readonly CardInfo[] All =
+        {
+            CardInfo.Of<AssassinsPatience>("ASSASSIN'S PATIENCE", CardSchool.Shadow, CardRarity.Common, 3),
+            CardInfo.Of<SilentFootwork>("SILENT FOOTWORK", CardSchool.Shadow, CardRarity.Common, 3),
+            CardInfo.Of<SmokeShroud>("SMOKE SHROUD", CardSchool.Shadow, CardRarity.Rare, 3),
+            CardInfo.Of<Vanish>("VANISH", CardSchool.Shadow, CardRarity.Rare, 3),
+            CardInfo.Of<FirstBlood>("FIRST BLOOD", CardSchool.Shadow, CardRarity.Epic, 1),
+            CardInfo.Of<ChainBlink>("CHAIN BLINK", CardSchool.Shadow, CardRarity.Mastery, 1),
+
+            CardInfo.Of<KeenEdge>("KEEN EDGE", CardSchool.Blade, CardRarity.Common, 5),
+            CardInfo.Of<Flow>("FLOW", CardSchool.Blade, CardRarity.Common, 3),
+            CardInfo.Of<Cleave>("CLEAVE", CardSchool.Blade, CardRarity.Rare, 3),
+            CardInfo.Of<Relentless>("RELENTLESS", CardSchool.Blade, CardRarity.Rare, 3),
+            CardInfo.Of<Counter>("COUNTER", CardSchool.Blade, CardRarity.Epic, 1),
+            CardInfo.Of<Executioner>("EXECUTIONER", CardSchool.Blade, CardRarity.Mastery, 1),
+
+            CardInfo.Of<StaticBlade>("STATIC BLADE", CardSchool.Storm, CardRarity.Common, 3),
+            CardInfo.Of<EyeOfTheStorm>("EYE OF THE STORM", CardSchool.Storm, CardRarity.Common, 3),
+            CardInfo.Of<StormLeech>("STORM LEECH", CardSchool.Storm, CardRarity.Rare, 3),
+            CardInfo.Of<ThunderStep>("THUNDER STEP", CardSchool.Storm, CardRarity.Rare, 3),
+            CardInfo.Of<Conductor>("CONDUCTOR", CardSchool.Storm, CardRarity.Epic, 1),
+            CardInfo.Of<BlackSky>("BLACK SKY", CardSchool.Storm, CardRarity.Mastery, 1),
+
+            CardInfo.Of<IronWill>("IRON WILL", CardSchool.Body, CardRarity.Common, 3),
+            CardInfo.Of<SwiftSteps>("SWIFT STEPS", CardSchool.Body, CardRarity.Common, 3),
+            CardInfo.Of<ThickSkin>("THICK SKIN", CardSchool.Body, CardRarity.Common, 3),
+            CardInfo.Of<BloodOath>("BLOOD OATH", CardSchool.Body, CardRarity.Rare, 3),
+            CardInfo.Of<QuickFeet>("QUICK FEET", CardSchool.Body, CardRarity.Rare, 3),
+            CardInfo.Of<BladeDeflect>("BLADE DEFLECT", CardSchool.Body, CardRarity.Epic, 3),
+
+            CardInfo.Of<WhirlwindSuper>("WHIRLWIND", CardSchool.Super, CardRarity.Epic, 1),
+            CardInfo.Of<FlurrySuper>("SHADOW FLURRY", CardSchool.Super, CardRarity.Epic, 1)
+        };
+
+        /// <summary>The schools a build can be made of, each with a mastery.</summary>
+        public static readonly CardSchool[] Masters = { CardSchool.Shadow, CardSchool.Blade, CardSchool.Storm };
+
+        public static string NameOf(CardSchool school) => school.ToString().ToUpperInvariant();
+
+        public static Color ColourOf(CardSchool school)
+        {
+            switch (school)
+            {
+                case CardSchool.Shadow: return new Color(0.66f, 0.56f, 1f, 1f);
+                case CardSchool.Blade: return new Color(1f, 0.42f, 0.42f, 1f);
+                case CardSchool.Storm: return new Color(0.45f, 0.78f, 1f, 1f);
+                case CardSchool.Body: return new Color(0.45f, 0.9f, 0.55f, 1f);
+                default: return new Color(0.35f, 0.95f, 0.9f, 1f);
+            }
+        }
+
+        public static Color ColourOf(CardRarity rarity)
+        {
+            switch (rarity)
+            {
+                case CardRarity.Common: return new Color(0.72f, 0.78f, 0.86f, 1f);
+                case CardRarity.Rare: return new Color(0.30f, 0.80f, 0.95f, 1f);
+                case CardRarity.Epic: return new Color(0.82f, 0.50f, 1f, 1f);
+                default: return new Color(1f, 0.80f, 0.32f, 1f);
+            }
+        }
+    }
+}

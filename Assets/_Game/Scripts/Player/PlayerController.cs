@@ -45,6 +45,7 @@ namespace ShadowStrike.Player
         private Vector2 _moveInput;
         private float _turnVelocity;
         private float _invincibilityTimer;
+        private float _dodgeTimer;
         private float _poisonTimer;
         private float _poisonRate;
         private float _poisonCarry;
@@ -69,7 +70,11 @@ namespace ShadowStrike.Player
 
         /// <summary>Health the poison has still to take.</summary>
         public int PoisonPending => _poisonTimer > 0f ? Mathf.CeilToInt(_poisonTimer * _poisonRate) : 0;
-        public bool IsInvincible => _invincibilityTimer > 0f;
+        public bool IsInvincible => _invincibilityTimer > 0f || IsDodging;
+        /// <summary>Slipping through harm by skill, as in a dash, without the flash of having been hurt.</summary>
+        public bool IsDodging => _dodgeTimer > 0f;
+        /// <summary>True while a dash moves the player; the stick has no say until it ends.</summary>
+        public bool IsCarried { get; set; }
         public bool IsDead => _currentHP <= 0;
         public bool IsMoving => _rb != null && _rb.linearVelocity.sqrMagnitude > 0.04f;
 
@@ -139,6 +144,7 @@ namespace ShadowStrike.Player
             }
 
             _moveInput = joystick != null ? joystick.Direction : Vector2.zero;
+            _dodgeTimer = Mathf.Max(0f, _dodgeTimer - Time.deltaTime);
             TickPoison(Time.deltaTime);
 
             if (_invincibilityTimer > 0f)
@@ -147,7 +153,7 @@ namespace ShadowStrike.Player
                 UpdateInvincibilityVisual();
             }
 
-            UpdateAnimator(_moveInput.magnitude);
+            UpdateAnimator(IsCarried ? 1f : _moveInput.magnitude);
         }
 
         private void FixedUpdate()
@@ -157,6 +163,7 @@ namespace ShadowStrike.Player
                 _rb.linearVelocity = Vector3.zero;
                 return;
             }
+            if (IsCarried) return;
 
             Vector3 desiredDir = new Vector3(_moveInput.x, 0f, _moveInput.y);
             float inputMagnitude = Mathf.Clamp01(desiredDir.magnitude);
@@ -201,11 +208,13 @@ namespace ShadowStrike.Player
 
         public void GrantInvincibility(float seconds) => _invincibilityTimer = Mathf.Max(_invincibilityTimer, seconds);
 
+        public void Dodge(float seconds) => _dodgeTimer = Mathf.Max(_dodgeTimer, seconds);
+
         /// <summary>Damage over time. A new dose refreshes the old one; it never kills on its own.</summary>
         public void ApplyPoison(float perSecond, float seconds)
         {
             if (perSecond <= 0f || seconds <= 0f || IsDead) return;
-            _poisonRate = perSecond * RunModifiers.Active.EnemyDamageMultiplier;
+            _poisonRate = perSecond * RunModifiers.Active.EnemyDamageMultiplier * RunModifiers.Active.DamageTaken;
             _poisonTimer = seconds;
         }
 
@@ -255,14 +264,15 @@ namespace ShadowStrike.Player
                 return;
             }
 
-            _invincibilityTimer = hitInvincibilityTime + RunModifiers.Active.HitInvincibilityBonus;
-            LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.EnemyDamageMultiplier)), flinch: true);
+            _invincibilityTimer = hitInvincibilityTime;
+            LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.EnemyDamageMultiplier * RunModifiers.Active.DamageTaken)), flinch: true);
         }
 
         /// <summary>Standing in the storm hurts steadily, so it ignores the moment of safety after a hit.</summary>
         public void TakeStormDamage(int damage)
         {
-            if (damage > 0 && !IsDead) LoseHealth(damage, flinch: false); // running out of it must not stutter
+            if (damage <= 0 || IsDead) return;
+            LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.DamageTaken)), flinch: false); // running out of it must not stutter
         }
 
         private void LoseHealth(int damage, bool flinch)
@@ -373,6 +383,8 @@ namespace ShadowStrike.Player
             maxHP = _baseMaxHP;
             _currentHP = maxHP;
             _invincibilityTimer = 0f;
+            _dodgeTimer = 0f;
+            IsCarried = false;
             CurePoison();
             _hidingOverlapCount = 0;
             _moveInput = Vector2.zero;

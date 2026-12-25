@@ -37,6 +37,7 @@ namespace ShadowStrike.Endless
 
         private CombatFeedback _feedback;
         private XpOrbs _orbs;
+        private Loadout _loadout;
 
         public float TotalOriginShiftZ { get; private set; }
         /// <summary>The room the player is in, and its number counted from 0.</summary>
@@ -55,6 +56,7 @@ namespace ShadowStrike.Endless
             if (guardPool == null) guardPool = FindAnyObjectByType<GuardPool>();
             _feedback = FindAnyObjectByType<CombatFeedback>();
             _orbs = FindAnyObjectByType<XpOrbs>();
+            _loadout = FindAnyObjectByType<Loadout>();
 
             PrewarmPools();
         }
@@ -173,6 +175,8 @@ namespace ShadowStrike.Endless
             Projectile.ApplyOriginShiftToAllActive(delta);
             Bomb.ShiftOrigin(delta);
             player.GetComponent<PlayerAbilities>()?.ShiftOrigin(delta);
+            player.GetComponent<PlayerDash>()?.ShiftOrigin(delta);
+            if (_loadout != null) _loadout.ShiftOrigin(delta);
             AlarmNet.ShiftOrigin(delta);
             if (_feedback != null) _feedback.ShiftOrigin(delta);
             if (_orbs != null) _orbs.ShiftOrigin(delta);
@@ -181,67 +185,6 @@ namespace ShadowStrike.Endless
             _nextEntrance += delta;
             TotalOriginShiftZ += shiftZ;
             return true;
-        }
-
-        public GuardBase FindNearestAliveGuard(Vector3 origin, float maxRadius, bool excludeBoss)
-        {
-            GuardBase best = null;
-            float bestSqr = maxRadius * maxRadius;
-            foreach (EndlessChunkInstance room in _activeChunks)
-            {
-                foreach (GuardBase guard in room.Guards)
-                {
-                    if (guard == null || !guard.gameObject.activeSelf || guard.CurrentState == GuardState.Dead) continue;
-                    if (excludeBoss && guard.IsBoss) continue;
-                    float sqr = Flat(guard.transform.position - origin).sqrMagnitude;
-                    if (sqr <= 0.05f || sqr > bestSqr) continue;
-                    bestSqr = sqr;
-                    best = guard;
-                }
-            }
-            return best;
-        }
-
-        public void ReduceNearbySentinelAwareness(Vector3 origin, float radius, float fraction)
-        {
-            foreach (EndlessChunkInstance room in _activeChunks)
-            {
-                foreach (GuardBase guard in room.Guards)
-                {
-                    if (guard is SentinelGuard sentinel && sentinel.gameObject.activeSelf && sentinel.CurrentState != GuardState.Dead
-                        && Flat(sentinel.transform.position - origin).sqrMagnitude <= radius * radius)
-                    {
-                        sentinel.ReduceAwareness(fraction);
-                    }
-                }
-            }
-        }
-
-        public bool TryEmpNearestLaser(Vector3 origin, float radius, float disableDuration)
-        {
-            LaserHazard best = null;
-            float bestSqr = radius * radius;
-            foreach (EndlessChunkInstance room in _activeChunks)
-            {
-                foreach (LaserHazard laser in room.Lasers)
-                {
-                    if (!laser.gameObject.activeInHierarchy) continue;
-                    float sqr = Flat(laser.transform.position - origin).sqrMagnitude;
-                    if (sqr > bestSqr) continue;
-                    bestSqr = sqr;
-                    best = laser;
-                }
-            }
-            if (best == null) return false;
-            best.TriggerEmpDisable(disableDuration);
-            return true;
-        }
-
-        private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
-
-        public void StunTurrets(Vector3 origin, float radius, float seconds)
-        {
-            foreach (EndlessChunkInstance room in _activeChunks) room.StunTurrets(origin, radius, seconds);
         }
 
         /// <summary>For testing: straight to this zone's boss.</summary>

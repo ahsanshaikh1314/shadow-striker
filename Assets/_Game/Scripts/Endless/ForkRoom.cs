@@ -30,6 +30,7 @@ namespace ShadowStrike.Endless
         private EndlessProgressionController _progression;
         private NavGrid _nav;
         private readonly RewardType[] _rewards = new RewardType[2];
+        private readonly CardSchool[] _schools = new CardSchool[2];
 
         /// <summary>The side taken, or -1 while both are open.</summary>
         public int Chosen { get; private set; } = -1;
@@ -52,12 +53,13 @@ namespace ShadowStrike.Endless
             {
                 RewardType[] choices = room.Definition.lanes[i].rewards;
                 _rewards[i] = choices[rng.Next(choices.Length)];
+                _schools[i] = CardCatalog.Masters[rng.Next(CardCatalog.Masters.Length)];
                 int seal = room.SealOf(i);
                 sides[i].door.Shut(0);
                 sides[i].door.Open(burst: false);
                 sides[i].exit.Shut(seal);
-                sides[i].sign.color = RewardPedestal.ColourOf(_rewards[i]);
-                sides[i].sign.text = RewardPedestal.NameOf(_rewards[i])
+                sides[i].sign.color = ColourOf(i);
+                sides[i].sign.text = NameOf(i)
                     + (seal > 0 ? $"\n<size=62%><color=#FF8A7A>{seal} TO KILL</color></size>" : "\n<size=62%><color=#C8D4EA>SNEAK PAST</color></size>");
             }
         }
@@ -89,15 +91,24 @@ namespace ShadowStrike.Endless
             Chosen = side;
             sides[1 - side].door.Shut(0);
             if (_nav != null) _nav.Rebuild();
-            RewardType reward = _rewards[side];
-            prize.Offer((int)reward, RewardPedestal.NameOf(reward), RewardPedestal.ColourOf(reward), () => Take(reward));
+            prize.Offer((int)_rewards[side], NameOf(side), ColourOf(side), () => Take(side));
             _room.ObjectiveChanged();
         }
 
-        private void Take(RewardType reward)
+        private void Take(int side)
         {
             PrizeTaken = true;
-            if (_progression != null) _progression.Give(reward, prize.transform.position);
+            if (_progression == null) return;
+            if (_rewards[side] == RewardType.School) _progression.PromiseSchool(_schools[side]);
+            else _progression.Give(_rewards[side], prize.transform.position);
         }
+
+        private string NameOf(int side) => _rewards[side] == RewardType.School
+            ? $"{CardCatalog.NameOf(_schools[side])} CARDS"
+            : RewardPedestal.NameOf(_rewards[side]);
+
+        private Color ColourOf(int side) => _rewards[side] == RewardType.School
+            ? CardCatalog.ColourOf(_schools[side])
+            : RewardPedestal.ColourOf(_rewards[side]);
     }
 }

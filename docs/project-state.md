@@ -4,14 +4,16 @@ Start here. Last updated 2026-12-25.
 
 ## Where the work stands
 
-- Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
-- **In progress:** endless mode as a roguelike, in phases ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)). Phase 1 (storm, growth, levels) and phase 2 (rooms, seals, forks, shrines, zones) are built and tested by script; the owner has given no feedback on either yet and asked for phase 3: the dash, weapons and cards. Stop for their feedback after each phase.
+- Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
+- Endless phase 3 (dash, weapons, cards) is committed locally, not pushed. The owner is away and asked for phases 4 to 6 to be finished, tested and committed one by one without waiting for them.
+- `origin/main` has two commits of a teammate's that are not merged here (13 generated material files). Merge them before pushing.
+- **In progress:** endless mode as a roguelike, in phases ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)). Phases 1 (storm, growth, levels), 2 (rooms, seals, forks, shrines, zones) and 3 (dash, weapons, cards) are built and tested by script. The owner has given no feedback on how any of them plays, so ask for it. Stop after each phase. Next: phase 4, five bosses, their arenas and relics.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now
 
 - 15 campaign levels built from text floor plans (`Editor/LevelPlans.cs`), each a different building shape.
-- Endless mode: 23 hand-made rooms and a boss arena (`Editor/EndlessRooms.cs`), dealt in a new order, filled with new enemies and mirrored at random on every run, through five zones.
+- Endless mode: 23 hand-made rooms and a boss arena (`Editor/EndlessRooms.cs`), dealt in a new order, filled with new enemies and mirrored at random on every run, through five zones. The player picks one of three weapons, has a dash, and builds a hand from 26 cards in four schools (`Endless/Cards/`).
 - Player: 100 HP, joystick, automatic kills, bush ambushes, drag-to-aim chime, stealth-charged super (three to buy), coins and paid healing.
 - Enemies: Warden (alarm and halberd), Gunner, Hunter, Sniper, Lookout, Ninja, Bomber, Spitter, turrets with floor switches, armoured guards, multi-hit bosses.
 - Level pieces: keys and locked doors, glass, lasers (alarm lasers from level 9), hiding spots, floor coins.
@@ -47,7 +49,7 @@ Do not reverse these without being asked.
 - The two `.mp3` music tracks have no recorded source or licence.
 - The original design document (`.docx`) is out of date.
 - Art pass not started. Free CC0 candidates discussed: KayKit Adventurers, Skeletons, Character Animations and Dungeon packs; Kenney and OpenGameArt audio.
-- Endless mode has no floor coins, one boss for every zone (four more come in phase 4) and champions without special traits (phase 5).
+- Endless mode has no floor coins, one boss for every zone (four more come in phase 4), champions without special traits and only one kind of dash (phase 5). Its balance rests on a paper model and on bots, not on people.
 - No on-screen icon shows that a key is held.
 - The automated route check ignores attacks, second hits and bodies.
 
