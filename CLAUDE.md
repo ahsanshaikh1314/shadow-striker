@@ -37,6 +37,6 @@ For subsystem behavior and the build workflow, see [`docs/`](docs/). These docs 
 
 ## Avoid Unless Needed
 
-Do not read `ProjectSettings/*.asset`, `Packages/*`, `.vscode/*`, or `*.meta` files unless the task specifically requires them. Do not read generated content under `Assets/_Game/Scenes/`, `Assets/_Game/Prefabs/`, `Assets/_Game/Art/`, `Assets/_Game/Data/`, or `Assets/_Game/Animations/` directly; use [`docs/asset-generation.md`](docs/asset-generation.md) for generated asset structure and [`docs/levels.md`](docs/levels.md) for level layouts.
+Do not read `ProjectSettings/*.asset`, `Packages/*`, `.vscode/*`, or `*.meta` files unless the task specifically requires them. Do not read generated content under `Assets/_Game/Scenes/`, `Assets/_Game/Prefabs/`, `Assets/_Game/Art/`, `Assets/_Game/Data/`, or `Assets/_Game/Animations/` directly; use [`docs/asset-generation.md`](docs/asset-generation.md) for generated asset structure and [`docs/levels.md`](docs/levels.md) for level layouts. Third-party source packs under `Assets/` are separate from `_Game`; see [`docs/imported-assets.md`](docs/imported-assets.md).
 
 `Assets/_Game/Scripts/Editor/*.cs` is not noise: it is the source of truth for prefab, material, and animation structure. Read it when [`docs/asset-generation.md`](docs/asset-generation.md) does not answer the question.

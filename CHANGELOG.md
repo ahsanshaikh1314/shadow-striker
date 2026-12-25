@@ -23,6 +23,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## 2026-12-25
 
+- Imported third-party source packs: Adjustable Slash VFX, Alebardium Bloodlines UI, Maze modular kit, Modern GDR icons, Same Gev Dudios sci-fi robots and Timofei Shukshin UI sounds; documented under `docs/imported-assets.md`.
 - **Combat update:** 100 HP; no more instant death; Warden alarm; Ninja, Sniper, Lookout, Bomber, Spitter and turrets; armoured guards and multi-hit bosses; drag-to-aim chime; stealth-charged supers bought with coins.
 - **Stealth:** strike from bushes, shorter guard sight, hiding spots on every level from 2, knockback when a guard survives a hit.
 - **Fixed:** endless mode's growing lag (a new chunk was spawned every frame); floor coins now pay when picked up.
