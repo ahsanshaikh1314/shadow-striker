@@ -98,6 +98,7 @@ namespace ShadowStrike.Editor
             BuildSentinelController();
             BuildGunnerController();
             BuildBossController();
+            CreateController("MenuAnimator.controller").layers[0].stateMachine.AddState("Idle").motion = LoadBlinkClip("Movement/Idle.fbx", "Idle");
         }
 
         /// <summary>Puts a role's model under a character, dressed, armed and animated.</summary>

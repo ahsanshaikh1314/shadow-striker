@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using ShadowStrike.Core;
 using ShadowStrike.Endless;
@@ -392,7 +392,6 @@ namespace ShadowStrike.Editor
             loadoutSo.FindProperty("player").objectReferenceValue = player;
             loadoutSo.FindProperty("storm").objectReferenceValue = storm;
             loadoutSo.FindProperty("lightning").objectReferenceValue = lightning;
-            loadoutSo.FindProperty("smokeMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Smoke.mat", new Color(0.45f, 0.49f, 0.62f, 0.26f), transparent: true);
             loadoutSo.FindProperty("smokeFloorMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_SmokeFloor.mat", new Color(0.36f, 0.32f, 0.62f, 0.42f), transparent: true);
             loadoutSo.FindProperty("poisonMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_PoisonCloud.mat", new Color(0.55f, 0.95f, 0.25f, 0.34f), transparent: true);
             loadoutSo.FindProperty("spikeMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Spike.mat", new Color(0.75f, 0.95f, 0.45f, 1f), transparent: false);
@@ -460,7 +459,8 @@ namespace ShadowStrike.Editor
         private static EndlessHUDController BuildEndlessHUDCanvas()
         {
             TMP_FontAsset font = LoadTmpFont();
-            Sprite whiteSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{ShadowStrikeAssetBuilder.ArtRoot}/UI_White.png");
+            ShadowStrikeUIBuilder.Prepare();
+            Sprite brush = ShadowStrikeUIBuilder.Brush;
 
             GameObject canvasObj = new GameObject("EndlessHUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(EndlessHUDController));
             Canvas canvas = canvasObj.GetComponent<Canvas>();
@@ -486,18 +486,20 @@ namespace ShadowStrike.Editor
 
             // Top Run Bar (below GameHUD HP pips)
             GameObject topBar = CreateRect("TopRunBar", run, new Vector2(0.04f, 0.84f), new Vector2(0.96f, 0.91f));
-            TMP_Text distTxt = CreateHudText("DistanceText", topBar.transform, font, "0m", 38, new Vector2(0f, 0.35f), new Vector2(0.35f, 1f), TextAlignmentOptions.Left, Color.white);
+            Inked(CreateRect("Plate", topBar.transform, new Vector2(-0.01f, 0f), new Vector2(1.01f, 1.02f))).color = new Color(UITheme.HudChip.r, UITheme.HudChip.g, UITheme.HudChip.b, 0.66f);
+            topBar.GetComponentInChildren<Image>().raycastTarget = false;
+            TMP_Text distTxt = CreateHudText("DistanceText", topBar.transform, font, "0m", 38, new Vector2(0.02f, 0.35f), new Vector2(0.35f, 1f), TextAlignmentOptions.Left, Color.white);
             TMP_Text tierTxt = CreateHudText("TierText", topBar.transform, font, "ZONE 1", 28, new Vector2(0.35f, 0.35f), new Vector2(0.68f, 1f), TextAlignmentOptions.Center, new Color(0.22f, 0.70f, 0.67f, 1f));
-            TMP_Text lvlTxt = CreateHudText("LevelText", topBar.transform, font, "LV 1", 32, new Vector2(0.68f, 0.35f), new Vector2(1f, 1f), TextAlignmentOptions.Right, new Color(0.95f, 0.79f, 0.30f, 1f));
+            TMP_Text lvlTxt = CreateHudText("LevelText", topBar.transform, font, "LV 1", 32, new Vector2(0.68f, 0.35f), new Vector2(0.98f, 1f), TextAlignmentOptions.Right, UITheme.Gold);
 
             GameObject xpBg = CreateRect("XPBarBg", topBar.transform, new Vector2(0f, 0.05f), new Vector2(1f, 0.25f));
-            Image xpBgImg = xpBg.AddComponent<Image>();
-            xpBgImg.color = new Color(0.12f, 0.14f, 0.20f, 0.85f);
+            Image xpBgImg = Inked(xpBg);
+            xpBgImg.color = UITheme.HudChip;
             xpBgImg.raycastTarget = false;
 
             GameObject xpFill = CreateRect("XPBarFill", xpBg.transform, Vector2.zero, Vector2.one);
             Image xpFillImg = xpFill.AddComponent<Image>();
-            xpFillImg.sprite = whiteSprite;
+            xpFillImg.sprite = brush;
             xpFillImg.type = Image.Type.Filled;
             xpFillImg.fillMethod = Image.FillMethod.Horizontal;
             xpFillImg.fillAmount = 0f;
@@ -506,24 +508,24 @@ namespace ShadowStrike.Editor
 
             // Storm meter: the safe ground left behind the player, and how bad the storm is
             GameObject stormBar = CreateRect("StormBar", run, new Vector2(0.04f, 0.803f), new Vector2(0.96f, 0.832f));
-            Image stormBg = stormBar.AddComponent<Image>();
-            stormBg.color = new Color(0.08f, 0.09f, 0.14f, 0.9f);
+            Image stormBg = Inked(stormBar);
+            stormBg.color = UITheme.HudChip;
             stormBg.raycastTarget = false;
-            Image stormFillImg = CreateFill("StormFill", stormBar.transform, whiteSprite, new Color(0.22f, 0.70f, 0.67f, 1f));
+            Image stormFillImg = CreateFill("StormFill", Inside(stormBar, 7f), brush, new Color(0.22f, 0.70f, 0.67f, 1f));
             stormFillImg.fillAmount = 1f;
             TMP_Text stormDistTxt = CreateHudText("StormDistance", stormBar.transform, font, "STORM", 28, new Vector2(0.02f, 0f), new Vector2(0.45f, 1f), TextAlignmentOptions.Left, Color.white);
             TMP_Text stormStageTxt = CreateHudText("StormStage", stormBar.transform, font, "RISING WIND", 28, new Vector2(0.40f, 0f), new Vector2(0.98f, 1f), TextAlignmentOptions.Right, Color.white);
 
             // Streak Badge
             GameObject streakObj = CreateRect("StreakBadge", run, new Vector2(0.04f, 0.762f), new Vector2(0.46f, 0.796f));
-            Image streakBg = streakObj.AddComponent<Image>();
-            streakBg.color = new Color(0.85f, 0.24f, 0.28f, 0.90f);
+            Image streakBg = Inked(streakObj);
+            streakBg.color = UITheme.Crimson;
             streakBg.raycastTarget = false;
             TMP_Text streakTxt = CreateHudText("StreakText", streakObj.transform, font, "2x STREAK", 24, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, Color.white);
 
             // What the gate is waiting for, and an arrow to it once it is open
             GameObject objective = CreateRect("ObjectiveBadge", run, new Vector2(0.48f, 0.762f), new Vector2(0.96f, 0.796f));
-            Image objectiveBg = objective.AddComponent<Image>();
+            Image objectiveBg = Inked(objective);
             objectiveBg.color = new Color(0.42f, 0.13f, 0.18f, 0.92f);
             objectiveBg.raycastTarget = false;
             TMP_Text objectiveTxt = CreateHudText("ObjectiveText", objective.transform, font, string.Empty, 26, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f), TextAlignmentOptions.Center, Color.white);
@@ -540,25 +542,25 @@ namespace ShadowStrike.Editor
 
             // Boss health
             GameObject bossBar = CreateRect("BossBar", run, new Vector2(0.12f, 0.715f), new Vector2(0.88f, 0.752f));
-            Image bossBg = bossBar.AddComponent<Image>();
-            bossBg.color = new Color(0.08f, 0.09f, 0.14f, 0.92f);
+            Image bossBg = Inked(bossBar);
+            bossBg.color = UITheme.HudChip;
             bossBg.raycastTarget = false;
-            Image bossFillImg = CreateFill("BossFill", bossBar.transform, whiteSprite, new Color(0.88f, 0.22f, 0.30f, 1f));
+            Image bossFillImg = CreateFill("BossFill", Inside(bossBar, 9f), brush, UITheme.Crimson);
             TMP_Text bossTxt = CreateHudText("BossText", bossBar.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, Color.white);
 
             // Status Banner
             GameObject bannerObj = CreateRect("StatusBanner", run, new Vector2(0.10f, 0.655f), new Vector2(0.90f, 0.705f));
-            Image bannerBg = bannerObj.AddComponent<Image>();
-            bannerBg.color = new Color(0.08f, 0.10f, 0.14f, 0.85f);
+            Image bannerBg = Inked(bannerObj);
+            bannerBg.color = UITheme.HudChip;
             bannerBg.raycastTarget = false;
-            TMP_Text bannerTxt = CreateHudText("BannerText", bannerObj.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
+            TMP_Text bannerTxt = CreateHudText("BannerText", bannerObj.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, UITheme.Gold);
 
             // A boss's name and how to get at it
             GameObject intro = CreateRect("BossIntro", run, new Vector2(0.06f, 0.56f), new Vector2(0.94f, 0.645f));
-            Image introBg = intro.AddComponent<Image>();
-            introBg.color = new Color(0.06f, 0.07f, 0.11f, 0.9f);
+            Image introBg = Inked(intro);
+            introBg.color = UITheme.HudChip;
             introBg.raycastTarget = false;
-            TMP_Text introName = CreateHudText("BossName", intro.transform, font, string.Empty, 56, new Vector2(0.02f, 0.45f), new Vector2(0.98f, 0.98f), TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
+            TMP_Text introName = CreateHudText("BossName", intro.transform, font, string.Empty, 56, new Vector2(0.02f, 0.45f), new Vector2(0.98f, 0.98f), TextAlignmentOptions.Center, UITheme.Gold);
             TMP_Text introHint = CreateHudText("BossHint", intro.transform, font, string.Empty, 30, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.46f), TextAlignmentOptions.Center, Color.white);
             introHint.enableAutoSizing = true;
             introHint.fontSizeMin = 20f;
@@ -609,11 +611,11 @@ namespace ShadowStrike.Editor
         // have ready is listed across from it.
         private static void BuildDashAndStatus(Transform safe, SerializedObject hud)
         {
-            ShadowStrikeUIBuilder.Prepare();
             Vector2 aboveZone = new Vector2(1f, 0.34f);
-            Image dash = ShadowStrikeUIBuilder.Pill("DashButton", safe, new Color(0.16f, 0.50f, 0.56f, 1f), aboveZone, new Vector2(-128f, 124f), new Vector2(208f, 208f));
+            Image dash = ShadowStrikeUIBuilder.Round("DashButton", safe, UITheme.Teal, aboveZone, new Vector2(-128f, 124f), 216f);
             dash.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            ShadowStrikeUIBuilder.Label(dash.transform, "Label", "DASH", 46f, Color.white, Vector2.zero, new Vector2(180f, 80f));
+            ShadowStrikeUIBuilder.Label(dash.transform, "Label", "DASH", 32f, UITheme.Text, new Vector2(0f, -32f), new Vector2(130f, 46f));
+            ShadowStrikeUIBuilder.Icon("Icon", dash.transform, AssetDatabase.LoadAssetAtPath<Sprite>($"{ShadowStrikeAssetBuilder.ArtRoot}/UI/ui_school_dash.png"), UITheme.Text, new Vector2(0f, 24f), 62f);
             Image shade = CreateRect("Shade", dash.transform, Vector2.zero, Vector2.one).AddComponent<Image>();
             shade.sprite = ShadowStrikeUIBuilder.Circle;
             shade.color = new Color(0.03f, 0.05f, 0.09f, 0.72f);
@@ -636,11 +638,11 @@ namespace ShadowStrike.Editor
             const int Cards = 4, Pips = 5; // the fourth is for the Golden Mask
             TMP_FontAsset font = LoadTmpFont();
             GameObject screen = CreateRect("Draft", safe, new Vector2(-0.1f, -0.1f), new Vector2(1.1f, 1.1f));
-            screen.AddComponent<Image>().color = new Color(0.01f, 0.02f, 0.05f, 0.94f);
+            screen.AddComponent<Image>().color = new Color(0.02f, 0.015f, 0.02f, 0.94f);
             Transform page = CreateRect("Page", screen.transform, new Vector2(1f / 12f, 1f / 12f), new Vector2(11f / 12f, 11f / 12f)).transform;
 
             TMP_Text title = CreateHudText("Title", page, font, "CHOOSE A CARD", 60, new Vector2(0.04f, 0.885f), new Vector2(0.96f, 0.945f), TextAlignmentOptions.Center, Color.white);
-            TMP_Text note = CreateHudText("Note", page, font, string.Empty, 32, new Vector2(0.05f, 0.795f), new Vector2(0.95f, 0.88f), TextAlignmentOptions.Center, new Color(0.78f, 0.83f, 0.92f, 1f));
+            TMP_Text note = CreateHudText("Note", page, font, string.Empty, 32, new Vector2(0.05f, 0.795f), new Vector2(0.95f, 0.88f), TextAlignmentOptions.Center, UITheme.Muted);
             note.enableAutoSizing = true;
             note.fontSizeMin = 18f;
             note.fontSizeMax = 32f;
@@ -667,7 +669,7 @@ namespace ShadowStrike.Editor
 
                 GameObject face = CreateRect("Face", card.transform, Vector2.zero, Vector2.one);
                 Inset(face, 8f);
-                Rounded(face).color = new Color(0.115f, 0.14f, 0.205f, 1f);
+                Inked(face).color = new Color(0.13f, 0.115f, 0.135f, 1f);
                 face.GetComponent<Image>().raycastTarget = false;
 
                 discs[i] = ShadowStrikeUIBuilder.Icon("Disc", face.transform, ShadowStrikeUIBuilder.Circle, Color.gray, Vector2.zero, 190f);
@@ -679,7 +681,7 @@ namespace ShadowStrike.Editor
                 names[i].enableAutoSizing = true;
                 names[i].fontSizeMin = 30f;
                 names[i].fontSizeMax = 52f;
-                texts[i] = CreateHudText("Text", face.transform, font, string.Empty, 41, new Vector2(0.255f, 0.05f), new Vector2(0.97f, 0.55f), TextAlignmentOptions.TopLeft, new Color(0.86f, 0.89f, 0.95f, 1f));
+                texts[i] = CreateHudText("Text", face.transform, font, string.Empty, 41, new Vector2(0.255f, 0.05f), new Vector2(0.97f, 0.55f), TextAlignmentOptions.TopLeft, UITheme.Text);
                 texts[i].textWrappingMode = TextWrappingModes.Normal;
                 texts[i].enableAutoSizing = true;
                 texts[i].fontSizeMin = 28f;
@@ -694,8 +696,8 @@ namespace ShadowStrike.Editor
                 }
             }
 
-            Button reroll = DraftButton("Reroll", page, new Vector2(0.045f, 0.035f), new Vector2(0.49f, 0.105f), new Color(0.26f, 0.23f, 0.46f, 1f), out TMP_Text rerollText);
-            Button skip = DraftButton("Skip", page, new Vector2(0.51f, 0.035f), new Vector2(0.955f, 0.105f), new Color(0.20f, 0.26f, 0.36f, 1f), out TMP_Text skipText);
+            Button reroll = DraftButton("Reroll", page, new Vector2(0.045f, 0.035f), new Vector2(0.49f, 0.105f), UITheme.PanelRaised, out TMP_Text rerollText);
+            Button skip = DraftButton("Skip", page, new Vector2(0.51f, 0.035f), new Vector2(0.955f, 0.105f), UITheme.PanelRaised, out TMP_Text skipText);
 
             hud.FindProperty("draftRoot").objectReferenceValue = screen;
             hud.FindProperty("draftTitle").objectReferenceValue = title;
@@ -726,7 +728,7 @@ namespace ShadowStrike.Editor
             summary.SetActive(false);
 
             Transform draft = safe.Find("Draft/Page");
-            Button open = DraftButton("Records", draft, new Vector2(0.28f, 0.035f), new Vector2(0.72f, 0.105f), new Color(0.36f, 0.29f, 0.12f, 1f), out TMP_Text openText);
+            Button open = DraftButton("Records", draft, new Vector2(0.28f, 0.035f), new Vector2(0.72f, 0.105f), UITheme.PanelRaised, out TMP_Text openText);
             openText.text = "RECORDS";
             hud.FindProperty("recordsButton").objectReferenceValue = open;
 
@@ -742,16 +744,16 @@ namespace ShadowStrike.Editor
         {
             TMP_FontAsset font = LoadTmpFont();
             GameObject screen = CreateRect(name, safe, new Vector2(-0.1f, -0.1f), new Vector2(1.1f, 1.1f));
-            screen.AddComponent<Image>().color = new Color(0.01f, 0.02f, 0.05f, 0.96f); // also stops taps reaching what is behind
+            screen.AddComponent<Image>().color = new Color(0.02f, 0.015f, 0.02f, 0.99f); // also stops taps reaching what is behind
             Transform page = CreateRect("Page", screen.transform, new Vector2(1f / 12f, 1f / 12f), new Vector2(11f / 12f, 11f / 12f)).transform;
 
-            title = CreateHudText("Title", page, font, string.Empty, 68, new Vector2(0.04f, 0.87f), new Vector2(0.96f, 0.95f), TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
+            title = CreateHudText("Title", page, font, string.Empty, 68, new Vector2(0.04f, 0.87f), new Vector2(0.96f, 0.95f), TextAlignmentOptions.Center, UITheme.Gold);
             body = CreateHudText("Body", page, font, string.Empty, 36, new Vector2(0.07f, 0.15f), new Vector2(0.93f, 0.85f), TextAlignmentOptions.Top, Color.white);
             body.textWrappingMode = TextWrappingModes.Normal;
             body.enableAutoSizing = true;
             body.fontSizeMin = 22f;
             body.fontSizeMax = 36f;
-            button = DraftButton("Way", page, new Vector2(0.25f, 0.045f), new Vector2(0.75f, 0.12f), new Color(0.16f, 0.50f, 0.56f, 1f), out TMP_Text label);
+            button = DraftButton("Way", page, new Vector2(0.25f, 0.045f), new Vector2(0.75f, 0.12f), UITheme.Crimson, out TMP_Text label);
             label.text = way;
             return screen;
         }
@@ -764,6 +766,24 @@ namespace ShadowStrike.Editor
             Button button = obj.AddComponent<Button>();
             obj.AddComponent<PressFeedback>();
             return button;
+        }
+
+        // The dark, ragged plate behind bars, badges and cards.
+        private static Image Inked(GameObject obj)
+        {
+            Image image = obj.AddComponent<Image>();
+            image.sprite = ShadowStrikeUIBuilder.Ink;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1.4f;
+            return image;
+        }
+
+        // Room for a bar's fill, so that the plate's edge shows round it.
+        private static Transform Inside(GameObject bar, float by)
+        {
+            GameObject inner = CreateRect("Inside", bar.transform, Vector2.zero, Vector2.one);
+            Inset(inner, by);
+            return inner.transform;
         }
 
         private static Image Rounded(GameObject obj)
@@ -802,11 +822,7 @@ namespace ShadowStrike.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        private static TMP_FontAsset LoadTmpFont()
-        {
-            TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>($"{ShadowStrikeAssetBuilder.ArtRoot}/Fonts/ShadowStrike_TMP_Font.asset");
-            return font != null ? font : TMP_Settings.defaultFontAsset;
-        }
+        private static TMP_FontAsset LoadTmpFont() => ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
 
         private static GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
         {
@@ -838,7 +854,7 @@ namespace ShadowStrike.Editor
             txt.font = font;
             txt.text = textValue;
             txt.fontSize = fontSize;
-            txt.fontStyle = FontStyles.Bold;
+            txt.fontStyle = FontStyles.Normal; // the font itself is heavy
             txt.alignment = align;
             txt.color = color;
             txt.raycastTarget = false;

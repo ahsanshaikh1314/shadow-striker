@@ -27,7 +27,8 @@ namespace ShadowStrike.UI
                 var type = (SuperType)i;
                 cardButtons[i].onClick.AddListener(() =>
                 {
-                    SuperShop.BuyOrEquip(type);
+                    bool bought = !SuperShop.Owns(type);
+                    if (SuperShop.BuyOrEquip(type)) UiSounds.Play(bought ? UiSound.Buy : UiSound.Tap);
                     Refresh();
                 });
             }
@@ -53,7 +54,7 @@ namespace ShadowStrike.UI
                 bool equipped = SuperShop.Equipped == type;
                 cardStates[i].text = equipped ? "EQUIPPED" : owned ? "TAP TO EQUIP" : $"BUY - {SuperShop.Prices[i]} COINS";
                 cardStates[i].color = equipped ? UITheme.Gold : UITheme.Text;
-                cardBackgrounds[i].color = equipped ? UITheme.Teal : UITheme.PanelRaised;
+                cardBackgrounds[i].color = equipped ? UITheme.Crimson : UITheme.PanelRaised;
                 cardButtons[i].interactable = owned || Wallet.Balance >= SuperShop.Prices[i];
             }
         }

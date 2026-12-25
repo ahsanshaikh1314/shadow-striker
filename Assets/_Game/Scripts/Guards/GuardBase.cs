@@ -183,9 +183,12 @@ namespace ShadowStrike.Guards
         protected float LookTurnSpeed => settings != null ? settings.lookTurnSpeedDegPerSec : 90f;
         protected float LookPauseDuration => settings != null ? settings.lookPauseDuration : 1.6f;
 
+        private HitFlash _look;
+
         protected virtual void Awake()
         {
             Sensor = GetComponent<VisionSensor>();
+            _look = GetComponent<HitFlash>();
             if (settings != null)
             {
                 Sensor.SetSettings(settings);
@@ -797,6 +800,8 @@ namespace ShadowStrike.Guards
             _hitsLeft = Mathf.Max(0, _hitsLeft - damage);
             if (_hitsLeft <= _fullHealth * RunModifiers.Active.ExecuteShare * (isBoss ? BossExecuteShare : 1f)) _hitsLeft = 0;
             RefreshPips();
+            if (_look != null) _look.Flash();
+            if (!HurtByPoison) CharacterVfxHelper.SpawnSparks(transform.position + Vector3.up * 1.1f, transform.position - (Player != null ? Player.transform.position : transform.position), new Color(1f, 0.72f, 0.3f, 1f), _ambushed ? 16 : 9);
             GameEvents.RaiseGuardDamaged(this, damage, _ambushed);
         }
 
@@ -1094,6 +1099,7 @@ namespace ShadowStrike.Guards
         public virtual void ResetState()
         {
             CurrentState = GuardState.Patrol;
+            if (_look != null) _look.Clear();
             _isDying = false;
             _killWindUpTimer = 0f;
             _currentWaypointIndex = 0;
@@ -1368,6 +1374,8 @@ namespace ShadowStrike.Guards
             }
 
             if (animator != null) animator.speed = 1f;
+            if (_look != null) _look.GoDark();
+            CharacterVfxHelper.SpawnSparks(transform.position + Vector3.up * 0.8f, Vector3.up, new Color(1f, 0.6f, 0.25f, 1f), isBoss ? 40 : 18, isBoss ? 1.5f : 1.1f);
             Burst();
             GameEvents.RaiseGuardKilled(isBoss);
             GameEvents.RaiseGuardDefeated(this, _ambushed);

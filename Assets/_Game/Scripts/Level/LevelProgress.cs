@@ -113,6 +113,7 @@ namespace ShadowStrike.Level
             }
             Wallet.Reset();
             SuperShop.Reset();
+            SkinShop.Reset();
         }
     }
 }

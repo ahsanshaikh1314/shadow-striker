@@ -123,7 +123,8 @@ namespace ShadowStrike.Editor
                 $"{ShadowStrikeAudioBuilder.AudioRoot}/path-of-the-black-wind-ancient.mp3");
             menuAudioSo.ApplyModifiedPropertiesWithoutUndo();
 
-            ShadowStrikeUIBuilder.BuildMainMenu(registry);
+            MenuStageBuilder.BuildSounds();
+            ShadowStrikeUIBuilder.BuildMainMenu(registry, MenuStageBuilder.Build(cam));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ShadowStrike.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -327,46 +328,7 @@ namespace ShadowStrike.Editor
             AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Adjustable Slash VFX Pack/Textures/ParticleTextures/SingleParticles/{name}.png");
 
         /// <summary>Steam that rises out of a vent and thins away, some 15 soft puffs at a time.</summary>
-        public static void Steam(Transform parent)
-        {
-            var obj = new GameObject("Steam", typeof(ParticleSystem));
-            obj.transform.SetParent(parent, false);
-            obj.transform.localPosition = new Vector3(0f, 0.1f, 0f);
-            obj.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            ParticleSystem steam = obj.GetComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = steam.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.7f, 2.6f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.2f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(0.78f, 0.97f, 0.98f, 0.6f);
-            main.maxParticles = 26;
-            main.prewarm = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local; // endless shifts the world under it
-            ParticleSystem.EmissionModule emission = steam.emission;
-            emission.rateOverTime = 9f;
-            ParticleSystem.ShapeModule shape = steam.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(0.95f, 0.95f, 0.05f);
-            ParticleSystem.SizeOverLifetimeModule size = steam.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.35f));
-            ParticleSystem.ColorOverLifetimeModule fade = steam.colorOverLifetime;
-            fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
-            ParticleSystemRenderer look = obj.GetComponent<ParticleSystemRenderer>();
-            look.sharedMaterial = Soft("Mat_Steam", Picture("smoke_04"), Color.white, light: false);
-            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            look.receiveShadows = false;
-        }
-
-        /// <summary>A pool of light on the floor under something that glows.</summary>
-        public static void Pool(Transform parent, Vector3 at, float across, Material material)
-        {
-            GameObject pool = PlanGeometry.Primitive("LightPool", PrimitiveType.Quad, parent, material, at, new Vector3(across, across, 1f), new Vector3(90f, 0f, 0f));
-            pool.GetComponent<MeshRenderer>().receiveShadows = false;
-        }
+        public static void Steam(Transform parent) =>
+            SoftSmoke.Rise(parent, Soft("Mat_Steam", Picture("smoke_04"), Color.white, light: false), 0.95f, 9f, new Color(0.78f, 0.97f, 0.98f, 0.6f));
     }
 }

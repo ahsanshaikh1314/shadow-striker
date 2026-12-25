@@ -112,6 +112,8 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 ## Records and the run summary
 
+The summary also shows the coins the run paid.
+
 - **Records** (`EndlessProgress`, the only thing kept between runs): furthest distance and zone, most kills and bosses, best distance with each weapon, fastest kill of each boss. The page opens from the weapon choice; the menu's reset clears them.
 - **Summary** (`EndlessRunManager`, figures from `RunStats`): shown a moment after the fall, over the retry panel, with a CONTINUE button.
 - **Sources of harm:** wrap anything that hurts in `using (DamageTag.As("NAME"))`, or it is counted as the blade (dealt) or THE DARK (taken).

@@ -15,6 +15,7 @@ All third-party assets imported into `Assets/_Game/Art/ThirdParty/` and `Assets/
 | Bloodlines UI, Modern GDR icons, UI Sounds Pack, Adjustable Slash VFX | `Assets/Alebardium/`, `Assets/Modern GDR - Free icons pack/`, `Assets/Timofei Shukshin/`, `Assets/Adjustable Slash VFX Pack/` | Unity Asset Store (confirm) | Unity Asset Store EULA (confirm): **no redistribution in a public repository** | Menus, sounds and effects |
 | Four characters (`cyber-ninja`, `cyber-samurai`, `armored-samurai-mech`, `stylized-ninja`) | `Possible Assets/*.glb`; rigged by `Tools/CharacterRig` into `Assets/_Game/ArtSource/Characters/` | **Unknown** (added by a teammate) | **Unknown: confirm before release** | The player, its skins, the Ninja, the Shogun and the Twins |
 | Spider bot and armoured figure (`LowPoly_SpiderBot_Rzenn.fbx`, `Shanks.fbx`) | `Possible Assets/`; copies in `Assets/_Game/ArtSource/` | **Unknown** (added by a teammate) | **Unknown: confirm before release** | Turrets; statues in shrines |
+| Jost SemiBold | `Assets/Modern GDR - Free icons pack/01_Demo/Font/`; font asset in `Assets/_Game/Art/Fonts/` | Google Fonts, shipped with the icon pack | SIL Open Font License 1.1 (`Jost_OFL.txt`) | All text in the game |
 | Built-in UI Font (`LegacyRuntime.ttf`) | Unity Built-in Resources | Unity Engine | Unity Companion / Built-in | Used for HUD and menus without external font imports |
 
 ## Planned Third-Party Packs (Section 8)

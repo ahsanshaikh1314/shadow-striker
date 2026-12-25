@@ -1,371 +1,244 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace ShadowStrike.Core
 {
     /// <summary>
-    /// Lightweight pooled low-poly VFX helper (slash arcs, shadow puffs)
-    /// designed for mobile URP without runtime Instantiate/Destroy churn.
+    /// Blade arcs, puffs of smoke and sparks. All smoke in a scene is one particle system and all sparks another,
+    /// so a crowded fight costs two draw calls; arcs are kept and used again.
     /// </summary>
     public static class CharacterVfxHelper
     {
-        private static readonly Queue<SlashArcRunner> SlashPool = new Queue<SlashArcRunner>();
-        private static readonly Queue<SmokePuffRunner> SmokePool = new Queue<SmokePuffRunner>();
+        private const int MostSmoke = 160, MostSparks = 220;
 
-        private static Material _cachedAdditiveMat;
-        private static Material _cachedLitMat;
-        private static Mesh _cachedCubeMesh;
-        private static Mesh _cachedCrescentMesh;
-        private static bool _sceneHookRegistered;
+        private static readonly Queue<SlashArc> Arcs = new Queue<SlashArc>();
+        private static Mesh _arcMesh;
+        private static ParticleSystem _smoke, _sparks;
+        private static bool _hooked;
+
+        /// <summary>Which streak the player's blade leaves: in the order of Weapon.All.</summary>
+        public static int PlayerBlade { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
-            SlashPool.Clear();
-            SmokePool.Clear();
-            _sceneHookRegistered = false;
+            Arcs.Clear();
+            _smoke = _sparks = null;
+            _hooked = false;
+            PlayerBlade = 0;
         }
 
-        private static void EnsureSceneHook()
+        private static void Hook()
         {
-            if (_sceneHookRegistered)
-            {
-                return;
-            }
-            _sceneHookRegistered = true;
-            SceneManager.sceneUnloaded += _ =>
-            {
-                SlashPool.Clear();
-                SmokePool.Clear();
-            };
+            if (_hooked) return;
+            _hooked = true;
+            SceneManager.sceneUnloaded += _ => Arcs.Clear();
         }
 
         public static void Prewarm(int slashCount = 3, int smokeCount = 6)
         {
-            EnsureSceneHook();
-
-            while (SlashPool.Count < slashCount)
+            Hook();
+            while (Arcs.Count < slashCount)
             {
-                SlashArcRunner runner = CreateSlashRunner();
-                runner.gameObject.SetActive(false);
-                SlashPool.Enqueue(runner);
+                SlashArc arc = SlashArc.Create(ArcMesh());
+                arc.gameObject.SetActive(false);
+                Arcs.Enqueue(arc);
             }
-
-            while (SmokePool.Count < smokeCount)
-            {
-                SmokePuffRunner runner = CreateSmokeRunner();
-                runner.gameObject.SetActive(false);
-                SmokePool.Enqueue(runner);
-            }
+            Smoke();
+            Sparks();
         }
 
-        public static void SpawnSlashArc(Vector3 position, Quaternion rotation, Color color, float scale = 1.25f)
+        public static void SpawnSlashArc(Vector3 position, Quaternion rotation, Color color, float scale = 1.25f, int blade = 0)
         {
-            EnsureSceneHook();
-            SlashArcRunner runner = null;
-            while (SlashPool.Count > 0 && runner == null)
-            {
-                runner = SlashPool.Dequeue();
-            }
-
-            if (runner == null)
-            {
-                runner = CreateSlashRunner();
-            }
-
-            runner.transform.position = position + Vector3.up * 0.95f;
-            runner.transform.rotation = rotation * Quaternion.Euler(0f, 0f, Random.Range(-22f, 22f));
-            runner.gameObject.SetActive(true);
-            runner.Play(color, scale);
+            EffectArt art = EffectArt.Get();
+            if (art == null || art.slashes.Length == 0) return;
+            Hook();
+            SlashArc arc = null;
+            while (Arcs.Count > 0 && arc == null) arc = Arcs.Dequeue();
+            if (arc == null) arc = SlashArc.Create(ArcMesh());
+            arc.transform.SetPositionAndRotation(position + Vector3.up * 0.95f, rotation * Quaternion.Euler(0f, 0f, Random.Range(-22f, 22f)));
+            arc.gameObject.SetActive(true);
+            arc.Play(art.slashes[Mathf.Clamp(blade, 0, art.slashes.Length - 1)], color, scale);
         }
 
+        /// <summary>Soft smoke in a colour. A bright colour throws a few sparks of it too.</summary>
         public static void SpawnSmokePuff(Vector3 position, Color color, int count = 7, float radius = 0.45f)
         {
-            EnsureSceneHook();
-            SmokePuffRunner runner = null;
-            while (SmokePool.Count > 0 && runner == null)
+            ParticleSystem smoke = Smoke();
+            if (smoke == null) return;
+            var puff = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
             {
-                runner = SmokePool.Dequeue();
+                float angle = (i + Random.Range(-0.3f, 0.3f)) / count * Mathf.PI * 2f;
+                var way = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                puff.position = position + way * Random.Range(0.1f, radius) + Vector3.up * Random.Range(0.25f, 0.85f);
+                puff.velocity = way * Random.Range(0.5f, 1.3f) + Vector3.up * Random.Range(0.5f, 1.3f);
+                puff.startSize = Random.Range(0.55f, 0.95f) * (0.8f + radius * 0.4f);
+                puff.startLifetime = Random.Range(0.45f, 0.8f);
+                puff.rotation = Random.Range(0f, 360f);
+                puff.startColor = new Color(color.r, color.g, color.b, 0.6f * color.a);
+                smoke.Emit(puff, 1);
             }
-
-            if (runner == null)
-            {
-                runner = CreateSmokeRunner();
-            }
-
-            runner.transform.position = position;
-            runner.gameObject.SetActive(true);
-            runner.Play(color, count, radius);
+            if (Mathf.Max(color.r, color.g, color.b) > 0.8f) SpawnSparks(position + Vector3.up * 0.6f, Vector3.up, color, count, 0.8f);
         }
 
-        private static SlashArcRunner CreateSlashRunner()
+        /// <summary>Sparks off metal, thrown mostly one way.</summary>
+        public static void SpawnSparks(Vector3 position, Vector3 way, Color color, int count = 10, float force = 1f)
         {
-            GameObject fxRoot = new GameObject("VFX_SlashArc");
-            SlashArcRunner runner = fxRoot.AddComponent<SlashArcRunner>();
-            runner.Setup(GetCrescentMesh(), GetParticleMaterial(additive: true));
-            return runner;
-        }
-
-        private static SmokePuffRunner CreateSmokeRunner()
-        {
-            GameObject fxRoot = new GameObject("VFX_SmokePuff");
-            SmokePuffRunner runner = fxRoot.AddComponent<SmokePuffRunner>();
-            runner.Setup(GetCubeMesh(), GetParticleMaterial(additive: false));
-            return runner;
-        }
-
-        private static Mesh GetCubeMesh()
-        {
-            if (_cachedCubeMesh != null)
+            ParticleSystem sparks = Sparks();
+            if (sparks == null) return;
+            var spark = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
             {
-                return _cachedCubeMesh;
+                spark.position = position + Random.insideUnitSphere * 0.12f;
+                spark.velocity = (way.normalized * 0.7f + Random.insideUnitSphere + Vector3.up * 0.4f) * (Random.Range(2.2f, 5.2f) * force);
+                spark.startSize = Random.Range(0.05f, 0.1f);
+                spark.startLifetime = Random.Range(0.2f, 0.5f);
+                spark.startColor = Color.Lerp(color, Color.white, Random.Range(0.1f, 0.5f));
+                sparks.Emit(spark, 1);
             }
-
-            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            _cachedCubeMesh = temp.GetComponent<MeshFilter>().sharedMesh;
-            Object.Destroy(temp);
-            return _cachedCubeMesh;
         }
 
-        private static Mesh GetCrescentMesh()
+        private static ParticleSystem Smoke()
         {
-            if (_cachedCrescentMesh != null)
+            if (_smoke != null) return _smoke;
+            EffectArt art = EffectArt.Get();
+            if (art == null) return null;
+            _smoke = Make("VFX_Smoke", art.smoke, MostSmoke, 0f);
+            ParticleSystem.SizeOverLifetimeModule size = _smoke.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.55f, 1f, 1.4f));
+            ParticleSystem.LimitVelocityOverLifetimeModule drag = _smoke.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.drag = 3f;
+            drag.limit = 10f;
+            return _smoke;
+        }
+
+        private static ParticleSystem Sparks()
+        {
+            if (_sparks != null) return _sparks;
+            EffectArt art = EffectArt.Get();
+            if (art == null) return null;
+            _sparks = Make("VFX_Sparks", art.spark, MostSparks, 1.4f);
+            ParticleSystemRenderer look = _sparks.GetComponent<ParticleSystemRenderer>();
+            look.renderMode = ParticleSystemRenderMode.Stretch;
+            look.velocityScale = 0.07f;
+            look.lengthScale = 1.5f;
+            return _sparks;
+        }
+
+        // Nothing comes out by itself: every particle is asked for.
+        private static ParticleSystem Make(string name, Material material, int most, float gravity)
+        {
+            var system = new GameObject(name, typeof(ParticleSystem)).GetComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = system.main;
+            main.maxParticles = most;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = gravity;
+            main.playOnAwake = false;
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.enabled = false;
+            ParticleSystem.ColorOverLifetimeModule fade = system.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.35f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            ParticleSystemRenderer look = system.GetComponent<ParticleSystemRenderer>();
+            look.sharedMaterial = material;
+            look.shadowCastingMode = ShadowCastingMode.Off;
+            look.receiveShadows = false;
+            return system;
+        }
+
+        // A flat arc of 150 degrees. Along it runs the length of the blade's streak, across it from grip to tip.
+        private static Mesh ArcMesh()
+        {
+            if (_arcMesh != null) return _arcMesh;
+            const int Steps = 18;
+            var corners = new Vector3[(Steps + 1) * 2];
+            var uv = new Vector2[corners.Length];
+            var colours = new Color[corners.Length];
+            var triangles = new int[Steps * 6];
+            for (int i = 0; i <= Steps; i++)
             {
-                return _cachedCrescentMesh;
-            }
-
-            const int segments = 14;
-            Mesh mesh = new Mesh { name = "SlashArcMesh" };
-            Vector3[] verts = new Vector3[(segments + 1) * 2];
-            int[] tris = new int[segments * 6];
-
-            for (int i = 0; i <= segments; i++)
-            {
-                float u = (float)i / segments;
-                float angle = Mathf.Lerp(-70f, 70f, u) * Mathf.Deg2Rad;
-                float taper = Mathf.Sin(u * Mathf.PI);
-                float innerR = 0.68f + (1f - taper) * 0.22f;
-                float outerR = 1.05f;
-
-                float sin = Mathf.Sin(angle);
-                float cos = Mathf.Cos(angle);
-
-                int idx = i * 2;
-                verts[idx] = new Vector3(sin * innerR, 0f, cos * innerR);
-                verts[idx + 1] = new Vector3(sin * outerR, 0f, cos * outerR);
-
-                if (i < segments)
+                float u = (float)i / Steps, angle = Mathf.Lerp(-75f, 75f, u) * Mathf.Deg2Rad;
+                var way = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                for (int k = 0; k < 2; k++)
                 {
-                    int ti = i * 6;
-                    tris[ti] = idx;
-                    tris[ti + 1] = idx + 1;
-                    tris[ti + 2] = idx + 2;
-                    tris[ti + 3] = idx + 1;
-                    tris[ti + 4] = idx + 3;
-                    tris[ti + 5] = idx + 2;
+                    corners[i * 2 + k] = way * (k == 0 ? 0.42f : 1.12f);
+                    uv[i * 2 + k] = new Vector2(u, k);
+                    colours[i * 2 + k] = Color.white;
                 }
+                if (i == Steps) break;
+                int t = i * 6, c = i * 2;
+                triangles[t] = c;
+                triangles[t + 1] = triangles[t + 3] = c + 1;
+                triangles[t + 2] = triangles[t + 5] = c + 2;
+                triangles[t + 4] = c + 3;
             }
-
-            mesh.vertices = verts;
-            mesh.triangles = tris;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            _cachedCrescentMesh = mesh;
-            return _cachedCrescentMesh;
+            _arcMesh = new Mesh { name = "SlashArc", vertices = corners, uv = uv, colors = colours, triangles = triangles };
+            _arcMesh.RecalculateBounds();
+            return _arcMesh;
         }
 
-        private static Material GetParticleMaterial(bool additive)
+        private sealed class SlashArc : MonoBehaviour
         {
-            if (additive && _cachedAdditiveMat != null)
-            {
-                return _cachedAdditiveMat;
-            }
-            if (!additive && _cachedLitMat != null)
-            {
-                return _cachedLitMat;
-            }
+            private const float Seconds = 0.24f;
+            private const float Bright = 1.8f; // enough to spill into bloom
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null)
-            {
-                shader = Shader.Find("Sprites/Default");
-            }
+            private static readonly int Tint = Shader.PropertyToID("_BaseColor");
 
-            Material mat = new Material(shader);
-            mat.SetColor("_BaseColor", Color.white);
-            if (additive)
+            private MeshRenderer _look;
+            private MaterialPropertyBlock _block;
+            private Color _colour;
+            private float _scale;
+            private float _age;
+
+            public static SlashArc Create(Mesh mesh)
             {
-                mat.SetFloat("_Surface", 1f);
-                mat.SetFloat("_Blend", 2f); // Additive
-                mat.SetFloat("_ZWrite", 0f);
-                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                mat.renderQueue = 3000;
-                _cachedAdditiveMat = mat;
-            }
-            else
-            {
-                _cachedLitMat = mat;
+                var root = new GameObject("VFX_SlashArc");
+                SlashArc arc = root.AddComponent<SlashArc>();
+                var obj = new GameObject("Arc", typeof(MeshFilter), typeof(MeshRenderer));
+                obj.transform.SetParent(root.transform, false);
+                obj.GetComponent<MeshFilter>().sharedMesh = mesh;
+                arc._look = obj.GetComponent<MeshRenderer>();
+                arc._look.shadowCastingMode = ShadowCastingMode.Off;
+                arc._look.receiveShadows = false;
+                arc._block = new MaterialPropertyBlock();
+                return arc;
             }
 
-            return mat;
-        }
-
-        private sealed class SlashArcRunner : MonoBehaviour
-        {
-            private const float Duration = 0.22f;
-            private float _elapsed;
-            private float _baseScale;
-            private Transform _arcTransform;
-            private MaterialPropertyBlock _propBlock;
-            private MeshRenderer _renderer;
-            private Color _color;
-
-            public void Setup(Mesh crescentMesh, Material mat)
+            public void Play(Material material, Color colour, float scale)
             {
-                _propBlock = new MaterialPropertyBlock();
-
-                GameObject arcObj = new GameObject("Arc", typeof(MeshFilter), typeof(MeshRenderer));
-                arcObj.transform.SetParent(transform, false);
-                _arcTransform = arcObj.transform;
-
-                arcObj.GetComponent<MeshFilter>().sharedMesh = crescentMesh;
-
-                _renderer = arcObj.GetComponent<MeshRenderer>();
-                _renderer.sharedMaterial = mat;
-                _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                _renderer.receiveShadows = false;
-            }
-
-            public void Play(Color color, float scale)
-            {
-                _color = color;
-                _baseScale = scale;
-                _elapsed = 0f;
-                ApplyVisual(0f);
+                _look.sharedMaterial = material;
+                _colour = colour;
+                _scale = scale;
+                _age = 0f;
+                Show(0f);
             }
 
             private void Update()
             {
-                _elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(_elapsed / Duration);
-                ApplyVisual(t);
-
-                if (t >= 1f)
-                {
-                    gameObject.SetActive(false);
-                    SlashPool.Enqueue(this);
-                }
+                _age += Time.deltaTime;
+                Show(Mathf.Clamp01(_age / Seconds));
+                if (_age < Seconds) return;
+                gameObject.SetActive(false);
+                Arcs.Enqueue(this);
             }
 
-            private void ApplyVisual(float t)
+            // Fast at first, as a blade is, then it hangs and fades.
+            private void Show(float t)
             {
-                if (_arcTransform == null || _renderer == null)
-                {
-                    return;
-                }
-
-                float sweep = Mathf.Lerp(-55f, 65f, t);
-                _arcTransform.localRotation = Quaternion.Euler(0f, sweep, 0f);
-                float s = _baseScale * Mathf.Lerp(0.7f, 1.35f, t);
-                _arcTransform.localScale = new Vector3(s, 1f, s);
-
-                Color c = _color;
-                c.a = Mathf.Lerp(0.95f, 0f, t * t);
-                _propBlock.SetColor("_BaseColor", c);
-                _renderer.SetPropertyBlock(_propBlock);
-            }
-        }
-
-        private sealed class SmokePuffRunner : MonoBehaviour
-        {
-            private const int MaxPuffs = 10;
-            private const float Duration = 0.45f;
-
-            private Transform[] _puffs;
-            private MeshRenderer[] _renderers;
-            private Vector3[] _velocities;
-            private float[] _startScales;
-            private int _activeCount;
-            private float _elapsed;
-            private MaterialPropertyBlock _propBlock;
-
-            public void Setup(Mesh mesh, Material mat)
-            {
-                _puffs = new Transform[MaxPuffs];
-                _renderers = new MeshRenderer[MaxPuffs];
-                _velocities = new Vector3[MaxPuffs];
-                _startScales = new float[MaxPuffs];
-                _propBlock = new MaterialPropertyBlock();
-
-                for (int i = 0; i < MaxPuffs; i++)
-                {
-                    GameObject puff = new GameObject($"Puff_{i}", typeof(MeshFilter), typeof(MeshRenderer));
-                    puff.transform.SetParent(transform, false);
-                    puff.GetComponent<MeshFilter>().sharedMesh = mesh;
-
-                    MeshRenderer mr = puff.GetComponent<MeshRenderer>();
-                    mr.sharedMaterial = mat;
-                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    mr.receiveShadows = false;
-
-                    _puffs[i] = puff.transform;
-                    _renderers[i] = mr;
-                }
-            }
-
-            public void Play(Color color, int count, float radius)
-            {
-                _activeCount = Mathf.Clamp(count, 1, MaxPuffs);
-                _elapsed = 0f;
-                _propBlock.SetColor("_BaseColor", color);
-
-                for (int i = 0; i < MaxPuffs; i++)
-                {
-                    bool active = i < _activeCount;
-                    _puffs[i].gameObject.SetActive(active);
-                    if (!active)
-                    {
-                        continue;
-                    }
-
-                    _renderers[i].SetPropertyBlock(_propBlock);
-                    float angle = (i / (float)_activeCount) * Mathf.PI * 2f + Random.Range(-0.3f, 0.3f);
-                    Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * Random.Range(0.1f, radius);
-                    _puffs[i].localPosition = offset + Vector3.up * Random.Range(0.25f, 0.85f);
-                    _puffs[i].localRotation = Random.rotation;
-
-                    float s = Random.Range(0.16f, 0.32f);
-                    _startScales[i] = s;
-                    _puffs[i].localScale = Vector3.one * s;
-                    _velocities[i] = offset.normalized * Random.Range(0.8f, 1.8f) + Vector3.up * Random.Range(1.0f, 2.2f);
-                }
-            }
-
-            private void Update()
-            {
-                _elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(_elapsed / Duration);
-
-                for (int i = 0; i < _activeCount; i++)
-                {
-                    Transform p = _puffs[i];
-                    if (p == null)
-                    {
-                        continue;
-                    }
-
-                    p.localPosition += _velocities[i] * Time.deltaTime;
-                    p.Rotate(120f * Time.deltaTime, 90f * Time.deltaTime, 0f);
-                    float scale = _startScales[i] * (1f - t * t);
-                    p.localScale = Vector3.one * Mathf.Max(0.001f, scale);
-                }
-
-                if (t >= 1f)
-                {
-                    gameObject.SetActive(false);
-                    SmokePool.Enqueue(this);
-                }
+                float swing = 1f - (1f - t) * (1f - t) * (1f - t), size = _scale * Mathf.Lerp(0.85f, 1.2f, swing);
+                _look.transform.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-85f, 25f, swing), 0f);
+                _look.transform.localScale = new Vector3(size, 1f, size);
+                _block.SetColor(Tint, new Color(_colour.r * Bright, _colour.g * Bright, _colour.b * Bright, _colour.a * (1f - t * t)));
+                _look.SetPropertyBlock(_block);
             }
         }
     }

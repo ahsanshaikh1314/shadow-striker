@@ -4,6 +4,9 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **New look for every screen:** black, crimson, bone and gold in the Bloodlines style, a new font and icons, sounds on every button, and a 3D main menu with your character in it that leads with endless mode.
+- **Skins and coins:** endless runs pay coins (1 for every 20 m, 15 for each boss); two skins to buy, Red Sash and White Samurai.
+- **New effects:** a different blade streak for each weapon, soft smoke, sparks off armour, guards that flash when hurt and go dark when they fall, lighter sight cones that let the ground and warnings show through. Turrets stand on a post so they can be seen over walls.
 - **New characters:** the player is a cyber ninja; every enemy and boss has a body, colours and weapon of its own, made from the team's model packs and moved by the same animations as before. The turret is a spider machine that keeps its legs still and turns its head.
 - **New surroundings:** walls and pillars from the Maze pack in five zone colours, ground of paving, gravel and earth that blend into each other, banded crates, torii gates with bars of light, lanterns, bells, shrine statues. Bushes are now steam vents, and the player turns to a clear shimmer while hidden, dashing or vanished. Bright things spill light (bloom); GLOW in the menu turns it off.
 - **Endless, fewer and stronger upgrades:** a level about half as often (3 in zone 1, then 2 or 3 a zone), each worth twice as much; most cards and relics hit much harder; a mastery opens with three cards; bosses have less health and damage and enemies grow more slowly.

@@ -93,7 +93,7 @@ namespace ShadowStrike.Editor
         private static Color Bone(Color c, float glow)
         {
             if (glow > 0.15f) return c;
-            float red = Mathf.InverseLerp(1.12f, 1.5f, (c.r + 0.02f) / (Mathf.Max(c.g, c.b) + 0.02f));
+            float red = Mathf.InverseLerp(1.03f, 1.22f, (c.r + 0.02f) / (Mathf.Max(c.g, c.b) + 0.02f));
             return Color.Lerp(Lift(c, 1.2f, 0.01f), Hex("#F2EDE2") * (0.3f + c.r * 1.25f), red);
         }
 

@@ -1,0 +1,32 @@
+using ShadowStrike.Level;
+using UnityEngine;
+
+namespace ShadowStrike.Player
+{
+    /// <summary>
+    /// Swaps the player's model for the skin it wears. It wakes before everything else on the player, which
+    /// all look for their renderers, bones and swords when they wake.
+    /// </summary>
+    [DefaultExecutionOrder(-200)]
+    [RequireComponent(typeof(PlayerController))]
+    public class PlayerSkin : MonoBehaviour
+    {
+        [Tooltip("In the order of SkinShop.Names. The first is the model already in place.")]
+        [SerializeField] private GameObject[] models = new GameObject[0];
+
+        private void Awake()
+        {
+            int skin = SkinShop.Worn;
+            if (skin <= 0 || skin >= models.Length || models[skin] == null) return;
+            PlayerController player = GetComponent<PlayerController>();
+            Transform old = player.Visual != null ? player.Visual.Find("CharacterModel") : null;
+            if (old == null) return;
+
+            GameObject model = Instantiate(models[skin], player.Visual);
+            model.name = old.name;
+            DestroyImmediate(old.gameObject); // at once, or those that wake after this would find both
+            foreach (Transform part in model.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = gameObject.layer;
+            player.UseModel(model.GetComponent<Animator>());
+        }
+    }
+}

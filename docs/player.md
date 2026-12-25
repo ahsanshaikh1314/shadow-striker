@@ -13,6 +13,7 @@
 ## Health, coins and stars
 
 - **Heal button:** +35 health for 50 coins, doubling with each use in one attempt. Hidden in endless.
-- **Coins:** the wallet starts at 50. Clearing a level pays 15, each other star 10, once each. A floor coin pays 5 the moment it is picked up, once ever. The 15 levels hold 665 in all. Endless earns none.
+- **Coins:** the wallet starts at 50. Clearing a level pays 15, each other star 10, once each. A floor coin pays 5 the moment it is picked up, once ever. The 15 levels hold 665 in all. An endless run pays 1 for every 20 m and 15 for each boss when it ends (`EndlessRunManager.CoinsFor`).
+- **Skins** (`SkinShop`, main menu, looks only, in both modes): Cyber Ninja (free), Red Sash (250), White Samurai (500). `PlayerSkin` swaps the model before anything else on the player wakes.
 - **Stars:** boss killed; every guard killed; never spotted and never hurt.
 - **Saves:** `LevelProgress.EnsureSaveVersion` clears progress once when the level set changes (currently version 2). "Reset progress" also clears supers and the endless record.

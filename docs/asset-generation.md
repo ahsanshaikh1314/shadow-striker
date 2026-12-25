@@ -18,7 +18,15 @@ Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/
 
 ## UI
 
-`ShadowStrikeUIBuilder` draws the icon sprites into `Art/UI/` and builds `GameHUD` and the main menu. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them. The card schools' and weapons' pictures (`ui_school_*`, `ui_weapon_*`) are drawn there too; the hand of cards itself is laid out in `ShadowStrikeEndlessBuilder`.
+`ShadowStrikeUIBuilder` builds `GameHUD` and the main menu, `ShadowStrikeEndlessBuilder` endless mode's own HUD, cards and pages. Colours are in `Scripts/UI/UITheme.cs` (ink, crimson, bone, gold; teal only for what is safe or hidden); rebuild after changing them.
+
+- The sprites in `Art/UI/` are made on every build. `Repaint` turns the Bloodlines pack's black and red pictures white, so the game can go on tinting them: button, ink plate, brush for bars, round plate, card frame. `PackIcon` cuts icons out of the Modern GDR sheet; a few (weapons, shadow, venom, spirit) are still drawn in code.
+- The font is Jost SemiBold (`GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it.
+- `MenuStageBuilder` builds the corridor behind the menu, with the worn skin in it, and picks the menus' sounds (`Resources/UiSounds.asset`; any button with `PressFeedback` plays them).
+
+## Effects
+
+`CharacterVfxHelper` draws every slash, puff and spark: one particle system for all smoke, one for all sparks, and arcs that are used again. `EffectBuilder` draws the three blades' streaks and gathers the materials in `Resources/EffectArt.asset`, which also keeps their shaders in a build. `HitFlash` lights a guard up when hurt and puts its lights out when it falls. Sight cones wear `Shadow Strike/Sight`: a light wash with a line where sight ends.
 
 ## Blink Input
 

@@ -1,4 +1,5 @@
 using ShadowStrike.Core;
+using ShadowStrike.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -270,6 +271,8 @@ namespace ShadowStrike.Endless
             summaryTitle.text = title;
             summaryText.text = text;
             _summaryIn = SummaryDelay;
+            runGroup.alpha = 0f; // the run is over, and the way on lies under its buttons
+            runGroup.blocksRaycasts = false;
             if (objectiveRoot != null) objectiveRoot.SetActive(false);
             _openGate = null;
         }
@@ -407,6 +410,7 @@ namespace ShadowStrike.Endless
             if (recordsRoot != null) recordsRoot.SetActive(false);
             draftRoot.SetActive(false);
             runGroup.alpha = 1f;
+            runGroup.blocksRaycasts = true;
         }
 
         // Three cards stand tall; a fourth has them all draw in.
@@ -448,6 +452,7 @@ namespace ShadowStrike.Endless
         {
             if (_draft == null || Time.unscaledTime < _answerableAt || choice >= _draft.Choices.Count) return;
             CloseDraft();
+            UiSounds.Play(choice >= 0 ? UiSound.Card : UiSound.Page);
             EndlessEvents.RaiseDraftAnswered(choice);
         }
     }

@@ -198,7 +198,7 @@ namespace ShadowStrike.UI
             {
                 // The run's own bars fill the top of the screen.
                 MoveTo(hiddenBadge, 0.63f);
-                MoveTo(alarmBar, 0.585f);
+                MoveTo(alarmBar, 0.735f); // where a boss's health would be, clear of the player
             }
 
             RefreshHealUI();

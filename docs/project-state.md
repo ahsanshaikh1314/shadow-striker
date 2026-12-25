@@ -6,7 +6,8 @@ Start here. Last updated 2026-12-25.
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
 - **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. The owner then played it: it works, looks and feel aside, but upgrades came too thick. Levels are now half as frequent and stronger, with bosses and enemy growth eased to match ([endless.md](endless.md)); those numbers have not been played. Left to do: balance from play.
-- **Visual overhaul, in progress** (approved plan, 2026-12-25; endless only). Done: every character, the environment, steam vents and invisibility, then blended ground and a light bloom at the owner's request. Next, once the owner has approved the pictures: the UI in the Bloodlines style, a 3D menu, skins bought with coins, endless coins, UI sounds, then effects (slashes, smoke, sparks, bloom). How the art is made: [asset-generation.md](asset-generation.md).
+- **Visual and UI overhaul: built** (2026-12-25; made for endless, though the campaign shares the pieces). Characters, rooms, blended ground, steam vents and invisibility, bloom, the Bloodlines-style UI in Jost, a 3D main menu, skins, coins from endless, UI sounds, slashes, smoke, sparks and hit flashes. The owner approved characters, rooms and ground from pictures; the UI and effects came after that and he has not seen them move. How it is made: [asset-generation.md](asset-generation.md).
+- The main menu leads with endless (ENTER THE STORM). The campaign is behind a smaller button that opens its level list; the old PLAY button is gone.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now
@@ -51,8 +52,10 @@ Do not reverse these without being asked.
 - The original design document (`.docx`) is out of date.
 - The new art has never run on a phone. Bloom costs about 4 ms a frame on an Intel UHD 620 laptop chip. A furnished room measures 20,000 to 68,000 triangles, and up to three rooms can be in view.
 - The repository now also holds six more Asset Store packs, and models made from them; the same licence problem applies. The four `.glb` characters, the spider and `Shanks.fbx` have no recorded source.
+- Leaving a run through the pause menu pays no coins; only a run that ends does.
 - Endless mode has no floor coins. Its balance rests on a paper model and on bots, not on people, and phases 4 to 6 (bosses, relics, Venom, Spirit, fusions, traits) have had no balance runs at all.
-- Never run at all: the records page, the run summary, boss kill times, the damage sources, the red flash and the new sounds, and the campaign after the phase 4 to 6 changes to shared guard code.
+- Never run at all: the records page and the campaign after the phase 4 to 6 changes and the overhaul. Never heard by anyone: the UI sounds, which were picked by length and pitch.
+- `Assets/Modern GDR - Free icons pack/01_Demo/Resources` (5.4 MB, unused) ships in every build because of its folder name; removing it is the owner's call.
 - Not checked by script either: how anything looks or sounds; the effects of Shadow Twin, Ghost Lightning, Mirror Counter, Rolling Thunder, Plague Crow, Blood Fog, Black Lotus, Caltrops, Blade Step and Smoke Step; bosses in Nightmare; boss fights in Workshop or TwinRing without the test forcing their fall.
 - No on-screen icon shows that a key is held.
 - The automated route check ignores attacks, second hits and bodies.

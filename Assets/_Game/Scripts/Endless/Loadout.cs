@@ -24,7 +24,6 @@ namespace ShadowStrike.Endless
         [SerializeField] private PlayerController player;
         [SerializeField] private ShadowStormController storm;
         [SerializeField] private Lightning lightning;
-        [SerializeField] private Material smokeMaterial;
         [SerializeField] private Material smokeFloorMaterial;
         [SerializeField] private Material poisonMaterial;
         [SerializeField] private Material spikeMaterial;
@@ -63,7 +62,7 @@ namespace ShadowStrike.Endless
             Dash = player.GetComponent<PlayerDash>();
             Ghost = player.GetComponent<GhostLook>();
             _walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
-            for (int i = 0; i < SmokeClouds; i++) _smoke.Add(SmokeCloud.Create(transform, smokeMaterial, smokeFloorMaterial));
+            for (int i = 0; i < SmokeClouds; i++) _smoke.Add(SmokeCloud.Create(transform, smokeFloorMaterial));
         }
 
         private void OnEnable()
@@ -250,7 +249,7 @@ namespace ShadowStrike.Endless
         private void SweepArc(GuardBase struck)
         {
             Vector3 here = player.transform.position;
-            CharacterVfxHelper.SpawnSlashArc(here, player.transform.rotation, new Color(1f, 0.85f, 0.55f, 0.95f), Weapon.Arc);
+            CharacterVfxHelper.SpawnSlashArc(here, player.transform.rotation, new Color(0.1f, 1f, 0.86f, 1f), Weapon.Arc, CharacterVfxHelper.PlayerBlade);
             foreach (GuardBase guard in Near(here, Weapon.Arc, struck))
             {
                 using var tag = DamageTag.As("SWEEP");

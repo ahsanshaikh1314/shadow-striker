@@ -60,17 +60,18 @@ namespace ShadowStrike.Editor
 
             Texture2D paletteTex = CreatePaletteTexture("ShadowStrike_Palette.png");
             Material sharedMat = CreateLitMaterial("Mat_ShadowStrike_Shared.mat", paletteTex);
-            Material yellowConeMat = CreateUnlitMaterial("Mat_VisionCone_Yellow.mat", new Color(1f, 0.85f, 0.15f, 0.30f), transparent: true);
-            Material redConeMat = CreateUnlitMaterial("Mat_VisionCone_Red.mat", new Color(0.95f, 0.18f, 0.18f, 0.33f), transparent: true);
+            Material yellowConeMat = CreateSightMaterial("Mat_VisionCone_Yellow.mat", new Color(1f, 0.85f, 0.15f, 0.30f));
+            Material redConeMat = CreateSightMaterial("Mat_VisionCone_Red.mat", new Color(0.95f, 0.18f, 0.18f, 0.33f));
             Material ringMat = CreateUnlitMaterial("Mat_TargetRing.mat", new Color(1f, 0.2f, 0.24f, 0.9f), transparent: true);
             Material laserMat = CreateUnlitMaterial("Mat_LaserBeam.mat", new Color(1.7f, 0.204f, 0.255f, 1f), transparent: false);
-            Material projectileMat = CreateUnlitMaterial("Mat_Projectile.mat", new Color(1f, 0.35f, 0.12f, 1f), transparent: false);
+            Material projectileMat = CreateUnlitMaterial("Mat_Projectile.mat", new Color(2f, 0.7f, 0.24f, 1f), transparent: false);
             Material shadowMat = CreateUnlitMaterial("Mat_BlobShadow.mat", new Color(0f, 0f, 0f, 0.6f), transparent: true);
             shadowMat.SetTexture("_BaseMap", SoftSpot());
 
             CreatePaletteMeshes();
             CharacterModelBuilder.Begin();
             StageKit.Begin();
+            EffectBuilder.Build();
             if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters()) ShadowStrikeAnimationBuilder.EnsureAllControllersAndMaterials();
 
             GuardSettings sentinelSettings = CreateOrUpdateGuardSettings("SentinelSettings.asset", isGunner: false, isBoss: false);
@@ -78,12 +79,12 @@ namespace ShadowStrike.Editor
             GuardSettings bossSettings = CreateOrUpdateGuardSettings("BossSettings.asset", isGunner: true, isBoss: true);
             WeaponSettings weaponSettings = CreateOrUpdateWeaponSettings("GunnerWeapon.asset");
             GuardSettings hunterSettings = CreateOrUpdateHunterSettings("HunterSettings.asset");
-            Material orangeConeMat = CreateUnlitMaterial("Mat_VisionCone_Orange.mat", new Color(1f, 0.5f, 0.05f, 0.36f), transparent: true);
+            Material orangeConeMat = CreateSightMaterial("Mat_VisionCone_Orange.mat", new Color(1f, 0.5f, 0.05f, 0.36f));
             CreateOrUpdateLevelRegistry();
 
             _telegraphMat = CreateUnlitMaterial("Mat_Telegraph.mat", new Color(1f, 0.15f, 0.12f, 0.45f), transparent: true);
             Material bombMat = CreateUnlitMaterial("Mat_Bomb.mat", new Color(0.12f, 0.1f, 0.1f, 1f), transparent: false);
-            Material poisonMat = CreateUnlitMaterial("Mat_Poison.mat", new Color(0.35f, 0.95f, 0.25f, 1f), transparent: false);
+            Material poisonMat = CreateUnlitMaterial("Mat_Poison.mat", new Color(0.55f, 1.5f, 0.4f, 1f), transparent: false);
 
             Projectile projectilePrefab = BuildProjectilePrefab(projectileMat);
             BuildPlayerPrefab(sharedMat, shadowMat, CreateUnlitMaterial("Mat_Chime.mat", new Color(0.4f, 0.85f, 1f, 0.9f), transparent: true));
@@ -192,6 +193,22 @@ namespace ShadowStrike.Editor
             mat.SetColor("_BaseColor", Color.white);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Material CreateSightMaterial(string fileName, Color colour)
+        {
+            string path = $"{MaterialsRoot}/{fileName}";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Shadow Strike/Sight"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = Shader.Find("Shadow Strike/Sight");
+            material.renderQueue = -1; // the shader's own
+            material.SetColor("_BaseColor", colour);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         internal static Material CreateUnlitMaterial(string fileName, Color color, bool transparent)
@@ -459,6 +476,18 @@ namespace ShadowStrike.Editor
             return saved.GetComponent<Projectile>();
         }
 
+        /// <summary>The model a skin puts on the player, in the order of SkinShop.Names, which the roles follow.</summary>
+        private static GameObject BuildSkinPrefab(int skin)
+        {
+            var holder = new GameObject("Skin");
+            Animator model = ShadowStrikeAnimationBuilder.AttachCharacter(holder.transform, CharacterRole.Player + skin);
+            model.transform.SetParent(null, false);
+            Object.DestroyImmediate(holder);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{PrefabsRoot}/Skin_{skin + 1}.prefab");
+            Object.DestroyImmediate(model.gameObject);
+            return prefab;
+        }
+
         private static Material CreateCloakMaterial()
         {
             string path = $"{MaterialsRoot}/Mat_Cloak.mat";
@@ -516,6 +545,12 @@ namespace ShadowStrike.Editor
             SerializedObject ghost = new SerializedObject(root.AddComponent<GhostLook>());
             ghost.FindProperty("ghostMaterial").objectReferenceValue = CreateCloakMaterial();
             ghost.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject skin = new SerializedObject(root.AddComponent<PlayerSkin>());
+            SerializedProperty models = skin.FindProperty("models");
+            models.arraySize = SkinShop.Names.Length;
+            for (int i = 0; i < models.arraySize; i++) models.GetArrayElementAtIndex(i).objectReferenceValue = BuildSkinPrefab(i);
+            skin.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursive(root, playerLayer);
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/Player.prefab");
@@ -752,7 +787,7 @@ namespace ShadowStrike.Editor
             Color colour, Material sharedMat, Material ringMat, Material shadowMat, Action<SerializedObject> extra = null)
             where T : GuardBase
         {
-            Material coneMat = CreateUnlitMaterial($"Mat_Cone_{name}.mat", new Color(colour.r, colour.g, colour.b, 0.32f), transparent: true);
+            Material coneMat = CreateSightMaterial($"Mat_Cone_{name}.mat", new Color(colour.r, colour.g, colour.b, 0.32f));
             Material markerMat = CreateUnlitMaterial($"Mat_Marker_{name}.mat", colour, transparent: false);
             GameObject root = CreateGuardShell(name, sharedMat, coneMat, ringMat, shadowMat, settings,
                 "Mesh_GunnerBody.asset", role, false, out GameObject visualRoot, out Animator guardAnimator,
@@ -871,7 +906,7 @@ namespace ShadowStrike.Editor
             settings.visionHalfAngle = LevelPlan.TurretHalfAngle;
             EditorUtility.SetDirty(settings);
             WeaponSettings weapon = KindWeapon("TurretWeapon.asset", 15, 7f);
-            Material coneMat = CreateUnlitMaterial("Mat_Cone_Turret.mat", new Color(0.3f, 0.55f, 1f, 0.3f), transparent: true);
+            Material coneMat = CreateSightMaterial("Mat_Cone_Turret.mat", new Color(0.3f, 0.55f, 1f, 0.3f));
 
             GameObject root = new GameObject("Turret");
             root.tag = GameTagsAndLayers.TagHazard;
@@ -886,9 +921,15 @@ namespace ShadowStrike.Editor
             Color? Paint(string material) => material.StartsWith("Light") ? PropMesh.Matt("#4E5A78") : material.StartsWith("Dark") ? PropMesh.Matt("#1C2132") : PropMesh.Glow(eye);
             Bounds size = new PropMesh().Model(SpiderPath, Matrix4x4.identity, spot => Color.white).Bounds;
             float scale = 1.45f / Mathf.Max(size.size.x, size.size.z);
-            Matrix4x4 at = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-new Vector3(size.center.x, size.min.y, size.center.z));
+            // It sits on a post, so that its eye can be seen over the walls it stands behind.
+            const float Perch = 0.7f;
+            Matrix4x4 at = Matrix4x4.Translate(Vector3.up * Perch) * Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-new Vector3(size.center.x, size.min.y, size.center.z));
             GameObject stand = PropMesh.Place("Stand", root.transform, new PropMesh()
-                .Model(SpiderPath, at, spot => spot.Part == "Head" ? null : Paint(spot.Material)).Save("Prop_SpiderBody"), Vector3.zero, Quaternion.identity, Vector3.one);
+                .Model(SpiderPath, at, spot => spot.Part == "Head" ? null : Paint(spot.Material))
+                .Tube(new Vector3(0f, Perch * 0.5f, 0f), 0.24f, 0.17f, Perch, PropMesh.Matt("#262C3D"))
+                .Tube(new Vector3(0f, 0.06f, 0f), 0.42f, 0.36f, 0.12f, PropMesh.Matt("#1A1F2D"))
+                .Tube(new Vector3(0f, Perch - 0.04f, 0f), 0.5f, 0.62f, 0.09f, PropMesh.Matt("#333B50"))
+                .Ring(new Vector3(0f, Perch - 0.14f, 0f), 0.24f, 0.04f, PropMesh.Glow(eye), sides: 8).Save("Prop_SpiderBody"), Vector3.zero, Quaternion.identity, Vector3.one);
             PropMesh.Place("Head", root.transform, new PropMesh()
                 .Model(SpiderPath, at, spot => spot.Part == "Head" ? Paint(spot.Material) : null).Save("Prop_SpiderHead"), Vector3.zero, Quaternion.identity, Vector3.one);
             GameObject muzzle = new GameObject("Muzzle");
@@ -945,6 +986,7 @@ namespace ShadowStrike.Editor
             sensorSo.FindProperty("obstacleLayerMask").intValue = 1 << LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
             sensorSo.ApplyModifiedPropertiesWithoutUndo();
 
+            root.AddComponent<HitFlash>();
             visualRoot = new GameObject("VisualRoot");
             visualRoot.transform.SetParent(root.transform, false);
             float bodyScale = 1f; // a role's own size is part of its look
@@ -1119,14 +1161,37 @@ namespace ShadowStrike.Editor
             mr.receiveShadows = false;
         }
 
+        /// <summary>
+        /// Jost, from the icon pack (free licence), with Unity's own font behind it for anything it lacks. It is
+        /// made once and then kept, as every text in the game points at it.
+        /// </summary>
         public static TMP_FontAsset GetOrCreateTmpFont()
         {
-            TMP_FontAsset liberationSdf = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
-            if (liberationSdf != null)
+            const string JostPath = "Assets/_Game/Art/Fonts/Jost_SemiBold.asset";
+            TMP_FontAsset jost = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(JostPath);
+            if (jost != null) return jost;
+            TMP_FontAsset fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            Font source = AssetDatabase.LoadAssetAtPath<Font>("Assets/Modern GDR - Free icons pack/01_Demo/Font/Jost-SemiBold.ttf");
+            if (source != null)
             {
-                return liberationSdf;
+                EnsureFolder("Assets/_Game/Art/Fonts");
+                jost = TMP_FontAsset.CreateFontAsset(source, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+                var letters = new System.Text.StringBuilder("\u00a0\u00b7\u2013\u2014\u2018\u2019\u201c\u201d\u2026\u00d7\u00b0");
+                for (char c = ' '; c <= '~'; c++) letters.Append(c);
+                jost.TryAddCharacters(letters.ToString(), out string missing);
+                if (!string.IsNullOrEmpty(missing)) Debug.Log($"[Shadow Strike] Jost lacks: {missing}");
+                jost.atlasPopulationMode = AtlasPopulationMode.Static;
+                if (fallback != null) jost.fallbackFontAssetTable = new List<TMP_FontAsset> { fallback };
+                jost.name = "Jost_SemiBold";
+                AssetDatabase.CreateAsset(jost, JostPath);
+                jost.material.name = "Jost_SemiBold Material";
+                jost.atlasTexture.name = "Jost_SemiBold Atlas";
+                AssetDatabase.AddObjectToAsset(jost.material, jost);
+                AssetDatabase.AddObjectToAsset(jost.atlasTexture, jost);
+                AssetDatabase.SaveAssets();
+                return jost;
             }
+            if (fallback != null) return fallback;
 
             if (TMP_Settings.defaultFontAsset != null)
             {

@@ -105,7 +105,7 @@ namespace ShadowStrike.UI
 
         private int CurrentLevel => Mathf.Clamp(LevelProgress.GetUnlockedLevel(), 1, TotalLevels);
 
-        private void RefreshSummary()
+        public void RefreshSummary()
         {
             int stars = 0;
             for (int level = 1; level <= TotalLevels; level++)
@@ -148,6 +148,7 @@ namespace ShadowStrike.UI
             LevelProgress.ResetProgress();
             EndlessProgress.Reset();
             GetComponent<SuperShopController>()?.Refresh();
+            GetComponent<SkinShopController>()?.Wear();
             RefreshSummary();
         }
 

@@ -1,4 +1,4 @@
-﻿using ShadowStrike.Core;
+using ShadowStrike.Core;
 using ShadowStrike.UI;
 using UnityEngine;
 
@@ -65,6 +65,10 @@ namespace ShadowStrike.Player
         public bool IsHidden => _isHidden;
         /// <summary>The character model, turned by itself for a spin attack.</summary>
         public Transform Visual => visualRoot != null ? visualRoot.transform : null;
+
+        /// <summary>For a skin that replaces the model before anything else has looked at it.</summary>
+        public void UseModel(Animator model) => animator = model;
+
         public bool IsSpinning { get; private set; }
 
         /// <summary>Which way the stick is being pushed, on the ground.</summary>
@@ -346,10 +350,8 @@ namespace ShadowStrike.Player
                 HoldPose(StrikeSeconds[_attackVariant]);
             }
 
-            Color slashColor = _attackVariant == 1
-                ? new Color(0.25f, 0.92f, 0.85f, 0.95f)
-                : new Color(0.95f, 0.24f, 0.32f, 0.95f);
-            CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, slashColor, 1.3f);
+            Color slashColor = _attackVariant == 1 ? new Color(0.08f, 0.85f, 0.95f, 1f) : new Color(0.1f, 1f, 0.86f, 1f);
+            CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, slashColor, 1.5f, CharacterVfxHelper.PlayerBlade);
 
             _attackVariant = (_attackVariant + 1) % 3;
         }

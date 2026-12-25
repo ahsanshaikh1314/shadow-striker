@@ -9,6 +9,8 @@ namespace ShadowStrike.Core
     {
         private const string Key = "ShadowStrike_Glow";
 
+        private static event System.Action Changed;
+
         public static bool IsOn
         {
             get => PlayerPrefs.GetInt(Key, 1) != 0;
@@ -16,9 +18,18 @@ namespace ShadowStrike.Core
             {
                 PlayerPrefs.SetInt(Key, value ? 1 : 0);
                 PlayerPrefs.Save();
+                Changed?.Invoke();
             }
         }
 
-        private void Start() => GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = IsOn;
+        private void OnEnable()
+        {
+            Changed += Apply;
+            Apply();
+        }
+
+        private void OnDisable() => Changed -= Apply;
+
+        private void Apply() => GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = IsOn;
     }
 }

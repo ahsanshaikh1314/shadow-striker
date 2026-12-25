@@ -5,11 +5,11 @@ The following folders are third-party source packs under `Assets/`. They are not
 | Folder | Pack contents | Builder relationship |
 |---|---|---|
 | `Adjustable Slash VFX Pack/` | Slash VFX readme, demo scene, meshes, prefabs, shaders, textures and VFX Graph assets | `StageKit` uses its smoke pictures. Its effects need VFX Graph, which many phones cannot run |
-| `Alebardium/Bloodlines UI/` | Assembly, scripts, textures, fonts, audio, prefabs, animations and demo scenes | No current `_Game` script reference found |
+| `Alebardium/Bloodlines UI/` | Assembly, scripts, textures, fonts, audio, prefabs, animations and demo scenes | `ShadowStrikeUIBuilder` repaints its buttons, frames and round bars into `Art/UI/` |
 | `Maze/` | Modular maze documentation, materials, models, prefabs and demo scenes | `StageKit` resizes its wall, floor and pillar |
-| `Modern GDR - Free icons pack/` | README and bright/dark icon and background atlases | No current `_Game` script reference found |
+| `Modern GDR - Free icons pack/` | README and bright/dark icon and background atlases | `ShadowStrikeUIBuilder` cuts icons from `BrightIcons.png`; the game's font is made from its `Jost-SemiBold.ttf` |
 | `Same Gev Dudios/Sci-Fi Robots Bundle/` | Robot materials, models, prefabs, textures and demo scenes | `CharacterModelBuilder` makes light copies for enemies and bosses |
-| `Timofei Shukshin/UI Sounds Pack - SFX/` | 31 WAV UI sound clips named `WAV_UI-001.wav` through `WAV_UI-032.wav`, with no gap at 015 | No current `_Game` script reference found |
+| `Timofei Shukshin/UI Sounds Pack - SFX/` | 31 WAV UI sound clips named `WAV_UI-001.wav` through `WAV_UI-032.wav`, with no gap at 015 | Five clips, chosen in `MenuStageBuilder` |
 
 ## Quick-Lookup Folder
 

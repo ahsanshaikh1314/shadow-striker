@@ -45,6 +45,7 @@ namespace ShadowStrike.Endless
         /// <summary>Changes the swords in the player's hands to match.</summary>
         public void ShowIn(Transform body)
         {
+            CharacterVfxHelper.PlayerBlade = System.Array.IndexOf(All, this);
             if (body == null) return;
             foreach (Transform part in body.GetComponentsInChildren<Transform>(true))
             {
