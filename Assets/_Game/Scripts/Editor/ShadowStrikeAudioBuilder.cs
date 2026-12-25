@@ -89,6 +89,21 @@ namespace ShadowStrike.Editor
             return ring * 0.28f * Mathf.Exp(-t * 3.2f) * Mathf.Clamp01(t * 200f);
         });
 
+        // Two short low notes: something is about to land.
+        public static AudioClip Warning() => Build("sfx_warning.wav", 0.24f, (t, p, rng) =>
+        {
+            float note = t < 0.12f ? 330f : 262f;
+            float local = t < 0.12f ? t : t - 0.12f;
+            return Mathf.Sign(Mathf.Sin(t * 2f * Mathf.PI * note)) * 0.16f * Mathf.Exp(-local * 18f);
+        });
+
+        public static AudioClip Victory() => Build("sfx_victory.wav", 1.1f, (t, p, rng) =>
+        {
+            float note = Note(t, 0.16f, 392f, 523f, 659f, 784f);
+            float tone = Mathf.Sin(t * 2f * Mathf.PI * note) + 0.4f * Mathf.Sin(t * 4f * Mathf.PI * note);
+            return tone * 0.26f * Mathf.Clamp01((1.1f - t) * 3f);
+        });
+
         public static AudioClip Thunder()
         {
             float low = 0f, rumble = 0f;

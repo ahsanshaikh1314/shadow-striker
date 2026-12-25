@@ -269,7 +269,7 @@ namespace ShadowStrike.Player
                     if (guard == null || guard.CurrentState == GuardState.Dead) continue;
                     CharacterVfxHelper.SpawnSmokePuff(transform.position, flash, 5, 0.3f);
                     _player.TeleportTo(BlinkSpot(guard.transform));
-                    guard.ForceInstantBackstabKill(_player, SuperHits(type));
+                    using (DamageTag.As("SUPER")) guard.ForceInstantBackstabKill(_player, SuperHits(type));
                     yield return new WaitForSeconds(0.2f);
                 }
             }
@@ -316,7 +316,9 @@ namespace ShadowStrike.Player
                 _swept.AddRange(FindTargets());
                 foreach (GuardBase guard in _swept)
                 {
-                    if (struck.Add(guard)) guard.ForceInstantBackstabKill(null, SuperHits(SuperType.Whirlwind));
+                    if (!struck.Add(guard)) continue;
+                    using var tag = DamageTag.As("SUPER");
+                    guard.ForceInstantBackstabKill(null, SuperHits(SuperType.Whirlwind));
                 }
                 yield return null;
             }

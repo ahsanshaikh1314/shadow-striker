@@ -20,6 +20,7 @@ namespace ShadowStrike.Endless
         public static event Action<bool, int, int> OnBossMilestoneUpdated;           // active, health left, full health
         public static event Action<string, string> OnBossIntro;                      // the boss's name and a hint
         public static event Action OnBossBeaten;                                     // once a fight, however many bosses
+        public static event Action OnBossWarning;                                    // a new warning has been drawn
         public static event Action<int, float> OnStreakChanged;                      // streakCount, multiplier
         public static event Action<string> OnStatusBanner;                           // transient callout text
 
@@ -38,6 +39,7 @@ namespace ShadowStrike.Endless
         public static void RaiseBossMilestoneUpdated(bool active, int pipsLeft, int maxPips) => OnBossMilestoneUpdated?.Invoke(active, pipsLeft, maxPips);
         public static void RaiseBossIntro(string title, string hint) => OnBossIntro?.Invoke(title, hint);
         public static void RaiseBossBeaten() => OnBossBeaten?.Invoke();
+        public static void RaiseBossWarning() => OnBossWarning?.Invoke();
         public static void RaiseStreakChanged(int streakCount, float multiplier) => OnStreakChanged?.Invoke(streakCount, multiplier);
         public static void RaiseStatusBanner(string message) => OnStatusBanner?.Invoke(message);
 
@@ -59,6 +61,7 @@ namespace ShadowStrike.Endless
             OnBossMilestoneUpdated = null;
             OnBossIntro = null;
             OnBossBeaten = null;
+            OnBossWarning = null;
             OnStreakChanged = null;
             OnStatusBanner = null;
         }

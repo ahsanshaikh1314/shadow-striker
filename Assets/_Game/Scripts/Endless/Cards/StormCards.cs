@@ -23,7 +23,7 @@ namespace ShadowStrike.Endless
             for (int i = 0; i < near.Count && i < Rank; i++)
             {
                 Run.Lightning.Arc(from, near[i].transform.position);
-                near[i].Jolt(damage, Run.Player.transform.position, Loadout.JoltSeconds);
+                using (DamageTag.As("STATIC")) near[i].Jolt(damage, Run.Player.transform.position, Loadout.JoltSeconds);
             }
         }
     }

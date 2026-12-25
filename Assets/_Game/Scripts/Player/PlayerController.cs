@@ -237,6 +237,7 @@ namespace ShadowStrike.Player
             _poisonCarry -= damage;
             int left = Mathf.Max(1, _currentHP - damage);
             if (left == _currentHP) return;
+            GameEvents.RaisePlayerPoisoned(_currentHP - left);
             _currentHP = left;
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
         }

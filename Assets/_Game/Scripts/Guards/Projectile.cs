@@ -208,7 +208,7 @@ namespace ShadowStrike.Guards
                     GuardBase guard = _reflectHits[i].GetComponentInParent<GuardBase>();
                     if (guard != null && guard.CurrentState != GuardState.Dead)
                     {
-                        guard.ForceInstantBackstabKill(null);
+                        using (DamageTag.As("DEFLECT")) guard.ForceInstantBackstabKill(null);
                         Despawn();
                         return;
                     }
@@ -247,7 +247,7 @@ namespace ShadowStrike.Guards
                         return;
                     }
 
-                    player.TakeDamage(_damage);
+                    using (DamageTag.As("GUNFIRE")) player.TakeDamage(_damage);
                     player.ApplyPoison(_poisonPerSecond, _poisonSeconds);
                     Despawn();
                 }

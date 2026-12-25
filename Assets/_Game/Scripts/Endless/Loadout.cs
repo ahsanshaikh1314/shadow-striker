@@ -253,6 +253,7 @@ namespace ShadowStrike.Endless
             CharacterVfxHelper.SpawnSlashArc(here, player.transform.rotation, new Color(1f, 0.85f, 0.55f, 0.95f), Weapon.Arc);
             foreach (GuardBase guard in Near(here, Weapon.Arc, struck))
             {
+                using var tag = DamageTag.As("SWEEP");
                 if (Vector3.Dot(player.transform.forward, (guard.transform.position - here).normalized) < -0.2f) continue;
                 bool ambush = guard.IsUnaware;
                 guard.HitAtOnce(RunModifiers.Active.StrikeDamage(1f, ambush), ambush, _unseen, here);
@@ -318,6 +319,7 @@ namespace ShadowStrike.Endless
         public void Blast(Vector3 at, float radius, float share)
         {
             int damage = RunModifiers.Active.StrikeDamage(share, false);
+            using var tag = DamageTag.As("LIGHTNING");
             foreach (GuardBase guard in Near(at, radius)) guard.Jolt(damage, player.transform.position, JoltSeconds);
         }
 

@@ -128,7 +128,10 @@ namespace ShadowStrike.Endless
             {
                 Vector3 offset = _player.transform.position - transform.position;
                 offset.y = 0f;
-                if (offset.magnitude <= _radius) _player.TakeDamage(_damage);
+                if (offset.magnitude <= _radius)
+                {
+                    using (DamageTag.As("LIGHTNING")) _player.TakeDamage(_damage);
+                }
             }
             _landed?.Invoke(transform.position);
         }

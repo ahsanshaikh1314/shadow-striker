@@ -1,6 +1,6 @@
 # Checking changes without disturbing the open editor
 
-Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.6f1\Editor\Unity.exe`. The owner usually has the project open, so **never run a batch build or test on the real folder**.
+Unity is `D:\GameDev\Unity\Editor\6000.6.6f1\Editor\Unity.exe` on the owner's machine. The owner usually has the project open, so **never run a batch build or test on the real folder**.
 
 ## Scratch copy
 
@@ -9,6 +9,8 @@ Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.6f1\Editor\Unity.exe`. The ow
 3. Point `TEMP`/`TMP` at the temporary folder.
 4. Build: `-batchmode -nographics -quit -projectPath <copy> -executeMethod ShadowStrike.Editor.ShadowStrikeProjectSetup.BuildEverything -logFile <log>`. The first run imports the library and takes several minutes.
 5. Play tests: put a `MonoBehaviour` in `<copy>/Assets/Smoke/`, spawn it with `[RuntimeInitializeOnLoadMethod]` when an environment variable is set, and run without `-quit` and without `-nographics` (needed for screenshots); finish with `EditorApplication.Exit(0)`.
+
+With the editor open there may not be memory for a second Unity. To only compile-check, feed Unity's own `Library/Bee/artifacts/*/Assembly-CSharp*.rsp`, with the current list of sources, to the C# compiler in the .NET SDK.
 
 ## Copying results back
 
@@ -33,6 +35,8 @@ Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.6f1\Editor\Unity.exe`. The ow
 - An object that is switched on is not always seen. Draw the frame with and without its renderer and count the pixels that differ.
 - Before blaming a change for a failure, run the same test on the last commit in a second copy.
 - To walk a test player through walls, ignore layer collisions between `Player` and `Obstacle`/`Guard`/`Glass`.
+- The card screen stops the clock. A test that waits on game time there hangs for ever: wait for frames.
+- An object saved switched off in a room prefab never wakes, and restarting a run then fails on it. Save it on and hide it at run time.
 - To fake the joystick, set `VirtualJoystick._isDragging` and `_pointerInput` by reflection.
 - An `ArgumentOutOfRangeException` from `UnityEditor.Search.SearchDatabase` is editor noise.
 

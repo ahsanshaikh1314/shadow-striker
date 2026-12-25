@@ -48,6 +48,7 @@ namespace ShadowStrike.Endless
             Vector3 at = near[0].transform.position;
             CharacterVfxHelper.SpawnSmokePuff(at + Vector3.up, new Color(0.75f, 0.6f, 1f, 1f), 8, 0.5f);
             CharacterVfxHelper.SpawnSlashArc(at, Quaternion.LookRotation(at - Run.Player.transform.position), new Color(0.75f, 0.6f, 1f, 1f), 1.4f);
+            using var tag = DamageTag.As("SHADOW TWIN");
             near[0].Jolt(Mathf.RoundToInt(blow.Damage * Share(Rank)), Run.Player.transform.position, Loadout.JoltSeconds);
         }
     }

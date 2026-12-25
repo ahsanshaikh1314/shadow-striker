@@ -74,9 +74,23 @@ namespace ShadowStrike.Endless
 
         [Header("Run Summary")]
         [SerializeField] private GameObject summaryRoot;
+        [SerializeField] private TMP_Text summaryTitle;
         [SerializeField] private TMP_Text summaryText;
+        [SerializeField] private Button summaryButton;
+
+        [Header("Records")]
+        [SerializeField] private Button recordsButton;
+        [SerializeField] private GameObject recordsRoot;
+        [SerializeField] private TMP_Text recordsText;
+        [SerializeField] private Button recordsBack;
+
+        [Tooltip("Flashes red round the screen when the player is hurt.")]
+        [SerializeField] private Image hurtFlash;
+
+        private const float SummaryDelay = 1.2f; // the fall is seen before it is counted up
 
         private Draft _draft;
+        private float _summaryIn;
         private float _answerableAt;
         private float _bannerTimer;
         private float _introTimer;
@@ -95,6 +109,17 @@ namespace ShadowStrike.Endless
             }
             rerollButton.onClick.AddListener(() => Answer(Draft.Rerolled));
             skipButton.onClick.AddListener(() => Answer(Draft.Skipped));
+            summaryButton.onClick.AddListener(() =>
+            {
+                if (Time.unscaledTime >= _answerableAt) summaryRoot.SetActive(false);
+            });
+            recordsButton.onClick.AddListener(() =>
+            {
+                recordsText.text = EndlessProgress.Describe();
+                recordsRoot.SetActive(true);
+            });
+            recordsBack.onClick.AddListener(() => recordsRoot.SetActive(false));
+            recordsRoot.SetActive(false);
 
             draftRoot.SetActive(false);
             if (statusText != null) statusText.text = string.Empty;
@@ -122,6 +147,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnStatusesChanged += HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged += HandleObjectiveChanged;
             GameEvents.OnLevelStarted += HandleLevelStarted;
+            GameEvents.OnPlayerHit += HandlePlayerHit;
         }
 
         private void OnDisable()
@@ -139,6 +165,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnStatusesChanged -= HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged -= HandleObjectiveChanged;
             GameEvents.OnLevelStarted -= HandleLevelStarted;
+            GameEvents.OnPlayerHit -= HandlePlayerHit;
         }
 
         private void Update()
@@ -172,6 +199,23 @@ namespace ShadowStrike.Endless
             }
 
             if (_draft != null) Shimmer();
+
+            if (hurtFlash != null && hurtFlash.color.a > 0f)
+            {
+                Color flash = hurtFlash.color;
+                flash.a = Mathf.MoveTowards(flash.a, 0f, 1.2f * Time.unscaledDeltaTime);
+                hurtFlash.color = flash;
+            }
+
+            if (_summaryIn > 0f)
+            {
+                _summaryIn -= Time.unscaledDeltaTime;
+                if (_summaryIn <= 0f)
+                {
+                    summaryRoot.SetActive(true);
+                    _answerableAt = Time.unscaledTime + DraftLockSeconds;
+                }
+            }
         }
 
         // The edge of a card worth stopping for keeps glowing.
@@ -220,23 +264,29 @@ namespace ShadowStrike.Endless
             if (exitArrow.gameObject.activeSelf != show) exitArrow.gameObject.SetActive(show);
         }
 
-        public void ShowRunSummary(int distance, int kills, int bosses, int bestDistance, bool isNewRecord)
+        public void ShowRunSummary(string title, string text)
         {
-            if (summaryRoot == null || summaryText == null)
-            {
-                return;
-            }
-
-            summaryRoot.SetActive(true);
+            if (summaryRoot == null || summaryText == null) return;
+            summaryTitle.text = title;
+            summaryText.text = text;
+            _summaryIn = SummaryDelay;
             if (objectiveRoot != null) objectiveRoot.SetActive(false);
             _openGate = null;
-            string recordTag = isNewRecord ? "<color=#F2C94C>NEW RECORD!</color>\n" : string.Empty;
-            summaryText.text = $"{recordTag}DISTANCE: {distance}m   |   BEST: {bestDistance}m\nKILLS: {kills}   |   BOSSES: {bosses}";
+        }
+
+        // The harder the blow, the redder.
+        private void HandlePlayerHit(int damage)
+        {
+            if (hurtFlash == null) return;
+            Color flash = hurtFlash.color;
+            flash.a = Mathf.Max(flash.a, Mathf.Clamp(0.15f + damage * 0.008f, 0.15f, 0.55f));
+            hurtFlash.color = flash;
         }
 
         private void HandleLevelStarted(int levelNumber)
         {
             CloseDraft();
+            _summaryIn = 0f;
             if (summaryRoot != null) summaryRoot.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (bannerRoot != null) bannerRoot.SetActive(false);
@@ -346,6 +396,7 @@ namespace ShadowStrike.Endless
             }
             Offer(rerollButton, rerollText, draft.Reroll);
             Offer(skipButton, skipText, draft.Skip);
+            recordsButton.gameObject.SetActive(draft.Records);
             draftRoot.SetActive(true);
             runGroup.alpha = 0f;
         }
@@ -353,6 +404,7 @@ namespace ShadowStrike.Endless
         private void CloseDraft()
         {
             _draft = null;
+            if (recordsRoot != null) recordsRoot.SetActive(false);
             draftRoot.SetActive(false);
             runGroup.alpha = 1f;
         }

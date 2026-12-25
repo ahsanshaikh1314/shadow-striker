@@ -203,6 +203,7 @@ namespace ShadowStrike.Endless
             var draft = new Draft
             {
                 Title = "CHOOSE YOUR WEAPON",
+                Records = true,
                 Note = "DASH slips through guards, lasers and blades.\nCome out behind a guard and you strike its back."
             };
             for (int i = 0; i < Weapon.All.Length; i++)

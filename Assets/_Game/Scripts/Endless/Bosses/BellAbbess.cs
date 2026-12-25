@@ -134,7 +134,7 @@ namespace ShadowStrike.Endless
             float round = Mathf.Repeat(Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg - ring.Turn, 120f);
             if (round < Gap) return;
             ring.Struck = true;
-            Player.TakeDamage(RingDamage);
+            Harm(RingDamage);
         }
 
         protected override void OnCancelled() => Silence();

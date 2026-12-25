@@ -61,7 +61,10 @@ namespace ShadowStrike.Hazards
             _flash = FlashSeconds;
             if (_player == null) return;
             Vector3 offset = _player.transform.position - transform.position;
-            if (Mathf.Abs(offset.x) <= size.x * 0.5f && Mathf.Abs(offset.z) <= size.y * 0.5f) _player.TakeDamage(Damage);
+            if (Mathf.Abs(offset.x) <= size.x * 0.5f && Mathf.Abs(offset.z) <= size.y * 0.5f)
+            {
+                using (DamageTag.As("LIGHTNING")) _player.TakeDamage(Damage);
+            }
         }
 
         private void Show(float now)

@@ -115,7 +115,7 @@ namespace ShadowStrike.Endless
                 yield return null;
             }
             LetGo();
-            Player.TakeDamage(HookDamage);
+            Harm(HookDamage);
         }
 
         private void LetGo()

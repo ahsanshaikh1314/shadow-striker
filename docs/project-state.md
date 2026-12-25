@@ -5,14 +5,13 @@ Start here. Last updated 2026-12-25.
 ## Where the work stands
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
-- Endless phases 0 to 3 are done and pushed. The owner asked for phases 4 to 6 to be finished, tested and committed one by one without waiting. The phase 4 design and what a new session needs to know are in [handoff.md](handoff.md).
-- **In progress:** endless mode as a roguelike, in phases ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)). Phases 1 (storm, growth, levels), 2 (rooms, seals, forks, shrines, zones) and 3 (dash, weapons, cards) are built and tested by script. The owner has given no feedback on how any of them plays, so ask for it. Stop after each phase. Next: phase 4, five bosses, their arenas and relics.
+- **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. Left to do: balance from play.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now
 
 - 15 campaign levels built from text floor plans (`Editor/LevelPlans.cs`), each a different building shape.
-- Endless mode: 23 hand-made rooms and a boss arena (`Editor/EndlessRooms.cs`), dealt in a new order, filled with new enemies and mirrored at random on every run, through five zones. The player picks one of three weapons, has a dash, and builds a hand from 26 cards in four schools (`Endless/Cards/`).
+- Endless mode: 23 hand-made rooms and five boss arenas (`Editor/EndlessRooms.cs`), dealt in a new order, filled with new enemies and mirrored at random on every run, through five zones. The player picks one of three weapons, has a dash, and builds a hand from 38 cards and 6 fusions (`Endless/Cards/`), with relics from bosses and other dashes from shrines.
 - Player: 100 HP, joystick, automatic kills, bush ambushes, drag-to-aim chime, stealth-charged super (three to buy), coins and paid healing.
 - Enemies: Warden (alarm and halberd), Gunner, Hunter, Sniper, Lookout, Ninja, Bomber, Spitter, turrets with floor switches, armoured guards, multi-hit bosses.
 - Level pieces: keys and locked doors, glass, lasers (alarm lasers from level 9), hiding spots, floor coins.
@@ -38,8 +37,8 @@ Do not reverse these without being asked.
 - They play the build themselves and report what feels wrong. Verify fixes before saying they are fixed.
 - They keep Unity open, run **Build Everything** and press Play straight away. Whatever a builder changes has to work without restarting Unity.
 - Say plainly whether something is done, not done, or untested. Keep it short.
-- Commit directly to `main`, no feature branches (asked 2026-12-25). Push only when asked.
-- Commit and push only when asked. "Push to main" means commit and push `main`.
+- Commit directly to `main`, no feature branches (asked 2026-12-25).
+- Commit and push only when asked. "Push to main" means commit and push `main`. For work in phases they asked for a push after each one.
 - For large features they have asked for research and a written plan first.
 
 ## Open items and risks
@@ -49,7 +48,9 @@ Do not reverse these without being asked.
 - The two `.mp3` music tracks have no recorded source or licence.
 - The original design document (`.docx`) is out of date.
 - Art pass not started. Free CC0 candidates discussed: KayKit Adventurers, Skeletons, Character Animations and Dungeon packs; Kenney and OpenGameArt audio.
-- Endless mode has no floor coins, one boss for every zone (four more come in phase 4), champions without special traits and only one kind of dash (phase 5). Its balance rests on a paper model and on bots, not on people.
+- Endless mode has no floor coins. Its balance rests on a paper model and on bots, not on people, and phases 4 to 6 (bosses, relics, Venom, Spirit, fusions, traits) have had no balance runs at all.
+- Never run at all: the records page, the run summary, boss kill times, the damage sources, the red flash and the new sounds, and the campaign after the phase 4 to 6 changes to shared guard code.
+- Not checked by script either: how anything looks or sounds; the effects of Shadow Twin, Ghost Lightning, Mirror Counter, Rolling Thunder, Plague Crow, Blood Fog, Black Lotus, Caltrops, Blade Step and Smoke Step; bosses in Nightmare; boss fights in Workshop or TwinRing without the test forcing their fall.
 - No on-screen icon shows that a key is held.
 - The automated route check ignores attacks, second hits and bodies.
 

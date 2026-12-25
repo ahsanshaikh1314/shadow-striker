@@ -218,7 +218,7 @@ namespace ShadowStrike.Endless
             _hurtTimer -= dt;
             if (!PlayerCaught || _hurtTimer > 0f || playerController == null || playerController.IsDead) return;
             _hurtTimer = HurtInterval;
-            playerController.TakeStormDamage(config.StormDamage(Room));
+            using (DamageTag.As("THE STORM")) playerController.TakeStormDamage(config.StormDamage(Room));
         }
 
         public bool PlayerCaught

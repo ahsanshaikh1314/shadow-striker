@@ -60,6 +60,7 @@ namespace ShadowStrike.Endless
             if (near.Count == 0) return;
             CharacterVfxHelper.SpawnSlashArc(here, Run.Player.transform.rotation * Quaternion.Euler(0f, 180f, 0f), new Color(1f, 0.45f, 0.3f, 0.9f), Reach(Rank));
             int damage = Mathf.RoundToInt(blow.Damage * Share);
+            using var tag = DamageTag.As("CLEAVE");
             foreach (GuardBase guard in near) guard.Jolt(damage, here, Loadout.JoltSeconds);
         }
     }

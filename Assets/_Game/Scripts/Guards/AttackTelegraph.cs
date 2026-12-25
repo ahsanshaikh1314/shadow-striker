@@ -62,6 +62,8 @@ namespace ShadowStrike.Guards
             return telegraph;
         }
 
+        public bool IsShown => _renderer != null && _renderer.enabled;
+
         public void Hide()
         {
             if (_renderer != null) _renderer.enabled = false;

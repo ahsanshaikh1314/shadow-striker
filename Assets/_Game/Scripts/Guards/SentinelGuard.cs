@@ -172,7 +172,7 @@ namespace ShadowStrike.Guards
             offset.y = 0f;
             if (offset.magnitude <= MeleeRange + 0.2f && Vector3.Angle(transform.forward, offset) <= 65f)
             {
-                Player.TakeDamage(settings != null ? settings.meleeDamage : 30);
+                using (DamageTag.As("HALBERD")) Player.TakeDamage(settings != null ? settings.meleeDamage : 30);
             }
         }
 

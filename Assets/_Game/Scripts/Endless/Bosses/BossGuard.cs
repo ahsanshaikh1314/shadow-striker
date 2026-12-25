@@ -251,6 +251,7 @@ namespace ShadowStrike.Endless
         {
             if (telegraphMaterial == null) return;
             while (_marks.Count <= number) _marks.Add(AttackTelegraph.Create($"{name}_Mark{_marks.Count}", telegraphMaterial));
+            if (!_marks[number].IsShown) EndlessEvents.RaiseBossWarning();
             shape.Draw(_marks[number]);
         }
 
@@ -269,8 +270,14 @@ namespace ShadowStrike.Endless
         {
             if (Player == null || Player.IsDead || !shape.Covers(Player.transform.position)) return false;
             if (wallsShelter && Physics.Linecast(shape.Origin + Vector3.up, Player.transform.position + Vector3.up, Walls, QueryTriggerInteraction.Ignore)) return false;
-            Player.TakeDamage(damage);
+            Harm(damage);
             return true;
+        }
+
+        /// <summary>Hurts the player in this boss's name.</summary>
+        protected void Harm(int damage)
+        {
+            using (DamageTag.As(Arena != null ? Arena.Title : "A BOSS")) Player.TakeDamage(damage);
         }
 
         protected void PlayAnimation(string trigger)

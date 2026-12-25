@@ -22,6 +22,7 @@ namespace ShadowStrike.Endless
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
             int damage = RunModifiers.Active.StrikeDamage(Share, false);
+            using var tag = DamageTag.As("BLADE STEP");
             foreach (GuardBase guard in passed)
             {
                 if (guard.CurrentState != GuardState.Dead) guard.Jolt(damage, from, Loadout.JoltSeconds);

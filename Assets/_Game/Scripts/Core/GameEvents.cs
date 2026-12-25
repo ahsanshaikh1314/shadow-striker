@@ -32,6 +32,7 @@ namespace ShadowStrike.Core
         public static event Action<GuardBase, int, bool> OnGuardDamaged; // guard, damage, struck unaware
         public static event Action<GuardBase, bool> OnGuardDefeated;     // guard, struck unaware; follows OnGuardKilled
         public static event Action<Vector3> OnBoltCalled;                // a champion calls lightning on a spot
+        public static event Action<int> OnPlayerPoisoned;                // health poison has just taken
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticEvents()
@@ -53,6 +54,7 @@ namespace ShadowStrike.Core
             OnGuardDamaged = null;
             OnGuardDefeated = null;
             OnBoltCalled = null;
+            OnPlayerPoisoned = null;
         }
 
         public static void RaisePlayerHPChanged(int currentHP, int maxHP) => OnPlayerHPChanged?.Invoke(currentHP, maxHP);
@@ -70,6 +72,7 @@ namespace ShadowStrike.Core
         public static void RaiseAlarmRaised() => OnAlarmRaised?.Invoke();
         public static void RaiseAbilitiesChanged() => OnAbilitiesChanged?.Invoke();
         public static void RaiseGuardDamaged(GuardBase guard, int damage, bool ambush) => OnGuardDamaged?.Invoke(guard, damage, ambush);
+        public static void RaisePlayerPoisoned(int damage) => OnPlayerPoisoned?.Invoke(damage);
         public static void RaiseBoltCalled(Vector3 at) => OnBoltCalled?.Invoke(at);
         public static void RaiseGuardDefeated(GuardBase guard, bool ambush) => OnGuardDefeated?.Invoke(guard, ambush);
     }

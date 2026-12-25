@@ -80,7 +80,7 @@ namespace ShadowStrike.Hazards
             {
                 PlayerController player = other.GetComponentInParent<PlayerController>();
                 if (player == null || player.IsDodging) return;
-                player.TakeDamage(Damage);
+                using (DamageTag.As("LASER")) player.TakeDamage(Damage);
                 if (alarm)
                 {
                     ShadowStrike.Guards.AlarmNet.Raise(player.transform.position, player.transform.position);

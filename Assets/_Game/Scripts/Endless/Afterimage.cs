@@ -110,6 +110,7 @@ namespace ShadowStrike.Endless
             if (near.Count == 0) return;
             _strike = StrikeEvery;
             CharacterVfxHelper.SpawnSlashArc(transform.position, Quaternion.LookRotation(near[0].transform.position - transform.position), new Color(0.7f, 0.85f, 1f, 1f), StrikeReach);
+            using var tag = DamageTag.As("AFTERIMAGE");
             near[0].Jolt(mods.StrikeDamage(StrikeShare, false), transform.position, Loadout.JoltSeconds);
         }
 
@@ -126,6 +127,7 @@ namespace ShadowStrike.Endless
             foreach (GuardBase guard in due)
             {
                 _run.Lightning.Arc(transform.position, guard.transform.position);
+                using var tag = DamageTag.As("AFTERIMAGE");
                 guard.Jolt(RunModifiers.Active.StrikeDamage(CounterShare, false), transform.position, Loadout.JoltSeconds);
             }
         }

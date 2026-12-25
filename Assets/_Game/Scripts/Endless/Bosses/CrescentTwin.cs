@@ -120,7 +120,7 @@ namespace ShadowStrike.Endless
                 if (!struck && Player != null && Apart(Player.transform.position) <= 0.9f)
                 {
                     struck = true;
-                    Player.TakeDamage(DashDamage);
+                    Harm(DashDamage);
                     CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, new Color(1f, 0.3f, 0.45f, 1f), 1.3f);
                 }
                 yield return null;

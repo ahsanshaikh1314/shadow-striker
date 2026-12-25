@@ -1,6 +1,6 @@
 # Endless mode
 
-Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **Built so far: phases 1 to 5** (storm, growth, levels, rooms, zones, dash, weapons, cards, five bosses, relics, Venom and Spirit, fusions, dash forms, champion traits).
+Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **All six phases are built** (storm, growth, levels, rooms, zones, dash, weapons, cards, five bosses, relics, Venom and Spirit, fusions, dash forms, champion traits, records and run summary). None of it has been balanced from play.
 
 ## A run
 
@@ -107,6 +107,12 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 **To add a card**, write its class next to the others, with its numbers beside its words, and list it in `CardCatalog`.
 
 **Balance so far** comes from a paper model and about 300 runs by bots that play by the rules, not from people. For a bot that sneaks, one school is worth about four rooms over random picks (Shadow and Storm most). For one that brawls, attack cards alone gain nothing, because it dies as soon; Blade with a third of the hand spent on staying alive took it about eleven rooms further. The weapons ended close, within wide margins. Small samples misled more than once: compare the same seeds, and at least a dozen of them.
+
+## Records and the run summary
+
+- **Records** (`EndlessProgress`, the only thing kept between runs): furthest distance and zone, most kills and bosses, best distance with each weapon, fastest kill of each boss. The page opens from the weapon choice; the menu's reset clears them.
+- **Summary** (`EndlessRunManager`, figures from `RunStats`): shown a moment after the fall, over the retry panel, with a CONTINUE button.
+- **Sources of harm:** wrap anything that hurts in `using (DamageTag.As("NAME"))`, or it is counted as the blade (dealt) or THE DARK (taken).
 
 ## How it stays out of the campaign
 

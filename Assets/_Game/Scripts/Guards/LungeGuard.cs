@@ -121,7 +121,7 @@ namespace ShadowStrike.Guards
                     if (!_hasHit && Player != null && Flat2(Player.transform.position - transform.position) <= HitRadius)
                     {
                         _hasHit = true;
-                        Player.TakeDamage(settings.dashDamage);
+                        using (DamageTag.As("NINJA")) Player.TakeDamage(settings.dashDamage);
                         CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, new Color(1f, 0.3f, 0.3f, 1f), 1.3f);
                     }
                     if (_remaining <= 0.01f)

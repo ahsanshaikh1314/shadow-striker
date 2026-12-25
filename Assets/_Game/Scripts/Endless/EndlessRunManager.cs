@@ -18,15 +18,20 @@ namespace ShadowStrike.Endless
         [SerializeField] private AudioClip prizeClip;
         [SerializeField] private AudioClip cardsClip;
         [SerializeField] private AudioClip epicClip;
+        [SerializeField] private AudioClip warningClip;
+        [SerializeField] private AudioClip victoryClip;
 
         private const float LookSeconds = 1.5f; // how long a zone's light takes to come on
+        private const float WarningGap = 0.35f;
 
         private int _difficultyTier = 1;
         private int _maxDistanceMeters;
         private float _metricsTimer;
+        private float _quietUntil;
         private Camera _camera;
         private TopDownCameraFollow _follow;
         private AudioSource _audio;
+        private readonly RunStats _stats = new RunStats();
 
         public EndlessModeConfig Config => config;
         /// <summary>The zone the player is in, counted from 1.</summary>
@@ -67,6 +72,9 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnGateOpened += HandleGateOpened;
             EndlessEvents.OnPrizeTaken += HandlePrizeTaken;
             GameEvents.OnLevelFailed += HandleLevelFailed;
+            EndlessEvents.OnBossWarning += HandleBossWarning;
+            EndlessEvents.OnBossBeaten += HandleBossBeaten;
+            _stats.Listen(true);
         }
 
         private void OnDisable()
@@ -77,6 +85,9 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnGateOpened -= HandleGateOpened;
             EndlessEvents.OnPrizeTaken -= HandlePrizeTaken;
             GameEvents.OnLevelFailed -= HandleLevelFailed;
+            EndlessEvents.OnBossWarning -= HandleBossWarning;
+            EndlessEvents.OnBossBeaten -= HandleBossBeaten;
+            _stats.Listen(false);
             RunModifiers.Active.ResetToNeutral();
         }
 
@@ -127,6 +138,7 @@ namespace ShadowStrike.Endless
             _difficultyTier = 1;
             _maxDistanceMeters = 0;
             _metricsTimer = 0f;
+            _stats.Clear();
 
             RunModifiers.Active.IsEndlessMode = true;
 
@@ -159,6 +171,20 @@ namespace ShadowStrike.Endless
 
         private void HandlePrizeTaken() => Play(prizeClip, 0.6f);
 
+        // One sound for a warning however many shapes it draws.
+        private void HandleBossWarning()
+        {
+            if (Time.time < _quietUntil) return;
+            _quietUntil = Time.time + WarningGap;
+            Play(warningClip, 0.45f);
+        }
+
+        private void HandleBossBeaten()
+        {
+            Play(victoryClip, 0.8f);
+            if (_follow != null) _follow.Shake(0.3f, 0.5f);
+        }
+
         private void Play(AudioClip clip, float volume)
         {
             if (clip != null) _audio.PlayOneShot(clip, volume);
@@ -188,8 +214,24 @@ namespace ShadowStrike.Endless
         {
             int kills = progression != null ? progression.TotalKills : 0;
             int bosses = progression != null ? progression.BossesDefeated : 0;
-            bool isRecord = EndlessProgress.RecordRun(_maxDistanceMeters, kills, bosses);
-            endlessHud?.ShowRunSummary(_maxDistanceMeters, kills, bosses, EndlessProgress.BestDistance, isRecord);
+            // Beside the records as they stood, before this run is written into them.
+            var text = new System.Text.StringBuilder();
+            if (_stats.LastHarm != null) text.Append("<color=#FF6B78>Felled by ").Append(_stats.LastHarm).Append("</color>\n\n");
+            text.Append(EndlessProgress.Against("DISTANCE", _maxDistanceMeters, EndlessProgress.BestDistance, " m")).Append('\n')
+                .Append(EndlessProgress.Against("ZONE", _difficultyTier, EndlessProgress.BestZone, "")).Append('\n')
+                .Append(EndlessProgress.Against("KILLS", kills, EndlessProgress.BestKills, "")).Append('\n')
+                .Append(EndlessProgress.Against("BOSSES", bosses, EndlessProgress.BestBosses, "")).Append("\n\n");
+            if (loadout != null)
+            {
+                text.Append("<color=#9FB4D8>YOUR BUILD</color>\n").Append(loadout.Weapon.Name);
+                foreach (Card card in loadout.Cards) text.Append(", ").Append(card.Info.Name).Append(card.Info.Ranks > 1 ? $" {card.Rank}" : string.Empty);
+                text.Append("\n\n");
+            }
+            text.Append(_stats.Describe());
+
+            bool isRecord = EndlessProgress.RecordRun(_maxDistanceMeters, kills, bosses, _difficultyTier, loadout != null ? loadout.Weapon : null);
+            if (isRecord) Play(epicClip, 0.7f);
+            endlessHud?.ShowRunSummary(isRecord ? "NEW RECORD!" : "RUN OVER", text.ToString());
         }
     }
 }

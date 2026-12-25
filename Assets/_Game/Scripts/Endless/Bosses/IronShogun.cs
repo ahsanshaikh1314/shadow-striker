@@ -77,7 +77,7 @@ namespace ShadowStrike.Endless
                 if (!struck && Player != null && Apart(Player.transform.position) <= 1f)
                 {
                     struck = true;
-                    Player.TakeDamage(ChargeDamage);
+                    Harm(ChargeDamage);
                 }
                 yield return null;
             }

@@ -102,12 +102,18 @@ namespace ShadowStrike.Guards
             int walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
 
             PlayerController player = FindAnyObjectByType<PlayerController>();
-            if (player != null && Caught(player.transform.position, walls)) player.TakeDamage(_damage);
+            if (player != null && Caught(player.transform.position, walls))
+            {
+                using (DamageTag.As("BOMB")) player.TakeDamage(_damage);
+            }
 
             for (int i = GuardBase.All.Count - 1; i >= 0; i--)
             {
                 GuardBase guard = GuardBase.All[i];
-                if (guard != _thrower && !guard.IgnoresBlasts && Caught(guard.transform.position, walls)) guard.ForceInstantBackstabKill(null, 1, _to);
+                if (guard != _thrower && !guard.IgnoresBlasts && Caught(guard.transform.position, walls))
+                {
+                    using (DamageTag.As("BOMB")) guard.ForceInstantBackstabKill(null, 1, _to);
+                }
             }
             Despawn();
         }

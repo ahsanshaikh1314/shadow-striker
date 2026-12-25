@@ -25,12 +25,14 @@ namespace ShadowStrike.Endless
         private EndlessChunkInstance _room;
         private bool _fightActive;
         private bool _fightCleared;
+        private float _fightSeconds;
 
         private ShadowStormController _storm;
         private EndlessRunManager _runManager;
         private PlayerController _player;
 
         public EndlessChunkInstance Room => _room;
+        public string Title => title;
         public bool Nightmare => _room != null && EndlessZones.IsNightmare(_room.Zone);
 
         private void Awake()
@@ -64,12 +66,14 @@ namespace ShadowStrike.Endless
 
         private void Update()
         {
+            if (_fightActive && (GameManager.Instance == null || GameManager.Instance.IsInputActive)) _fightSeconds += Time.deltaTime;
             if (_room == null || _fightActive || _fightCleared || _player == null
                 || (GameManager.Instance != null && !GameManager.Instance.IsInputActive)) return;
             float z = _player.transform.position.z;
             if (z < _room.StartZ + entryZ || z > _room.EndZ) return;
 
             _fightActive = true;
+            _fightSeconds = 0f;
             rearGate.Shut(0);
             if (_storm != null) _storm.BeginRing(center.position, _room.StartZ + 1.5f);
             foreach (BossGuard boss in bosses) boss.BeginFight(this);
@@ -113,6 +117,7 @@ namespace ShadowStrike.Endless
             }
 
             EndlessEvents.RaiseBossBeaten();
+            if (EndlessProgress.RecordBoss(title, _fightSeconds)) EndlessEvents.RaiseStatusBanner($"{title}: {_fightSeconds:0.0} s, YOUR FASTEST");
             _runManager?.OnMilestoneBossCleared();
         }
     }

@@ -30,5 +30,6 @@ namespace ShadowStrike.Endless
         public readonly List<Choice> Choices = new List<Choice>();
         public string Reroll; // null for no such button
         public string Skip;
+        public bool Records; // offer a look at the records
     }
 }

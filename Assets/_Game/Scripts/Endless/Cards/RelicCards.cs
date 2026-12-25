@@ -49,7 +49,10 @@ namespace ShadowStrike.Endless
                     continue;
                 }
                 _second.RemoveAt(i);
-                if (guard != null && guard.isActiveAndEnabled) guard.Sap(damage, Run.Player.transform.position);
+                if (guard != null && guard.isActiveAndEnabled)
+                {
+                    using (DamageTag.As("TWIN MOONS")) guard.Sap(damage, Run.Player.transform.position);
+                }
             }
         }
 

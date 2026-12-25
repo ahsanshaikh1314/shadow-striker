@@ -374,6 +374,8 @@ namespace ShadowStrike.Editor
             runSo.FindProperty("prizeClip").objectReferenceValue = ShadowStrikeAudioBuilder.Prize();
             runSo.FindProperty("cardsClip").objectReferenceValue = ShadowStrikeAudioBuilder.Cards();
             runSo.FindProperty("epicClip").objectReferenceValue = ShadowStrikeAudioBuilder.Epic();
+            runSo.FindProperty("warningClip").objectReferenceValue = ShadowStrikeAudioBuilder.Warning();
+            runSo.FindProperty("victoryClip").objectReferenceValue = ShadowStrikeAudioBuilder.Victory();
             runSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject dbgSo = new SerializedObject(debug);
@@ -527,18 +529,20 @@ namespace ShadowStrike.Editor
             introHint.fontSizeMin = 20f;
             introHint.fontSizeMax = 30f;
 
-            // Run Summary Strip (clear of the Fail panel, which fills the middle of the screen)
-            GameObject summaryObj = CreateRect("RunSummaryStrip", safe.transform, new Vector2(0.08f, 0.69f), new Vector2(0.92f, 0.79f));
-            Image summaryBg = summaryObj.AddComponent<Image>();
-            summaryBg.color = new Color(0.10f, 0.13f, 0.18f, 0.92f);
-            summaryBg.raycastTarget = false;
-            TMP_Text summaryTxt = CreateHudText("SummaryText", summaryObj.transform, font, string.Empty, 30, new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f), TextAlignmentOptions.Center, Color.white);
+            // A red glow from the bottom edge when the player is hurt
+            GameObject hurt = CreateRect("HurtFlash", canvasObj.transform, Vector2.zero, Vector2.one);
+            Image hurtImg = hurt.AddComponent<Image>();
+            hurtImg.sprite = ShadowStrikeUIBuilder.FadeUpSprite();
+            hurtImg.color = new Color(1f, 0.1f, 0.12f, 0f);
+            hurtImg.raycastTarget = false;
 
-            EndlessHUDController hud = canvasObj.GetComponent<EndlessHUDController>();
+                        EndlessHUDController hud = canvasObj.GetComponent<EndlessHUDController>();
             SerializedObject so = new SerializedObject(hud);
             so.FindProperty("runGroup").objectReferenceValue = runGroup;
             BuildDashAndStatus(run, so);
             BuildDraftScreen(safe.transform, so);
+            BuildPages(safe.transform, so); // over the draft, so made after it
+            so.FindProperty("hurtFlash").objectReferenceValue = hurtImg;
             so.FindProperty("distanceText").objectReferenceValue = distTxt;
             so.FindProperty("tierText").objectReferenceValue = tierTxt;
             so.FindProperty("levelText").objectReferenceValue = lvlTxt;
@@ -561,8 +565,6 @@ namespace ShadowStrike.Editor
             so.FindProperty("introRoot").objectReferenceValue = intro;
             so.FindProperty("introName").objectReferenceValue = introName;
             so.FindProperty("introHint").objectReferenceValue = introHint;
-            so.FindProperty("summaryRoot").objectReferenceValue = summaryObj;
-            so.FindProperty("summaryText").objectReferenceValue = summaryTxt;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return hud;
@@ -676,6 +678,47 @@ namespace ShadowStrike.Editor
             hud.FindProperty("rerollText").objectReferenceValue = rerollText;
             hud.FindProperty("skipButton").objectReferenceValue = skip;
             hud.FindProperty("skipText").objectReferenceValue = skipText;
+        }
+
+        // The summary at a run's end and the records page: each a dimmed screen with a card of words and one way out.
+        private static void BuildPages(Transform safe, SerializedObject hud)
+        {
+            GameObject summary = BuildPage("RunSummary", safe, "CONTINUE", out TMP_Text title, out TMP_Text body, out Button onward);
+            hud.FindProperty("summaryRoot").objectReferenceValue = summary;
+            hud.FindProperty("summaryTitle").objectReferenceValue = title;
+            hud.FindProperty("summaryText").objectReferenceValue = body;
+            hud.FindProperty("summaryButton").objectReferenceValue = onward;
+            summary.SetActive(false);
+
+            Transform draft = safe.Find("Draft/Page");
+            Button open = DraftButton("Records", draft, new Vector2(0.28f, 0.035f), new Vector2(0.72f, 0.105f), new Color(0.36f, 0.29f, 0.12f, 1f), out TMP_Text openText);
+            openText.text = "RECORDS";
+            hud.FindProperty("recordsButton").objectReferenceValue = open;
+
+            GameObject records = BuildPage("RecordsPage", safe, "BACK", out TMP_Text heading, out TMP_Text list, out Button back);
+            heading.text = "RECORDS";
+            hud.FindProperty("recordsRoot").objectReferenceValue = records;
+            hud.FindProperty("recordsText").objectReferenceValue = list;
+            hud.FindProperty("recordsBack").objectReferenceValue = back;
+            records.SetActive(false);
+        }
+
+        private static GameObject BuildPage(string name, Transform safe, string way, out TMP_Text title, out TMP_Text body, out Button button)
+        {
+            TMP_FontAsset font = LoadTmpFont();
+            GameObject screen = CreateRect(name, safe, new Vector2(-0.1f, -0.1f), new Vector2(1.1f, 1.1f));
+            screen.AddComponent<Image>().color = new Color(0.01f, 0.02f, 0.05f, 0.96f); // also stops taps reaching what is behind
+            Transform page = CreateRect("Page", screen.transform, new Vector2(1f / 12f, 1f / 12f), new Vector2(11f / 12f, 11f / 12f)).transform;
+
+            title = CreateHudText("Title", page, font, string.Empty, 68, new Vector2(0.04f, 0.87f), new Vector2(0.96f, 0.95f), TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
+            body = CreateHudText("Body", page, font, string.Empty, 36, new Vector2(0.07f, 0.15f), new Vector2(0.93f, 0.85f), TextAlignmentOptions.Top, Color.white);
+            body.textWrappingMode = TextWrappingModes.Normal;
+            body.enableAutoSizing = true;
+            body.fontSizeMin = 22f;
+            body.fontSizeMax = 36f;
+            button = DraftButton("Way", page, new Vector2(0.25f, 0.045f), new Vector2(0.75f, 0.12f), new Color(0.16f, 0.50f, 0.56f, 1f), out TMP_Text label);
+            label.text = way;
+            return screen;
         }
 
         private static Button DraftButton(string name, Transform parent, Vector2 from, Vector2 to, Color colour, out TMP_Text label)

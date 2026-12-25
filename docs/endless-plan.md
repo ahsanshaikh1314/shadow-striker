@@ -211,10 +211,10 @@ Each phase ends with something you can play. After each one I stop for your feed
 | 1 **done** | Storm, growth, health bars, damage numbers, XP orbs, steadier levels | today's rooms, but with real pressure and growth |
 | 2 **done, awaiting playtest** | Room builder, enemy budget, seals, forks, zones, 23 rooms | a different map every run |
 | 3 **done, awaiting playtest** | Dash, three weapons, card system, Shadow, Blade, Storm and Body (24 cards) | first real builds |
-| 4 | Five bosses, arenas, relics | the full loop |
+| 4 **done, awaiting playtest** | Five bosses, arenas, relics | the full loop |
 | **Cut line** | **a complete roguelike if time runs out here** | |
-| 5 | Venom and Spirit, fusions, dash forms, elites' traits | wide build variety |
-| 6 | Records page, run summary, sound and effects polish, balance from your playtests | finished |
+| 5 **done, awaiting playtest** | Venom and Spirit, fusions, dash forms, elites' traits | wide build variety |
+| 6 **done but for balance** | Records page, run summary, sound and effects polish, balance from your playtests | finished |
 
 **Built differently so far:** a shrine's third offering stays a full super until the dash can be changed (phase 5). Champions have no traits yet (phase 5). In phase 3, simulated runs moved some numbers: masteries need four cards of a school, not three (they came in the first zone); Twin Fangs strike for 70 and ambush for x4, the Nodachi strikes for 135 (it was best at everything), and the Katana gets three quarters of its dash back rather than half; Assassin's Patience multiplies by 1.3 to 1.9 instead of adding, or it favoured heavy weapons; Relentless gives a number of strikes rather than a time. The current numbers are in [endless.md](endless.md).
 
