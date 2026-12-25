@@ -1,4 +1,5 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
+using ShadowStrike.Player;
 using UnityEngine;
 
 namespace ShadowStrike.Hazards
@@ -17,13 +18,25 @@ namespace ShadowStrike.Hazards
         [SerializeField] private bool useCustomCurve;
         [SerializeField] private AnimationCurve oscillationCurve = AnimationCurve.EaseInOut(0f, -1f, 1f, 1f);
 
+        public const int Damage = 35;
+
+        [Header("Alarm lasers (later levels and endless zones)")]
+        [SerializeField] private bool alarm;
+        [SerializeField] private Material plainMaterial;
+        [SerializeField] private Material alarmMaterial;
+
         private Vector3 _startPosition;
         private float _elapsed;
+        private Collider _collider;
+        private Renderer[] _renderers;
+        private float _empDisableTimer;
+        private float _swing = 1f;
 
         private void Awake()
         {
-            Collider col = GetComponent<Collider>();
-            col.isTrigger = true;
+            _collider = GetComponent<Collider>();
+            _collider.isTrigger = true;
+            _renderers = GetComponentsInChildren<Renderer>(true);
             _startPosition = transform.position;
         }
 
@@ -34,12 +47,21 @@ namespace ShadowStrike.Hazards
 
         private void Update()
         {
-            if (!isOscillating)
+            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
             {
                 return;
             }
 
-            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
+            if (_empDisableTimer > 0f)
+            {
+                _empDisableTimer -= Time.deltaTime;
+                if (_empDisableTimer <= 0f)
+                {
+                    SetBeamActive(true);
+                }
+            }
+
+            if (!isOscillating)
             {
                 return;
             }
@@ -58,7 +80,7 @@ namespace ShadowStrike.Hazards
                 wave = Mathf.Sin((time / oscillationPeriod) * Mathf.PI * 2f);
             }
 
-            transform.position = _startPosition + oscillationOffset * wave;
+            transform.position = _startPosition + oscillationOffset * (wave * _swing);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -70,14 +92,74 @@ namespace ShadowStrike.Hazards
 
             if (other.CompareTag(GameTagsAndLayers.TagPlayer))
             {
-                GameManager.Instance?.TriggerFail(FailReason.LaserContact);
+                PlayerController player = other.GetComponentInParent<PlayerController>();
+                if (player == null) return;
+                player.TakeDamage(Damage);
+                if (alarm)
+                {
+                    ShadowStrike.Guards.AlarmNet.Raise(player.transform.position, player.transform.position);
+                }
             }
+        }
+
+        /// <summary>Alarm beams are purple and call the guards when touched.</summary>
+        public void SetAlarm(bool value)
+        {
+            alarm = value;
+            Material material = value ? alarmMaterial : plainMaterial;
+            if (material == null) return;
+            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sharedMaterial == plainMaterial || r.sharedMaterial == alarmMaterial) r.sharedMaterial = material;
+            }
+        }
+
+        public void ShiftOrigin(Vector3 delta) => _startPosition += delta;
+
+        /// <summary>Sweeps the other way first, for a room built left to right reversed.</summary>
+        public void SetMirrored(bool mirrored) => _swing = mirrored ? -1f : 1f;
+
+        public void RebindStartPosition(Vector3 worldPos)
+        {
+            _startPosition = worldPos;
+            _elapsed = 0f;
+            transform.position = worldPos;
+        }
+
+        public void TriggerEmpDisable(float duration)
+        {
+            if (duration <= 0f)
+            {
+                return;
+            }
+            _empDisableTimer = Mathf.Max(_empDisableTimer, duration);
+            SetBeamActive(false);
         }
 
         public void ResetState()
         {
             _elapsed = 0f;
+            _empDisableTimer = 0f;
+            SetBeamActive(true);
             transform.position = _startPosition;
+        }
+
+        private void SetBeamActive(bool active)
+        {
+            if (_collider != null)
+            {
+                _collider.enabled = active;
+            }
+            if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (_renderers[i] != null)
+                    {
+                        _renderers[i].enabled = active;
+                    }
+                }
+            }
         }
     }
 }

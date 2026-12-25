@@ -25,6 +25,7 @@ namespace ShadowStrike.Guards
         private bool _rawDetection;
 
         public float VisionRange => settings != null ? settings.visionRange : fallbackVisionRange;
+        public float EffectiveVisionRange => VisionRange * RunModifiers.Active.VisionRangeMultiplier;
         public float VisionHalfAngle => settings != null ? settings.visionHalfAngle : fallbackVisionHalfAngle;
         public float EyeHeight => settings != null ? settings.eyeHeight : fallbackEyeHeight;
         public int StaggerInterval => Mathf.Max(1, settings != null ? settings.visionStaggerInterval : fallbackStaggerInterval);
@@ -131,7 +132,7 @@ namespace ShadowStrike.Guards
             Vector3 guardPos = transform.position;
             Vector3 playerPos = _player.transform.position;
 
-            float range = VisionRange;
+            float range = EffectiveVisionRange;
             Vector3 toPlayer = playerPos - guardPos;
             if (toPlayer.sqrMagnitude > range * range)
             {
@@ -152,15 +153,25 @@ namespace ShadowStrike.Guards
                 }
             }
 
-            Vector3 eyePos = guardPos + Vector3.up * EyeHeight;
-            Vector3 targetPos = playerPos + Vector3.up * EyeHeight;
+            return HasLineOfSight(playerPos);
+        }
 
-            if (Physics.Linecast(eyePos, targetPos, obstacleLayerMask, QueryTriggerInteraction.Ignore))
-            {
-                return false;
-            }
+        /// <summary>
+        /// True when no Obstacle sits between this guard's eyes and the same height above the target.
+        /// </summary>
+        public bool HasLineOfSight(Vector3 targetPosition)
+        {
+            Vector3 eyePos = transform.position + Vector3.up * EyeHeight;
+            Vector3 targetPos = targetPosition + Vector3.up * EyeHeight;
+            return !Physics.Linecast(eyePos, targetPos, obstacleLayerMask, QueryTriggerInteraction.Ignore);
+        }
 
-            return true;
+        /// <summary>Line of sight that glass also interrupts: a blade cannot reach through a window.</summary>
+        public bool HasClearStrike(Vector3 targetPosition)
+        {
+            Vector3 lift = Vector3.up * EyeHeight;
+            int mask = obstacleLayerMask | LayerMask.GetMask(GameTagsAndLayers.LayerGlass);
+            return !Physics.Linecast(transform.position + lift, targetPosition + lift, mask, QueryTriggerInteraction.Ignore);
         }
 
         private void ResolvePlayer()

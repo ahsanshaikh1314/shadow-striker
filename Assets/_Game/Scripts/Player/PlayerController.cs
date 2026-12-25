@@ -1,4 +1,4 @@
-using ShadowStrike.Core;
+﻿using ShadowStrike.Core;
 using ShadowStrike.UI;
 using UnityEngine;
 
@@ -12,6 +12,7 @@ namespace ShadowStrike.Player
     public class PlayerController : MonoBehaviour, IResettable
     {
         private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+        private static readonly int AnimMovingHash = Animator.StringToHash("Moving");
         private static readonly int AnimHiddenHash = Animator.StringToHash("IsHidden");
         private static readonly int AnimAttackHash = Animator.StringToHash("Attack");
         private static readonly int AnimAttackIndexHash = Animator.StringToHash("AttackIndex");
@@ -26,13 +27,17 @@ namespace ShadowStrike.Player
         [SerializeField] [Min(0.01f)] private float turnSmoothTime = 0.06f;
 
         [Header("Health (Section 13.3)")]
-        [SerializeField] [Min(1)] private int maxHP = 3;
-        [SerializeField] [Min(0f)] private float hitInvincibilityTime = 1.0f;
+        [SerializeField] [Min(1)] private int maxHP = 100;
+        [SerializeField] [Min(0f)] private float hitInvincibilityTime = 0.6f;
 
         [Header("References")]
         [SerializeField] private VirtualJoystick joystick;
         [SerializeField] private Animator animator;
         [SerializeField] private GameObject visualRoot;
+
+        // How long each finisher, and a flinch, shows before running may take over again.
+        private static readonly float[] StrikeSeconds = { 0.22f, 0.3f, 0.5f };
+        private const float FlinchSeconds = 0.15f;
 
         private Rigidbody _rb;
         private Vector3 _spawnPosition;
@@ -40,24 +45,50 @@ namespace ShadowStrike.Player
         private Vector2 _moveInput;
         private float _turnVelocity;
         private float _invincibilityTimer;
+        private float _poisonTimer;
+        private float _poisonRate;
+        private float _poisonCarry;
         private int _currentHP;
+        private int _baseMaxHP;
         private int _hidingOverlapCount;
         private bool _isHidden;
         private int _attackVariant;
+        private float _poseTimer;
         private Renderer[] _visualRenderers;
         private MaterialPropertyBlock _flashPropBlock;
 
         public int CurrentHP => _currentHP;
         public int MaxHP => maxHP;
         public bool IsHidden => _isHidden;
+        /// <summary>The character model, turned by itself for a spin attack.</summary>
+        public Transform Visual => visualRoot != null ? visualRoot.transform : null;
+        public bool IsSpinning { get; private set; }
+
+        /// <summary>Which way the stick is being pushed, on the ground.</summary>
+        public Vector3 MoveDirection => new Vector3(_moveInput.x, 0f, _moveInput.y);
+
+        /// <summary>Health the poison has still to take.</summary>
+        public int PoisonPending => _poisonTimer > 0f ? Mathf.CeilToInt(_poisonTimer * _poisonRate) : 0;
         public bool IsInvincible => _invincibilityTimer > 0f;
         public bool IsDead => _currentHP <= 0;
+        public bool IsMoving => _rb != null && _rb.linearVelocity.sqrMagnitude > 0.04f;
 
         private void Awake()
         {
+            _baseMaxHP = maxHP;
             _rb = GetComponent<Rigidbody>();
             _rb.useGravity = false;
+            // With friction, pushing into a wall at an angle pins the player instead of sliding along it.
+            GetComponent<CapsuleCollider>().material = new PhysicsMaterial("PlayerSlide")
+            {
+                dynamicFriction = 0f,
+                staticFriction = 0f,
+                bounciness = 0f,
+                frictionCombine = PhysicsMaterialCombine.Minimum,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
+            _rb.sleepThreshold = 0f; // Stay awake so triggers fire while standing still.
             _rb.constraints = RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionY;
 
             _spawnPosition = transform.position;
@@ -108,6 +139,7 @@ namespace ShadowStrike.Player
             }
 
             _moveInput = joystick != null ? joystick.Direction : Vector2.zero;
+            TickPoison(Time.deltaTime);
 
             if (_invincibilityTimer > 0f)
             {
@@ -140,7 +172,8 @@ namespace ShadowStrike.Player
                     turnSmoothTime);
 
                 _rb.MoveRotation(Quaternion.Euler(0f, smoothAngle, 0f));
-                _rb.linearVelocity = moveDir * (moveSpeed * inputMagnitude);
+                float effectiveMoveSpeed = moveSpeed * RunModifiers.Active.EffectiveMoveSpeedMultiplier;
+                _rb.linearVelocity = moveDir * (effectiveMoveSpeed * inputMagnitude);
             }
             else
             {
@@ -153,8 +186,53 @@ namespace ShadowStrike.Player
             joystick = newJoystick;
         }
 
+        /// <summary>Holds a two-handed swing and stills the legs while the body spins.</summary>
+        public void SetSpinning(bool spinning)
+        {
+            IsSpinning = spinning;
+            if (!spinning && visualRoot != null) visualRoot.transform.localRotation = Quaternion.identity;
+            if (spinning && animator != null)
+            {
+                animator.SetFloat(AnimSpeedHash, 0f);
+                animator.SetInteger(AnimAttackIndexHash, 1);
+                animator.SetTrigger(AnimAttackHash);
+            }
+        }
+
+        public void GrantInvincibility(float seconds) => _invincibilityTimer = Mathf.Max(_invincibilityTimer, seconds);
+
+        /// <summary>Damage over time. A new dose refreshes the old one; it never kills on its own.</summary>
+        public void ApplyPoison(float perSecond, float seconds)
+        {
+            if (perSecond <= 0f || seconds <= 0f || IsDead) return;
+            _poisonRate = perSecond * RunModifiers.Active.EnemyDamageMultiplier;
+            _poisonTimer = seconds;
+        }
+
+        private void CurePoison()
+        {
+            _poisonTimer = 0f;
+            _poisonCarry = 0f;
+        }
+
+        private void TickPoison(float deltaTime)
+        {
+            if (_poisonTimer <= 0f) return;
+            _poisonTimer -= deltaTime;
+            _poisonCarry += _poisonRate * deltaTime;
+            int damage = Mathf.FloorToInt(_poisonCarry);
+            if (damage <= 0) return;
+
+            _poisonCarry -= damage;
+            int left = Mathf.Max(1, _currentHP - damage);
+            if (left == _currentHP) return;
+            _currentHP = left;
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
         public void EnterHidingSpot()
         {
+            CurePoison();
             _hidingOverlapCount++;
             UpdateHiddenState();
         }
@@ -177,15 +255,26 @@ namespace ShadowStrike.Player
                 return;
             }
 
-            _currentHP = Mathf.Max(0, _currentHP - damage);
-            _invincibilityTimer = hitInvincibilityTime;
+            _invincibilityTimer = hitInvincibilityTime + RunModifiers.Active.HitInvincibilityBonus;
+            LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.EnemyDamageMultiplier)), flinch: true);
+        }
 
+        /// <summary>Standing in the storm hurts steadily, so it ignores the moment of safety after a hit.</summary>
+        public void TakeStormDamage(int damage)
+        {
+            if (damage > 0 && !IsDead) LoseHealth(damage, flinch: false); // running out of it must not stutter
+        }
+
+        private void LoseHealth(int damage, bool flinch)
+        {
+            _currentHP = Mathf.Max(0, _currentHP - damage);
             GameEvents.RaisePlayerHit(damage);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
 
-            if (animator != null)
+            if (animator != null && flinch)
             {
                 animator.SetTrigger(AnimHitHash);
+                HoldPose(FlinchSeconds);
             }
 
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.25f, 0.28f, 1f), 5, 0.3f);
@@ -200,6 +289,19 @@ namespace ShadowStrike.Player
                 }
                 GameManager.Instance?.TriggerFail(FailReason.OutOfHealth);
             }
+        }
+
+        public void Heal(int amount)
+        {
+            if (amount <= 0 || IsDead)
+            {
+                return;
+            }
+
+            CurePoison();
+            _currentHP = Mathf.Min(maxHP, _currentHP + amount);
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.25f, 0.9f, 0.5f, 1f), 6, 0.35f);
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
         }
 
         public void PlayKillStrike(Vector3 targetPosition)
@@ -220,6 +322,7 @@ namespace ShadowStrike.Player
             {
                 animator.SetInteger(AnimAttackIndexHash, _attackVariant);
                 animator.SetTrigger(AnimAttackHash);
+                HoldPose(StrikeSeconds[_attackVariant]);
             }
 
             Color slashColor = _attackVariant == 1
@@ -230,14 +333,52 @@ namespace ShadowStrike.Player
             _attackVariant = (_attackVariant + 1) % 3;
         }
 
+        public void ApplyMaxHPDelta(int delta, bool healDelta)
+        {
+            maxHP = Mathf.Max(1, maxHP + delta);
+            if (healDelta && delta > 0 && !IsDead)
+            {
+                _currentHP = Mathf.Min(maxHP, _currentHP + delta);
+            }
+            else
+            {
+                _currentHP = Mathf.Min(_currentHP, maxHP);
+            }
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
+        public void TeleportTo(Vector3 worldPos)
+        {
+            _rb.position = worldPos;
+            transform.position = worldPos;
+            _rb.linearVelocity = Vector3.zero;
+        }
+
+        public void ClearInput()
+        {
+            _moveInput = Vector2.zero;
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+            }
+            if (joystick != null)
+            {
+                joystick.ResetJoystick();
+            }
+        }
+
         public void ResetState()
         {
+            SetSpinning(false);
+            maxHP = _baseMaxHP;
             _currentHP = maxHP;
             _invincibilityTimer = 0f;
+            CurePoison();
             _hidingOverlapCount = 0;
             _moveInput = Vector2.zero;
             _turnVelocity = 0f;
             _attackVariant = 0;
+            _poseTimer = 0f;
 
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
@@ -280,25 +421,9 @@ namespace ShadowStrike.Player
 
         private void HandleLevelFailed(FailReason reason)
         {
-            _moveInput = Vector2.zero;
-            if (_rb != null)
-            {
-                _rb.linearVelocity = Vector3.zero;
-            }
-            ClearHitFlash();
-            SetVisualVisible(true);
-
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, 0f);
-                if (reason == FailReason.SentinelAlert)
-                {
-                    animator.SetBool(AnimCaughtHash, true);
-                }
-                else
-                {
-                    animator.SetBool(AnimDeadHash, true);
-                }
+                animator.SetBool(AnimDeadHash, true);
             }
         }
 
@@ -376,10 +501,19 @@ namespace ShadowStrike.Player
 
         private void UpdateAnimator(float normalizedSpeed)
         {
+            _poseTimer -= Time.deltaTime;
             if (animator != null)
             {
-                animator.SetFloat(AnimSpeedHash, normalizedSpeed, 0.05f, Time.deltaTime);
+                animator.SetFloat(AnimSpeedHash, IsSpinning ? 0f : normalizedSpeed, 0.05f, Time.deltaTime);
+                animator.SetBool(AnimMovingHash, normalizedSpeed > 0.1f && _poseTimer <= 0f && !IsSpinning);
             }
+        }
+
+        // Lets a strike be seen while running; after that the legs take over from any pose.
+        private void HoldPose(float seconds)
+        {
+            _poseTimer = Mathf.Max(_poseTimer, seconds);
+            animator.SetBool(AnimMovingHash, false);
         }
     }
 }

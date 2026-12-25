@@ -1,5 +1,7 @@
-# Hazards
+# Hazards and cover
 
-`LaserHazard` requires a collider and makes it a trigger in `Awake`. Static lasers do not move. An oscillating laser advances elapsed time only while game input is active and computes its position relative to its captured start position. The default motion is `sin((time / oscillationPeriod) * 2π) * oscillationOffset`, with a default period of 2 seconds and offset `(2.5, 0, 0)`. `phaseOffsetSeconds` shifts the phase. When custom-curve mode is enabled, a PingPong value based on half the period is evaluated through `oscillationCurve` instead. Entering the trigger with an object tagged `Player` triggers `FailReason.LaserContact`. Reset sets elapsed time to zero and restores the start position.
-
-`HidingSpot` also requires a collider and sets it to a trigger. On entry by a `Player`-tagged collider, it finds `PlayerController` on that object or a parent, records that player as its occupant, increments the player's hiding overlap count, and enables the optional highlight. On exit by the recorded player, it decrements the count, clears the occupant, and disables the highlight. Reset clears the occupant and highlight. While hidden, the player is excluded from guard detection and auto-kill eligibility; the spot does not itself block projectiles or cause damage.
+- **Lasers** (`LaserHazard`): static beams and sweepers deal 35 damage on entry. Alarm beams (purple; levels 9+ and endless zone 3+) also raise the alarm. The level builder sets length, sweep amplitude, period and phase. Prefabs carry a kinematic Rigidbody so a moving beam still triggers on a standing player.
+- **Turrets** (`TurretHazard`, `TurretSwitch`): see [guards.md](guards.md).
+- **Poison pools** (`PoisonPool`): 9 health a second while wading and for 1.5 s after. Hiding cures it, and it never takes the last point. Guards are not affected.
+- **Lightning plates** (`ThunderPlate`): a square of floor struck every 3 s for 25 damage, brightening for 1.2 s first.
+- **Hiding spots** (`HidingSpot`): a 1.5 m bush. Inside it the player cannot be seen, and may strike from cover. A teal ring round the leaves is on for exactly as long as the bush hides them. It does not stop bullets or blades already on their way. The player counts overlaps, so touching two spots keeps them hidden until leaving both.

@@ -1,0 +1,415 @@
+using System.Collections.Generic;
+using System.Reflection;
+using ShadowStrike.Core;
+using ShadowStrike.Endless;
+using ShadowStrike.Guards;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+
+namespace ShadowStrike.Editor
+{
+    /// <summary>
+    /// Builds a prefab and a definition for every plan in EndlessRooms, and the colours of each zone.
+    /// </summary>
+    internal static class EndlessRoomBuilder
+    {
+        private const float CameraTilt = 48f; // signs lean back to face the camera, which never turns
+        private const float PostHeight = 2.5f;
+
+        private static Material _barrier, _lampLit, _lampSpent, _gold, _goldUsed, _accent;
+
+        public static List<EndlessChunkDefinition> BuildAll(string dataRoot, string prefabsRoot)
+        {
+            _barrier = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(0.95f, 0.18f, 0.20f, 0.45f), transparent: true);
+            _lampLit = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampLit.mat", new Color(1f, 0.55f, 0.2f, 1f), transparent: false);
+            _lampSpent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampSpent.mat", new Color(0.16f, 0.17f, 0.22f, 1f), transparent: false);
+            _gold = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Seal.mat", new Color(1f, 0.78f, 0.25f, 1f), transparent: false);
+            _goldUsed = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_SwitchUsed.mat", new Color(0.3f, 0.33f, 0.4f, 1f), transparent: false);
+            _accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Zone_1_Accent.mat", Zones[0].Accent, transparent: false);
+
+            var rooms = new List<EndlessChunkDefinition>();
+            foreach (LevelPlan plan in EndlessRooms.Load())
+            {
+                foreach (string problem in LevelValidator.Check(plan)) Debug.LogError($"[Shadow Strike] Endless room {plan.Id}: {problem}");
+                rooms.Add(BuildRoom(plan, dataRoot, prefabsRoot));
+            }
+            return rooms;
+        }
+
+        // ------------------------------------------------------------------------------------ zones
+
+        private sealed class ZoneColours
+        {
+            public Color Floor, Wall, Crate, Leaves, Gate, Accent, Light, Background;
+        }
+
+        // In the order of EndlessZones.Themes.
+        private static readonly ZoneColours[] Zones =
+        {
+            new ZoneColours { Floor = Hex("#1F2A42"), Wall = Hex("#40527C"), Crate = Hex("#6B5540"), Leaves = Hex("#286B58"), Gate = Hex("#C9323F"),
+                Accent = Hex("#8FC1FF"), Light = Hex("#E6EEFF"), Background = Hex("#080D1C") },
+            new ZoneColours { Floor = Hex("#142E2E"), Wall = Hex("#305F5F"), Crate = Hex("#505E6C"), Leaves = Hex("#277A63"), Gate = Hex("#C9323F"),
+                Accent = Hex("#45F2D2"), Light = Hex("#DDFFF8"), Background = Hex("#041111") },
+            new ZoneColours { Floor = Hex("#20311E"), Wall = Hex("#485F39"), Crate = Hex("#64502D"), Leaves = Hex("#3C8A34"), Gate = Hex("#B93C34"),
+                Accent = Hex("#B4FF62"), Light = Hex("#F1FFDD"), Background = Hex("#081107") },
+            new ZoneColours { Floor = Hex("#3A2A1B"), Wall = Hex("#705236"), Crate = Hex("#5C3E25"), Leaves = Hex("#747432"), Gate = Hex("#CC4A28"),
+                Accent = Hex("#FFC85A"), Light = Hex("#FFE9C6"), Background = Hex("#170D07") },
+            new ZoneColours { Floor = Hex("#2A151B"), Wall = Hex("#552B39"), Crate = Hex("#3F2B30"), Leaves = Hex("#5C4250"), Gate = Hex("#D9B244"),
+                Accent = Hex("#FF5468"), Light = Hex("#FFDADA"), Background = Hex("#0F0408") }
+        };
+
+        /// <summary>One material for the building and one for its lanterns, for each zone.</summary>
+        public static ZoneLook[] BuildLooks()
+        {
+            var looks = new ZoneLook[Zones.Length];
+            for (int i = 0; i < Zones.Length; i++)
+            {
+                ZoneColours zone = Zones[i];
+                Texture2D palette = ShadowStrikeAssetBuilder.CreatePaletteTexture($"Palette_Zone_{i + 1}.png", new Dictionary<int, Color>
+                {
+                    { 0, zone.Floor }, { 1, zone.Wall }, { 2, zone.Crate }, { 4, zone.Gate }, { 8, zone.Leaves }
+                });
+                looks[i] = new ZoneLook
+                {
+                    rooms = ShadowStrikeAssetBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette),
+                    accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", zone.Accent, transparent: false),
+                    light = zone.Light,
+                    background = zone.Background
+                };
+            }
+            return looks;
+        }
+
+        private static Color Hex(string hex)
+        {
+            ColorUtility.TryParseHtmlString(hex, out Color colour);
+            return colour;
+        }
+
+        // ------------------------------------------------------------------------------------ rooms
+
+        private static EndlessChunkDefinition BuildRoom(LevelPlan plan, string dataRoot, string prefabsRoot)
+        {
+            GameObject root = new GameObject("Room_" + plan.Id);
+            Transform shell = Child(root.transform, "Shell"), things = Child(root.transform, "Things");
+            PlanGeometry geometry = new PlanGeometry(shell, things, moves: true);
+            EndlessChunkInstance room = root.AddComponent<EndlessChunkInstance>();
+
+            geometry.Nav(plan);
+            geometry.Floors(plan);
+            var glassWalls = new Dictionary<string, List<MeshRenderer>>();
+            foreach (LevelPlan.Wall wall in plan.Walls)
+            {
+                GameObject built = geometry.Wall(wall);
+                if (wall.GlassSlot == null) continue;
+                if (!glassWalls.TryGetValue(wall.GlassSlot, out List<MeshRenderer> list)) glassWalls[wall.GlassSlot] = list = new List<MeshRenderer>();
+                list.Add(built.GetComponent<MeshRenderer>());
+            }
+            foreach (LevelPlan.Box box in plan.Boxes) geometry.Crate(box);
+            foreach (LevelPlan.Item bush in plan.HidingSpots) geometry.Bush(bush);
+            foreach (LevelPlan.Laser laser in plan.Lasers) geometry.Beam(laser);
+            geometry.Turrets(plan);
+            foreach (LevelPlan.Area pool in plan.Pools) geometry.Pool(pool);
+            foreach (LevelPlan.Area plate in plan.Plates) geometry.Plate(plate);
+
+            var hazards = new List<EndlessChunkInstance.Hazard>();
+            foreach (LevelPlan.HazardSlot slot in plan.HazardSlots)
+            {
+                var hazard = new EndlessChunkInstance.Hazard { type = slot.Type };
+                if (slot.Beam != null) hazard.parts = new[] { geometry.Beam(slot.Beam) };
+                if (slot.Gun != null) hazard.parts = new[] { geometry.Turret(slot.Gun).gameObject };
+                if (slot.Pool != null) hazard.parts = new[] { geometry.Pool(slot.Pool) };
+                if (slot.Side != null && glassWalls.TryGetValue(slot.Side, out List<MeshRenderer> walls)) hazard.walls = walls.ToArray();
+                hazards.Add(hazard);
+            }
+
+            EndlessGate gate = BuildGate(things, geometry, "Gate", plan.Out, plan.Length, LevelPlan.PassageWidth, Mathf.Max(0, plan.Seal), grand: true);
+            Lanterns(shell, plan);
+
+            Set(room, "slots", plan.Slots.ToArray());
+            Set(room, "hazards", hazards.ToArray());
+            Set(room, "gate", gate);
+            Set(room, "backWall", geometry.Wall(new LevelPlan.Wall
+            {
+                X0 = plan.In - 1.75f, X1 = plan.In + 1.75f, Z0 = -0.25f, Z1 = 0.25f, Height = LevelPlan.SouthExteriorHeight
+            }));
+            Set(room, "roomMaterial", geometry.SharedMat);
+            Set(room, "accentMaterial", _accent);
+            Set(room, "glassMaterial", geometry.GlassMat);
+            if (plan.Lever != null) Set(room, "lever", BuildLever(things, plan));
+            if (plan.Kind == RoomKind.Fork) BuildFork(root, things, geometry, plan);
+            if (plan.Kind == RoomKind.Shrine) BuildShrine(root, things, plan);
+            if (plan.Kind == RoomKind.Boss) BuildArena(root, things, geometry, plan);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{prefabsRoot}/{root.name}.prefab");
+            Object.DestroyImmediate(root);
+            return Define(plan, prefab.GetComponent<EndlessChunkInstance>(), $"{dataRoot}/Room_{plan.Id}.asset");
+        }
+
+        private static EndlessChunkDefinition Define(LevelPlan plan, EndlessChunkInstance prefab, string path)
+        {
+            EndlessChunkDefinition def = AssetDatabase.LoadAssetAtPath<EndlessChunkDefinition>(path);
+            if (def == null)
+            {
+                def = ScriptableObject.CreateInstance<EndlessChunkDefinition>();
+                AssetDatabase.CreateAsset(def, path);
+            }
+
+            def.chunkId = plan.Id;
+            def.shape = plan.Shape;
+            def.kind = plan.Kind;
+            def.minZone = plan.MinZone;
+            def.entranceX = plan.In;
+            def.exitX = plan.Out;
+            def.lengthZ = plan.Length;
+            def.bestSeconds = plan.Par;
+            def.seal = plan.Seal;
+            def.lanes = plan.Lanes.ConvertAll(l => new EndlessChunkDefinition.Lane { seal = l.Seal, rewards = l.Rewards.ToArray() }).ToArray();
+            def.prefab = prefab;
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        // A torii: two posts and two beams, with the barrier between and a lantern for every kill owed.
+        private static EndlessGate BuildGate(Transform parent, PlanGeometry geometry, string name, float x, float z, float width, int lamps, bool grand)
+        {
+            Transform root = Child(parent, name);
+            root.position = new Vector3(x, 0f, z);
+            Mesh red = PlanGeometry.PartMesh("Mesh_NinjaScarf");
+            float side = width * 0.5f + 0.16f, height = grand ? PostHeight : 1.95f;
+            Trim(root, red, geometry.SharedMat, new Vector3(-side, height * 0.5f, 0f), new Vector3(0.3f, height, 0.3f));
+            Trim(root, red, geometry.SharedMat, new Vector3(side, height * 0.5f, 0f), new Vector3(0.3f, height, 0.3f));
+            Trim(root, red, geometry.SharedMat, new Vector3(0f, height + 0.08f, 0f), new Vector3(width + (grand ? 1.4f : 0.8f), 0.16f, 0.3f));
+            if (grand) Trim(root, red, geometry.SharedMat, new Vector3(0f, height - 0.36f, 0f), new Vector3(width + 0.7f, 0.1f, 0.18f));
+
+            var lanterns = new List<Renderer>();
+            for (int i = 0; i < lamps; i++)
+            {
+                lanterns.Add(PlanGeometry.Primitive($"Lamp_{i + 1}", PrimitiveType.Sphere, root, _lampLit,
+                    new Vector3((i - (lamps - 1) * 0.5f) * 0.62f, height - (grand ? 0.66f : 0.2f), -0.12f), new Vector3(0.3f, 0.38f, 0.3f)).GetComponent<Renderer>());
+            }
+
+            GameObject barrier = PlanGeometry.Primitive("Barrier", PrimitiveType.Cube, root, _barrier, new Vector3(0f, 0.8f, 0f), new Vector3(width, 1.6f, 0.36f));
+            barrier.AddComponent<BoxCollider>();
+            barrier.layer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+
+            EndlessGate gate = root.gameObject.AddComponent<EndlessGate>();
+            Set(gate, "barrier", barrier.transform);
+            Set(gate, "lamps", lanterns.ToArray());
+            Set(gate, "litMaterial", _lampLit);
+            Set(gate, "spentMaterial", _lampSpent);
+            return gate;
+        }
+
+        // Lights in the zone's own colour along the tops of the walls by the gate and the entrance.
+        private static void Lanterns(Transform shell, LevelPlan plan)
+        {
+            var spots = new List<Vector3>();
+            foreach (float side in new[] { -1f, 1f })
+            {
+                spots.Add(new Vector3(plan.Out + side * 2.6f, LevelPlan.InteriorHeight, plan.Length));
+                spots.Add(new Vector3(plan.In + side * 1.5f, LevelPlan.ExteriorHeight, 1.5f));
+            }
+            foreach (Vector3 spot in spots)
+            {
+                bool onWall = plan.Walls.Exists(w => spot.x > w.X0 - 0.1f && spot.x < w.X1 + 0.1f && spot.z > w.Z0 - 0.1f && spot.z < w.Z1 + 0.1f);
+                if (onWall) PlanGeometry.Primitive("Lantern", PrimitiveType.Cube, shell, _accent, spot + Vector3.up * 0.16f, new Vector3(0.26f, 0.32f, 0.26f));
+            }
+        }
+
+        private static SealPlate BuildLever(Transform things, LevelPlan plan)
+        {
+            Transform root = Child(things, "SealPlate");
+            root.position = new Vector3(plan.Lever.X, 0f, plan.Lever.Z);
+            GameObject plate = PlanGeometry.Primitive("Plate", PrimitiveType.Cube, root, _gold, new Vector3(0f, 0.04f, 0f), new Vector3(1.1f, 0.08f, 1.1f));
+
+            // A line on the floor shows what it is wired to.
+            Vector3 from = root.position, to = new Vector3(plan.Out, 0f, plan.Length), corner = new Vector3(from.x, 0f, plan.Length - 3f);
+            if (plan.RoomAt(corner.x, corner.z) == null) corner = new Vector3(plan.Out, 0f, from.z);
+            Line(root, from, corner);
+            Line(root, corner, to);
+
+            SealPlate lever = root.gameObject.AddComponent<SealPlate>();
+            Set(lever, "plate", plate.GetComponent<Renderer>());
+            Set(lever, "liveMaterial", _gold);
+            Set(lever, "usedMaterial", _goldUsed);
+            return lever;
+        }
+
+        private static void Line(Transform parent, Vector3 from, Vector3 to)
+        {
+            Vector3 along = to - from;
+            if (along.magnitude < 0.1f) return;
+            GameObject line = PlanGeometry.Primitive("Line", PrimitiveType.Cube, parent, _gold, Vector3.zero, new Vector3(0.08f, 0.03f, along.magnitude));
+            line.transform.SetPositionAndRotation((from + to) * 0.5f + Vector3.up * 0.02f, Quaternion.LookRotation(along));
+        }
+
+        // -------------------------------------------------------------------------- forks and shrines
+
+        private static void BuildFork(GameObject root, Transform things, PlanGeometry geometry, LevelPlan plan)
+        {
+            LevelPlan.Room hall = plan.FindRoom("hall"), end = plan.FindRoom("end");
+            var sides = new ForkRoom.Side[2];
+            for (int i = 0; i < 2; i++)
+            {
+                LevelPlan.Room lane = plan.FindRoom(plan.Lanes[i].Room);
+                LevelPlan.Door into = plan.Doors.Find(d => d.A == hall.Name && d.B == lane.Name);
+                LevelPlan.Door onward = plan.Doors.Find(d => d.A == lane.Name && d.B == end.Name);
+                // Both doors of a lane count its floor from half a step inside, so turning in the doorway is no choice yet.
+                sides[i] = new ForkRoom.Side
+                {
+                    door = BuildGate(things, geometry, $"Door_{lane.Name}", into.At, lane.Z0, into.Width, 0, grand: false),
+                    exit = BuildGate(things, geometry, $"Exit_{lane.Name}", onward.At, lane.Z1, onward.Width, plan.Lanes[i].Seal, grand: false),
+                    floor = new Rect(lane.X0, lane.Z0 + 0.9f, lane.X1 - lane.X0, lane.Z1 - lane.Z0 - 0.9f),
+                    // Close to the middle, so that both can be read at once on a narrow screen.
+                    sign = Sign(things, new Vector3(plan.In + (into.At > plan.In ? 1.5f : -1.5f), 2.65f, lane.Z0 - 0.1f), 3.9f)
+                };
+            }
+
+            ForkRoom fork = root.AddComponent<ForkRoom>();
+            Set(fork, "sides", sides);
+            Set(fork, "prize", Pedestal(things, new Vector3(plan.Out, 0f, (end.Z0 + end.Z1) * 0.5f)));
+        }
+
+        private static void BuildShrine(GameObject root, Transform things, LevelPlan plan)
+        {
+            Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.16f), transparent: true);
+            Transform altar = Child(things, "Altar");
+            altar.position = new Vector3(plan.Altar.X, 0f, plan.Altar.Z);
+            PlanGeometry.Primitive("Circle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.02f, 0f), new Vector3(7.4f, 0.01f, 7.4f));
+            PlanGeometry.Primitive("InnerCircle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.03f, 0f), new Vector3(3.4f, 0.01f, 3.4f));
+
+            ShrineRoom shrine = root.AddComponent<ShrineRoom>();
+            Set(shrine, "offers", new[]
+            {
+                Pedestal(things, altar.position + new Vector3(-2.5f, 0f, 0f)),
+                Pedestal(things, altar.position + new Vector3(0f, 0f, 1.3f)),
+                Pedestal(things, altar.position + new Vector3(2.5f, 0f, 0f))
+            });
+        }
+
+        private static RewardPedestal Pedestal(Transform parent, Vector3 position)
+        {
+            Transform root = Child(parent, "Prize");
+            root.position = position;
+            PlanGeometry.Primitive("Stand", PrimitiveType.Cylinder, root, _lampSpent, new Vector3(0f, 0.2f, 0f), new Vector3(0.8f, 0.2f, 0.8f));
+            PlanGeometry.Primitive("Rim", PrimitiveType.Cylinder, root, _gold, new Vector3(0f, 0.41f, 0f), new Vector3(0.86f, 0.02f, 0.86f));
+            Transform hover = Child(root, "Hover");
+            hover.localPosition = new Vector3(0f, 1.1f, 0f);
+
+            // In the order of RewardType, then a card's extra rank.
+            Transform heal = Icon(hover, "Heal"), xp = Icon(hover, "Experience"), rare = Icon(hover, "RareCard"), focus = Icon(hover, "Focus"), rank = Icon(hover, "Rank");
+            Material green = Prize("Heal", RewardType.Heal), violet = Prize("Experience", RewardType.Experience), gold = Prize("RareCard", RewardType.RareCard), teal = Prize("Focus", RewardType.Focus);
+            PlanGeometry.Primitive("Upright", PrimitiveType.Cube, heal, green, Vector3.zero, new Vector3(0.2f, 0.62f, 0.2f));
+            PlanGeometry.Primitive("Bar", PrimitiveType.Cube, heal, green, Vector3.zero, new Vector3(0.62f, 0.2f, 0.2f));
+            PlanGeometry.Primitive("Gem", PrimitiveType.Cube, xp, violet, Vector3.zero, Vector3.one * 0.38f, new Vector3(45f, 0f, 45f));
+            PlanGeometry.Primitive("Spark", PrimitiveType.Sphere, xp, violet, new Vector3(0.34f, 0.2f, 0f), Vector3.one * 0.14f);
+            PlanGeometry.Primitive("Spark", PrimitiveType.Sphere, xp, violet, new Vector3(-0.3f, -0.18f, 0.1f), Vector3.one * 0.12f);
+            PlanGeometry.Primitive("Card", PrimitiveType.Cube, rare, gold, Vector3.zero, new Vector3(0.44f, 0.64f, 0.06f), new Vector3(0f, 0f, 10f));
+            PlanGeometry.Primitive("Card", PrimitiveType.Cube, rare, gold, new Vector3(-0.1f, -0.02f, 0.09f), new Vector3(0.44f, 0.64f, 0.04f), new Vector3(0f, 0f, -12f));
+            foreach (float turn in new[] { 0f, 45f, 90f, 135f }) PlanGeometry.Primitive("Ray", PrimitiveType.Cube, focus, teal, Vector3.zero, new Vector3(0.12f, 0.7f, 0.12f), new Vector3(0f, 0f, turn));
+            PlanGeometry.Primitive("Blade", PrimitiveType.Cube, rank, gold, new Vector3(0f, 0.12f, 0f), new Vector3(0.12f, 0.78f, 0.05f));
+            PlanGeometry.Primitive("Guard", PrimitiveType.Cube, rank, gold, new Vector3(0f, -0.26f, 0f), new Vector3(0.36f, 0.07f, 0.12f));
+
+            RewardPedestal pedestal = root.gameObject.AddComponent<RewardPedestal>();
+            Set(pedestal, "hover", hover);
+            Set(pedestal, "icons", new[] { heal.gameObject, xp.gameObject, rare.gameObject, focus.gameObject, rank.gameObject });
+            Set(pedestal, "label", Sign(root, position + new Vector3(0f, 2.35f, 0f), 3.4f));
+            return pedestal;
+        }
+
+        private static Material Prize(string name, RewardType reward) =>
+            ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Prize_{name}.mat", RewardPedestal.ColourOf(reward), transparent: false);
+
+        private static Transform Icon(Transform parent, string name) => Child(parent, name);
+
+        private static TextMeshPro Sign(Transform parent, Vector3 position, float size)
+        {
+            GameObject obj = new GameObject("Sign", typeof(TextMeshPro));
+            obj.transform.SetParent(parent, false);
+            obj.transform.SetPositionAndRotation(position, Quaternion.Euler(CameraTilt, 0f, 0f));
+            TextMeshPro text = obj.GetComponent<TextMeshPro>();
+            text.font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
+            text.fontSize = size;
+            text.fontStyle = FontStyles.Bold;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.rectTransform.sizeDelta = new Vector2(4f, 1.6f);
+            return text;
+        }
+
+        // ------------------------------------------------------------------------------------- arena
+
+        private static void BuildArena(GameObject root, Transform things, PlanGeometry geometry, LevelPlan plan)
+        {
+            LevelPlan.Room court = plan.RoomAt(plan.In, LevelPlan.PorchLength + 0.1f);
+            EndlessGate rear = BuildGate(things, geometry, "RearGate", plan.In, court.Z0, LevelPlan.PassageWidth, 0, grand: false);
+
+            Transform center = Child(things, "Center");
+            center.position = new Vector3((court.X0 + court.X1) * 0.5f, 0f, (court.Z0 + court.Z1) * 0.5f);
+            var corners = new List<Transform>();
+            foreach (float x in new[] { court.X0 + 2.5f, court.X1 - 2.5f })
+            {
+                foreach (float z in new[] { court.Z0 + 5f, court.Z1 - 5f })
+                {
+                    Transform corner = Child(things, $"BossCorner_{corners.Count + 1}");
+                    corner.position = new Vector3(x, 0f, z);
+                    corners.Add(corner);
+                }
+            }
+
+            // The campaign's boss prefab, with its script exchanged for the endless one.
+            GameObject bossObj = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab("Guard_Boss"), root.transform);
+            PrefabUtility.UnpackPrefabInstance(bossObj, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            bossObj.transform.SetPositionAndRotation(new Vector3(center.position.x, 0f, court.Z1 - 5f), Quaternion.Euler(0f, 180f, 0f));
+            GunnerGuard campaign = bossObj.GetComponent<GunnerGuard>();
+            EndlessBossGuard boss = bossObj.AddComponent<EndlessBossGuard>();
+            CopySharedFields(campaign, boss);
+            Object.DestroyImmediate(campaign);
+
+            BossArenaController arena = root.AddComponent<BossArenaController>();
+            Set(arena, "rearGate", rear);
+            Set(arena, "boss", boss);
+            Set(arena, "repositionPoints", corners.ToArray());
+            Set(arena, "center", center);
+            Set(arena, "entryZ", court.Z0 + 2.5f);
+        }
+
+        private static void CopySharedFields(Object source, Object destination)
+        {
+            SerializedObject from = new SerializedObject(source), to = new SerializedObject(destination);
+            SerializedProperty property = from.GetIterator();
+            for (bool enter = true; property.NextVisible(enter); enter = false)
+            {
+                if (property.name != "m_Script" && to.FindProperty(property.propertyPath) != null) to.CopyFromSerializedProperty(property);
+            }
+            to.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ----------------------------------------------------------------------------------- helpers
+
+        private static void Trim(Transform parent, Mesh mesh, Material material, Vector3 localPosition, Vector3 localScale)
+        {
+            GameObject trim = PlanGeometry.Primitive("Frame", PrimitiveType.Cube, parent, material, localPosition, localScale);
+            trim.GetComponent<MeshFilter>().sharedMesh = mesh;
+        }
+
+        private static Transform Child(Transform parent, string name)
+        {
+            Transform child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+            return child;
+        }
+
+        // Rooms hold lists of small classes, which SerializedObject makes long-winded, so their fields are
+        // set directly before the prefab is saved.
+        private static void Set(Object target, string field, object value)
+        {
+            FieldInfo info = target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            if (info == null) throw new System.MissingFieldException(target.GetType().Name, field);
+            info.SetValue(target, value);
+            EditorUtility.SetDirty(target);
+        }
+    }
+}

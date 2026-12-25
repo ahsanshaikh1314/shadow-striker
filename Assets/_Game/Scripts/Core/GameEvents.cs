@@ -1,11 +1,11 @@
-using System;
+﻿using System;
+using ShadowStrike.Guards;
 using UnityEngine;
 
 namespace ShadowStrike.Core
 {
     public enum FailReason
     {
-        SentinelAlert,
         LaserContact,
         OutOfHealth
     }
@@ -23,6 +23,14 @@ namespace ShadowStrike.Core
         public static event Action<int> OnLevelCleared;
         public static event Action<FailReason> OnLevelFailed;
         public static event Action<bool> OnGamePausedChanged;
+        public static event Action OnPlayerSpotted;
+        public static event Action OnPlayerHealed;
+        public static event Action<int> OnCoinsChanged;
+        public static event Action OnStealthKill;
+        public static event Action OnAlarmRaised;
+        public static event Action OnAbilitiesChanged;
+        public static event Action<GuardBase, int, bool> OnGuardDamaged; // guard, damage, struck unaware
+        public static event Action<GuardBase, bool> OnGuardDefeated;     // guard, struck unaware; follows OnGuardKilled
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticEvents()
@@ -35,6 +43,14 @@ namespace ShadowStrike.Core
             OnLevelCleared = null;
             OnLevelFailed = null;
             OnGamePausedChanged = null;
+            OnPlayerSpotted = null;
+            OnPlayerHealed = null;
+            OnCoinsChanged = null;
+            OnStealthKill = null;
+            OnAlarmRaised = null;
+            OnAbilitiesChanged = null;
+            OnGuardDamaged = null;
+            OnGuardDefeated = null;
         }
 
         public static void RaisePlayerHPChanged(int currentHP, int maxHP) => OnPlayerHPChanged?.Invoke(currentHP, maxHP);
@@ -45,5 +61,13 @@ namespace ShadowStrike.Core
         public static void RaiseLevelCleared(int levelNumber) => OnLevelCleared?.Invoke(levelNumber);
         public static void RaiseLevelFailed(FailReason reason) => OnLevelFailed?.Invoke(reason);
         public static void RaiseGamePausedChanged(bool isPaused) => OnGamePausedChanged?.Invoke(isPaused);
+        public static void RaisePlayerSpotted() => OnPlayerSpotted?.Invoke();
+        public static void RaisePlayerHealed() => OnPlayerHealed?.Invoke();
+        public static void RaiseCoinsChanged(int balance) => OnCoinsChanged?.Invoke(balance);
+        public static void RaiseStealthKill() => OnStealthKill?.Invoke();
+        public static void RaiseAlarmRaised() => OnAlarmRaised?.Invoke();
+        public static void RaiseAbilitiesChanged() => OnAbilitiesChanged?.Invoke();
+        public static void RaiseGuardDamaged(GuardBase guard, int damage, bool ambush) => OnGuardDamaged?.Invoke(guard, damage, ambush);
+        public static void RaiseGuardDefeated(GuardBase guard, bool ambush) => OnGuardDefeated?.Invoke(guard, ambush);
     }
 }

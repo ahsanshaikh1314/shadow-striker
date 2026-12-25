@@ -3,7 +3,8 @@ using UnityEngine;
 namespace ShadowStrike.Guards
 {
     /// <summary>
-    /// Generates a lightweight ground ring mesh shown beneath a guard eligible for auto-kill.
+    /// A flat, pulsing ring: red under a guard about to be struck, gold under a champion, teal round the
+    /// bush the player is hiding in.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class TargetRingVisual : MonoBehaviour
@@ -65,14 +66,15 @@ namespace ShadowStrike.Guards
 
                 if (i < segments)
                 {
+                    // Clockwise seen from above; the other way round it faces the floor and is never drawn.
                     int t = i * 6;
                     tris[t] = idx;
-                    tris[t + 1] = idx + 1;
-                    tris[t + 2] = idx + 2;
+                    tris[t + 1] = idx + 2;
+                    tris[t + 2] = idx + 1;
 
                     tris[t + 3] = idx + 1;
-                    tris[t + 4] = idx + 3;
-                    tris[t + 5] = idx + 2;
+                    tris[t + 4] = idx + 2;
+                    tris[t + 5] = idx + 3;
                 }
             }
 

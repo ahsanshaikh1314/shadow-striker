@@ -25,7 +25,8 @@ namespace ShadowStrike.Editor
             (6, GameTagsAndLayers.LayerObstacle),
             (7, GameTagsAndLayers.LayerPlayer),
             (8, GameTagsAndLayers.LayerGuard),
-            (9, GameTagsAndLayers.LayerProjectile)
+            (9, GameTagsAndLayers.LayerProjectile),
+            (10, GameTagsAndLayers.LayerGlass)
         };
 
         [MenuItem("Shadow Strike/Build Everything (Full Setup)", false, 0)]
@@ -34,8 +35,9 @@ namespace ShadowStrike.Editor
             ConfigureProjectSettings();
             ShadowStrikeAssetBuilder.BuildAllAssetsAndPrefabs();
             ShadowStrikeLevelBuilder.BuildAllScenes();
+            ShadowStrikeEndlessBuilder.BuildAllEndless();
             ValidateSetup();
-            Debug.Log("[Shadow Strike] Full setup complete: settings, data assets, prefabs, MainMenu, and Levels 01-10 are ready.");
+            Debug.Log("[Shadow Strike] Full setup complete: settings, data assets, prefabs, MainMenu, the campaign levels and endless mode are ready.");
         }
 
         [MenuItem("Shadow Strike/1. Configure Tags, Layers & Android Settings", false, 20)]
@@ -75,9 +77,21 @@ namespace ShadowStrike.Editor
                 }
             }
 
-            if (missingTags == 0 && missingLayers == 0)
+            int unanimated = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { ShadowStrikeAssetBuilder.PrefabsRoot }))
             {
-                Debug.Log("[Shadow Strike Validation] All tags, layers, and build scenes passed validation.");
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (Animator animator in AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<Animator>(true))
+                {
+                    if (animator.runtimeAnimatorController != null && animator.avatar != null) continue;
+                    Debug.LogError($"[Shadow Strike Validation] {path} has lost its animations and would stand in a T-pose. Restart Unity, then build again.");
+                    unanimated++;
+                }
+            }
+
+            if (missingTags == 0 && missingLayers == 0 && unanimated == 0)
+            {
+                Debug.Log("[Shadow Strike Validation] All tags, layers, and character animations passed validation.");
             }
         }
 

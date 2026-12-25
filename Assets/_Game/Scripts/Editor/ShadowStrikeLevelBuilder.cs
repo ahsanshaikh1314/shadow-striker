@@ -1,11 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
-using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -15,12 +14,11 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// Builds MainMenu and hand-crafted Levels 01-10 following Section 7's difficulty curve,
+    /// Builds MainMenu and the campaign levels from the floor plans in LevelPlans,
     /// and registers all scenes in EditorBuildSettings.
     /// </summary>
     public static class ShadowStrikeLevelBuilder
@@ -29,23 +27,21 @@ namespace ShadowStrike.Editor
 
         private class LevelContext
         {
-            public Transform EnvironmentRoot;
             public Transform GameplayRoot;
-            public Material SharedMat;
-            public Mesh FloorMesh;
-            public Mesh WallMesh;
-            public Mesh CrateMesh;
+            public PlanGeometry Geometry;
             public GameObject SentinelPrefab;
             public GameObject GunnerPrefab;
+            public GameObject HunterPrefab;
             public GameObject BossSentinelPrefab;
             public GameObject BossPrefab;
-            public GameObject StaticLaserPrefab;
-            public GameObject OscillatingLaserPrefab;
-            public GameObject HidingSpotPrefab;
-            public int ObstacleLayer;
+            public GameObject SniperPrefab;
+            public GameObject LookoutPrefab;
+            public GameObject NinjaPrefab;
+            public GameObject BomberPrefab;
+            public GameObject SpitterPrefab;
         }
 
-        [MenuItem("Shadow Strike/3. Build MainMenu & Levels 01-10", false, 22)]
+        [MenuItem("Shadow Strike/3. Build MainMenu & Levels", false, 22)]
         public static void BuildAllScenes()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -62,23 +58,52 @@ namespace ShadowStrike.Editor
             BuildMainMenuScene(menuPath, registry);
             buildScenes.Add(new EditorBuildSettingsScene(menuPath, true));
 
-            for (int level = 1; level <= 10; level++)
+            foreach (LevelPlan plan in LevelPlans.Load())
             {
-                string levelPath = $"{ScenesRoot}/Level_{level:D2}.unity";
-                BuildLevelScene(level, levelPath, registry);
+                string levelPath = $"{ScenesRoot}/Level_{plan.Number:D2}.unity";
+                BuildLevelScene(plan, levelPath, registry);
                 buildScenes.Add(new EditorBuildSettingsScene(levelPath, true));
+            }
+
+            // Keep endless mode in the build if its scene has already been generated.
+            string endlessPath = ShadowStrikeEndlessBuilder.EndlessScenePath;
+            if (System.IO.File.Exists(endlessPath))
+            {
+                buildScenes.Add(new EditorBuildSettingsScene(endlessPath, true));
             }
 
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[Shadow Strike] Built MainMenu + Levels 01-10 and updated EditorBuildSettings.");
+            Debug.Log("[Shadow Strike] Built MainMenu + the campaign levels and updated EditorBuildSettings.");
+        }
+
+        /// <summary>Adds the gameplay music and sound effects to a scene's GameManager.</summary>
+        public static void WireGameAudio(GameObject gmObj)
+        {
+            AudioSource sfx = gmObj.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            SerializedObject audioSo = new SerializedObject(gmObj.GetComponent<AudioManager>());
+            audioSo.FindProperty("sfxSource").objectReferenceValue = sfx;
+
+            AudioSource music = gmObj.AddComponent<AudioSource>();
+            music.playOnAwake = false;
+            music.volume = 0.35f;
+            audioSo.FindProperty("musicSource").objectReferenceValue = music;
+            audioSo.FindProperty("musicLoop").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(
+                $"{ShadowStrikeAudioBuilder.AudioRoot}/sneaky-fight.mp3");
+            audioSo.FindProperty("killClip").objectReferenceValue = ShadowStrikeAudioBuilder.Kill();
+            audioSo.FindProperty("hitClip").objectReferenceValue = ShadowStrikeAudioBuilder.Hit();
+            audioSo.FindProperty("winClip").objectReferenceValue = ShadowStrikeAudioBuilder.Win();
+            audioSo.FindProperty("failClip").objectReferenceValue = ShadowStrikeAudioBuilder.Fail();
+            audioSo.FindProperty("spottedClip").objectReferenceValue = ShadowStrikeAudioBuilder.Spotted();
+            audioSo.FindProperty("healClip").objectReferenceValue = ShadowStrikeAudioBuilder.Heal();
+            audioSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void BuildMainMenuScene(string scenePath, LevelRegistry registry)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            TMP_FontAsset uiFont = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
 
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData));
             Camera cam = camObj.GetComponent<Camera>();
@@ -87,105 +112,42 @@ namespace ShadowStrike.Editor
 
             CreateEventSystem();
 
-            GameObject canvasObj = new GameObject("MenuCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            Canvas canvas = canvasObj.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            CanvasScaler scaler = canvasObj.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
+            GameObject menuAudioObj = new GameObject("MenuAudio", typeof(AudioSource), typeof(AudioManager));
+            AudioSource menuMusic = menuAudioObj.GetComponent<AudioSource>();
+            menuMusic.playOnAwake = false;
+            menuMusic.volume = 0.35f;
 
-            GameObject safe = CreateRect("SafeArea", canvasObj.transform, Vector2.zero, Vector2.one);
-            safe.AddComponent<SafeAreaFitter>();
+            SerializedObject menuAudioSo = new SerializedObject(menuAudioObj.GetComponent<AudioManager>());
+            menuAudioSo.FindProperty("musicSource").objectReferenceValue = menuMusic;
+            menuAudioSo.FindProperty("musicLoop").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(
+                $"{ShadowStrikeAudioBuilder.AudioRoot}/path-of-the-black-wind-ancient.mp3");
+            menuAudioSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // Main Panel
-            GameObject mainPanel = CreateRect("MainPanel", safe.transform, Vector2.zero, Vector2.one);
-            CreateAnchoredLabel("Title", mainPanel.transform, uiFont, "SHADOW STRIKE", 78,
-                new Vector2(0.05f, 0.68f), new Vector2(0.95f, 0.84f), Color.white);
-            CreateAnchoredLabel("Subtitle", mainPanel.transform, uiFont, "STEALTH ASSASSIN", 34,
-                new Vector2(0.1f, 0.61f), new Vector2(0.9f, 0.68f), new Color(0.85f, 0.28f, 0.32f, 1f));
-
-            Button playBtn = CreateMenuButton("PlayButton", mainPanel.transform, uiFont, "PLAY", new Vector2(0f, 60f), new Vector2(540f, 125f), new Color(0.18f, 0.65f, 0.52f, 1f));
-            Button levelsBtn = CreateMenuButton("LevelSelectButton", mainPanel.transform, uiFont, "LEVEL SELECT", new Vector2(0f, -100f), new Vector2(540f, 115f), new Color(0.24f, 0.30f, 0.40f, 1f));
-            Button fpsBtn = CreateMenuButton("FpsToggleButton", mainPanel.transform, uiFont, "FPS: 30", new Vector2(0f, -250f), new Vector2(420f, 92f), new Color(0.22f, 0.28f, 0.36f, 1f));
-            Button resetBtn = CreateMenuButton("ResetProgressButton", mainPanel.transform, uiFont, "RESET PROGRESS", new Vector2(0f, -380f), new Vector2(420f, 90f), new Color(0.32f, 0.22f, 0.24f, 1f));
-
-            // Level Select Panel (responsive header + scrollable grid + bottom back button)
-            GameObject levelSelectPanel = CreateRect("LevelSelectPanel", safe.transform, Vector2.zero, Vector2.one);
-            CreateAnchoredLabel("SelectTitle", levelSelectPanel.transform, uiFont, "SELECT CONTRACT", 54,
-                new Vector2(0.06f, 0.87f), new Vector2(0.94f, 0.96f), Color.white);
-
-            GameObject scrollObj = CreateRect("LevelScrollView", levelSelectPanel.transform, new Vector2(0.05f, 0.14f), new Vector2(0.95f, 0.85f));
-            ScrollRect scrollRect = scrollObj.AddComponent<ScrollRect>();
-            scrollRect.horizontal = false;
-            scrollRect.vertical = true;
-            scrollRect.movementType = ScrollRect.MovementType.Elastic;
-
-            GameObject viewportObj = CreateRect("Viewport", scrollObj.transform, Vector2.zero, Vector2.one);
-            viewportObj.AddComponent<RectMask2D>();
-            scrollRect.viewport = viewportObj.GetComponent<RectTransform>();
-
-            GameObject gridObj = CreateRect("LevelGrid", viewportObj.transform, new Vector2(0f, 1f), new Vector2(1f, 1f));
-            RectTransform gridRect = gridObj.GetComponent<RectTransform>();
-            gridRect.pivot = new Vector2(0.5f, 1f);
-            gridRect.sizeDelta = new Vector2(0f, 0f);
-            GridLayoutGroup grid = gridObj.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(410f, 185f);
-            grid.spacing = new Vector2(30f, 28f);
-            grid.padding = new RectOffset(16, 16, 16, 16);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 2;
-            grid.childAlignment = TextAnchor.UpperCenter;
-            ContentSizeFitter csf = gridObj.AddComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            scrollRect.content = gridRect;
-
-            Button backBtn = CreateMenuButton("BackButton", levelSelectPanel.transform, uiFont, "BACK", Vector2.zero, new Vector2(420f, 100f), new Color(0.24f, 0.28f, 0.36f, 1f));
-            RectTransform backRect = backBtn.GetComponent<RectTransform>();
-            backRect.anchorMin = new Vector2(0.5f, 0.03f);
-            backRect.anchorMax = new Vector2(0.5f, 0.03f);
-            backRect.pivot = new Vector2(0.5f, 0f);
-            backRect.anchoredPosition = Vector2.zero;
-            levelSelectPanel.SetActive(false);
-
-            MainMenuController controller = canvasObj.AddComponent<MainMenuController>();
-            SerializedObject so = new SerializedObject(controller);
-            so.FindProperty("levelRegistry").objectReferenceValue = registry;
-            so.FindProperty("uiFont").objectReferenceValue = uiFont;
-            so.FindProperty("mainPanel").objectReferenceValue = mainPanel;
-            so.FindProperty("levelSelectPanel").objectReferenceValue = levelSelectPanel;
-            so.FindProperty("playButton").objectReferenceValue = playBtn;
-            so.FindProperty("openLevelSelectButton").objectReferenceValue = levelsBtn;
-            so.FindProperty("fpsToggleButton").objectReferenceValue = fpsBtn;
-            so.FindProperty("fpsToggleLabel").objectReferenceValue = fpsBtn.GetComponentInChildren<TMP_Text>();
-            so.FindProperty("resetProgressButton").objectReferenceValue = resetBtn;
-            so.FindProperty("backToMainButton").objectReferenceValue = backBtn;
-            so.FindProperty("levelButtonContainer").objectReferenceValue = gridObj.transform;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            ShadowStrikeUIBuilder.BuildMainMenu(registry);
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
-        private static void BuildLevelScene(int levelNumber, string scenePath, LevelRegistry registry)
+        private static void BuildLevelScene(LevelPlan plan, string scenePath, LevelRegistry registry)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            Transform environment = new GameObject("Environment").transform;
+            Transform gameplay = new GameObject("Gameplay").transform;
             LevelContext ctx = new LevelContext
             {
-                EnvironmentRoot = new GameObject("Environment").transform,
-                GameplayRoot = new GameObject("Gameplay").transform,
-                SharedMat = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat"),
-                FloorMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Floor.asset"),
-                WallMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Wall.asset"),
-                CrateMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ShadowStrikeAssetBuilder.MeshesRoot}/Mesh_Crate.asset"),
-                SentinelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Sentinel.prefab"),
-                GunnerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Gunner.prefab"),
-                BossSentinelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Boss_Sentinel.prefab"),
-                BossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Guard_Boss.prefab"),
-                StaticLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Static.prefab"),
-                OscillatingLaserPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Laser_Oscillating.prefab"),
-                HidingSpotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/HidingSpot.prefab"),
-                ObstacleLayer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle)
+                GameplayRoot = gameplay,
+                Geometry = new PlanGeometry(environment, gameplay, moves: false),
+                SentinelPrefab = PlanGeometry.Prefab("Guard_Sentinel"),
+                GunnerPrefab = PlanGeometry.Prefab("Guard_Gunner"),
+                HunterPrefab = PlanGeometry.Prefab("Guard_Hunter"),
+                BossSentinelPrefab = PlanGeometry.Prefab("Guard_Boss_Sentinel"),
+                BossPrefab = PlanGeometry.Prefab("Guard_Boss"),
+                SniperPrefab = PlanGeometry.Prefab("Guard_Sniper"),
+                LookoutPrefab = PlanGeometry.Prefab("Guard_Lookout"),
+                NinjaPrefab = PlanGeometry.Prefab("Guard_Ninja"),
+                BomberPrefab = PlanGeometry.Prefab("Guard_Bomber"),
+                SpitterPrefab = PlanGeometry.Prefab("Guard_Spitter")
             };
 
             // Lighting (no real-time shadows per Section 9)
@@ -201,16 +163,14 @@ namespace ShadowStrike.Editor
             GameObject gmObj = new GameObject("GameManager", typeof(GameManager), typeof(AudioManager));
             GameManager gm = gmObj.GetComponent<GameManager>();
             SerializedObject gmSo = new SerializedObject(gm);
-            gmSo.FindProperty("currentLevelNumber").intValue = levelNumber;
-            gmSo.FindProperty("totalLevels").intValue = 10;
-            gmSo.FindProperty("levelRegistry").objectReferenceValue = registry;
+            gmSo.FindProperty("currentLevelNumber").intValue = plan.Number;
+            gmSo.FindProperty("totalLevels").intValue = LevelProgress.LevelCount;
+            // Opening a new scene unloads unused assets, so the reference passed in may be dead by now.
+            gmSo.FindProperty("levelRegistry").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<LevelRegistry>($"{ShadowStrikeAssetBuilder.DataRoot}/LevelRegistry.asset");
             gmSo.ApplyModifiedPropertiesWithoutUndo();
 
-            AudioSource sfx = gmObj.AddComponent<AudioSource>();
-            sfx.playOnAwake = false;
-            SerializedObject audioSo = new SerializedObject(gmObj.GetComponent<AudioManager>());
-            audioSo.FindProperty("sfxSource").objectReferenceValue = sfx;
-            audioSo.ApplyModifiedPropertiesWithoutUndo();
+            WireGameAudio(gmObj);
 
             // HUD + EventSystem
             GameObject hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/GameHUD.prefab");
@@ -221,16 +181,16 @@ namespace ShadowStrike.Editor
             // Spawn Player
             GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Player.prefab");
             GameObject playerObj = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-            playerObj.transform.position = new Vector3(0f, 0f, 2f);
+            playerObj.transform.position = new Vector3(plan.SpawnX, 0f, plan.SpawnZ);
             SerializedObject playerSo = new SerializedObject(playerObj.GetComponent<PlayerController>());
             playerSo.FindProperty("joystick").objectReferenceValue = joystick;
             playerSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // Main Camera (fixed ~60 deg angled top-down)
+            // Main Camera (angle and distance: CameraConfig)
             GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow));
             camObj.tag = "MainCamera";
             Camera cam = camObj.GetComponent<Camera>();
-            cam.fieldOfView = 50f;
+            cam.fieldOfView = CameraConfig.FieldOfView;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.10f, 0.14f, 1f);
             TopDownCameraFollow camFollow = camObj.GetComponent<TopDownCameraFollow>();
@@ -239,193 +199,212 @@ namespace ShadowStrike.Editor
             camSo.ApplyModifiedPropertiesWithoutUndo();
             camFollow.SnapToTarget();
 
-            PopulateLevelLayout(levelNumber, ctx);
+            PopulateLevelLayout(plan, ctx);
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
-        private static void PopulateLevelLayout(int level, LevelContext ctx)
+        private static void PopulateLevelLayout(LevelPlan plan, LevelContext ctx)
         {
-            switch (level)
+            foreach (string problem in LevelValidator.Check(plan))
             {
-                case 1: // Movement & back-arc auto-kill with one Sentinel + Boss
-                    BuildCorridorBounds(ctx, 10f, 24f);
-                    AddCrate(ctx, new Vector3(-2.0f, 0.9f, 9f), new Vector3(3.6f, 1.8f, 1.4f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(1.8f, 0f, 10.5f), 0f);
-                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 19.5f), 0f);
-                    break;
+                Debug.LogError($"[Shadow Strike] Level {plan.Number}: {problem}");
+            }
 
-                case 2: // Patrol timing with Sentinels
-                    BuildCorridorBounds(ctx, 10f, 28f);
-                    AddCrate(ctx, new Vector3(2.2f, 0.9f, 8.5f), new Vector3(3.5f, 1.8f, 1.5f));
-                    AddCrate(ctx, new Vector3(-2.2f, 0.9f, 16.5f), new Vector3(3.5f, 1.8f, 1.5f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-2.5f, 0f, 11.5f), 90f,
-                        new Vector3(-2.5f, 0f, 11.5f), new Vector3(2.5f, 0f, 11.5f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(2.5f, 0f, 19.5f), -90f,
-                        new Vector3(2.5f, 0f, 19.5f), new Vector3(-2.5f, 0f, 19.5f));
-                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 24.5f), 0f);
-                    break;
-
-                case 3: // Introduce static lasers
-                    BuildCorridorBounds(ctx, 10f, 30f);
-                    AddCrate(ctx, new Vector3(-2.8f, 0.9f, 10f), new Vector3(2.8f, 1.8f, 1.6f));
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(1.5f, 0f, 8.5f), 90f);
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(-1.5f, 0f, 16.5f), 90f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 20.5f), 180f,
-                        new Vector3(-2.5f, 0f, 20.5f), new Vector3(2.5f, 0f, 20.5f));
-                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 26f), 0f);
-                    break;
-
-                case 4: // Introduce oscillating lasers
-                    BuildCorridorBounds(ctx, 11f, 32f);
-                    SpawnLaser(ctx.OscillatingLaserPrefab, ctx, new Vector3(0f, 0f, 9f), 90f);
-                    AddCrate(ctx, new Vector3(0f, 0.9f, 14.5f), new Vector3(2.6f, 1.8f, 2.2f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-2.8f, 0f, 16f), 0f,
-                        new Vector3(-2.8f, 0f, 12f), new Vector3(-2.8f, 0f, 19f));
-                    SpawnLaser(ctx.OscillatingLaserPrefab, ctx, new Vector3(0f, 0f, 22f), 90f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(2.5f, 0f, 25f), -90f);
-                    SpawnGuard(ctx.BossSentinelPrefab, ctx, new Vector3(0f, 0f, 28.5f), 0f);
-                    break;
-
-                case 5: // Introduce Gunner + dash-to-cover
-                    BuildCorridorBounds(ctx, 12f, 34f);
-                    AddCrate(ctx, new Vector3(-2.2f, 0.9f, 8.5f), new Vector3(2.2f, 1.8f, 2.0f));
-                    AddCrate(ctx, new Vector3(2.2f, 0.9f, 14.5f), new Vector3(2.2f, 1.8f, 2.0f));
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(0f, 0f, 18.5f), 180f);
-                    AddCrate(ctx, new Vector3(-2.5f, 0.9f, 22.5f), new Vector3(2.8f, 1.8f, 1.6f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(2.4f, 0f, 24.5f), 180f);
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 30f), 180f,
-                        new Vector3(-2.2f, 0f, 30f), new Vector3(2.2f, 0f, 30f));
-                    break;
-
-                case 6: // Introduce Hiding Spots
-                    BuildCorridorBounds(ctx, 12f, 34f);
-                    SpawnHidingSpot(ctx, new Vector3(-2.8f, 0f, 7.5f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 12.5f), 180f,
-                        new Vector3(-3.0f, 0f, 12.5f), new Vector3(3.0f, 0f, 12.5f));
-                    SpawnHidingSpot(ctx, new Vector3(2.8f, 0f, 17f));
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(-1.5f, 0f, 22.5f), 180f);
-                    AddCrate(ctx, new Vector3(2.4f, 0.9f, 24f), new Vector3(2.4f, 1.8f, 1.8f));
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 30f), 180f,
-                        new Vector3(-2f, 0f, 30f), new Vector3(2f, 0f, 30f));
-                    break;
-
-                case 7: // Mix: Crossfire
-                    BuildCorridorBounds(ctx, 13f, 36f);
-                    AddCrate(ctx, new Vector3(0f, 0.9f, 8.5f), new Vector3(2.4f, 1.8f, 2.0f));
-                    SpawnHidingSpot(ctx, new Vector3(-3.6f, 0f, 10.5f));
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(-3.2f, 0f, 16.5f), 180f);
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(3.2f, 0f, 16.5f), 180f);
-                    AddCrate(ctx, new Vector3(0f, 0.9f, 21f), new Vector3(3.2f, 1.8f, 1.8f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 26f), 180f,
-                        new Vector3(-3.5f, 0f, 26f), new Vector3(3.5f, 0f, 26f));
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 32f), 180f,
-                        new Vector3(-2.8f, 0f, 32f), new Vector3(2.8f, 0f, 32f));
-                    break;
-
-                case 8: // Mix: Laser Gauntlet
-                    BuildCorridorBounds(ctx, 13f, 38f);
-                    SpawnLaser(ctx.OscillatingLaserPrefab, ctx, new Vector3(0f, 0f, 8f), 90f);
-                    SpawnHidingSpot(ctx, new Vector3(-3.6f, 0f, 12f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 15.5f), 180f,
-                        new Vector3(-3.5f, 0f, 15.5f), new Vector3(3.5f, 0f, 15.5f));
-                    SpawnLaser(ctx.StaticLaserPrefab, ctx, new Vector3(2.4f, 0f, 20f), 90f);
-                    AddCrate(ctx, new Vector3(-2.6f, 0.9f, 21.5f), new Vector3(2.4f, 1.8f, 1.8f));
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(2.5f, 0f, 26f), 180f);
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-2.5f, 0f, 28f), 90f);
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 34f), 180f,
-                        new Vector3(-2.5f, 0f, 34f), new Vector3(2.5f, 0f, 34f));
-                    break;
-
-                case 9: // Mix: Inner Sanctum
-                    BuildCorridorBounds(ctx, 14f, 40f);
-                    AddCrate(ctx, new Vector3(-3.2f, 0.9f, 8f), new Vector3(2.6f, 1.8f, 1.8f));
-                    AddCrate(ctx, new Vector3(3.2f, 0.9f, 8f), new Vector3(2.6f, 1.8f, 1.8f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 12.5f), 180f,
-                        new Vector3(-3.5f, 0f, 12.5f), new Vector3(3.5f, 0f, 12.5f));
-                    SpawnLaser(ctx.OscillatingLaserPrefab, ctx, new Vector3(0f, 0f, 17f), 90f);
-                    SpawnHidingSpot(ctx, new Vector3(4.2f, 0f, 20.5f));
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(-3.4f, 0f, 24f), 160f);
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(3.4f, 0f, 24f), -160f);
-                    AddCrate(ctx, new Vector3(0f, 0.9f, 27.5f), new Vector3(3.0f, 1.8f, 2.0f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 31.5f), 180f,
-                        new Vector3(-4f, 0f, 31.5f), new Vector3(4f, 0f, 31.5f));
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 36.5f), 180f,
-                        new Vector3(-3f, 0f, 36.5f), new Vector3(3f, 0f, 36.5f));
-                    break;
-
-                case 10: // Boss-focused finale (<= 7 guards total)
-                    BuildCorridorBounds(ctx, 14f, 42f);
-                    SpawnHidingSpot(ctx, new Vector3(-4.2f, 0f, 8f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(0f, 0f, 11.5f), 180f,
-                        new Vector3(-4f, 0f, 11.5f), new Vector3(4f, 0f, 11.5f));
-                    SpawnLaser(ctx.OscillatingLaserPrefab, ctx, new Vector3(0f, 0f, 16f), 90f);
-                    AddCrate(ctx, new Vector3(-3f, 0.9f, 20.5f), new Vector3(2.6f, 1.8f, 2.0f));
-                    AddCrate(ctx, new Vector3(3f, 0.9f, 20.5f), new Vector3(2.6f, 1.8f, 2.0f));
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(-3.5f, 0f, 25f), 180f);
-                    SpawnGuard(ctx.GunnerPrefab, ctx, new Vector3(3.5f, 0f, 25f), 180f);
-                    SpawnHidingSpot(ctx, new Vector3(4.2f, 0f, 29.5f));
-                    SpawnGuard(ctx.SentinelPrefab, ctx, new Vector3(-2.8f, 0f, 32f), 90f,
-                        new Vector3(-4f, 0f, 32f), new Vector3(1.5f, 0f, 32f));
-                    AddCrate(ctx, new Vector3(0f, 0.9f, 34f), new Vector3(3.0f, 1.8f, 1.8f));
-                    SpawnGuard(ctx.BossPrefab, ctx, new Vector3(0f, 0f, 38f), 180f,
-                        new Vector3(-3.5f, 0f, 38f), new Vector3(3.5f, 0f, 38f));
-                    break;
+            PlanGeometry geometry = ctx.Geometry;
+            geometry.Nav(plan);
+            geometry.Floors(plan);
+            foreach (LevelPlan.Wall wall in plan.Walls) geometry.Wall(wall);
+            foreach (LevelPlan.LockedDoorway doorway in plan.LockedDoors) BuildLockedDoor(ctx, doorway);
+            foreach (LevelPlan.Box box in plan.Boxes) geometry.Crate(box);
+            foreach (LevelPlan.Guard guard in plan.Guards) SpawnPlannedGuard(guard, plan, ctx);
+            foreach (LevelPlan.Laser laser in plan.Lasers)
+            {
+                GameObject beam = geometry.Beam(laser);
+                if (plan.Number >= 9) beam.GetComponent<LaserHazard>().SetAlarm(true);
+            }
+            geometry.Turrets(plan);
+            foreach (LevelPlan.Area pool in plan.Pools) geometry.Pool(pool);
+            foreach (LevelPlan.Area plate in plan.Plates) geometry.Plate(plate);
+            foreach (LevelPlan.Item spot in plan.HidingSpots) geometry.Bush(spot);
+            foreach (LevelPlan.Item key in plan.Keys)
+            {
+                SpawnKey(ctx, key);
+            }
+            for (int i = 0; i < plan.Coins.Count; i++)
+            {
+                SpawnCoin(ctx, plan.Coins[i], i);
             }
         }
 
-        private static void BuildCorridorBounds(LevelContext ctx, float width, float length)
+        // It opens while playing, so it must not be baked into a static batch.
+        private static void BuildLockedDoor(LevelContext ctx, LevelPlan.LockedDoorway doorway)
         {
-            float halfW = width * 0.5f;
-            float centerZ = length * 0.5f;
-
-            // Floor
-            GameObject floor = new GameObject("Floor", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            floor.transform.SetParent(ctx.EnvironmentRoot, false);
-            floor.transform.position = new Vector3(0f, -0.25f, centerZ);
-            floor.transform.localScale = new Vector3(width + 1f, 0.5f, length + 1f);
-            floor.GetComponent<MeshFilter>().sharedMesh = ctx.FloorMesh;
-            MeshRenderer mr = floor.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = ctx.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(floor, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
-
-            // Perimeter walls (Obstacle layer)
-            AddWall(ctx, "Wall_Left", new Vector3(-halfW - 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length + 2f));
-            AddWall(ctx, "Wall_Right", new Vector3(halfW + 0.5f, 1.25f, centerZ), new Vector3(1f, 2.5f, length + 2f));
-            AddWall(ctx, "Wall_Back", new Vector3(0f, 1.25f, -0.5f), new Vector3(width + 2f, 2.5f, 1f));
-            AddWall(ctx, "Wall_Front", new Vector3(0f, 1.25f, length + 0.5f), new Vector3(width + 2f, 2.5f, 1f));
+            GameObject door = ctx.Geometry.Solid("LockedDoor", KeyMaterial(doorway.Colour),
+                new Vector3((doorway.X0 + doorway.X1) * 0.5f, LevelPlan.InteriorHeight * 0.5f, (doorway.Z0 + doorway.Z1) * 0.5f),
+                new Vector3(doorway.X1 - doorway.X0, LevelPlan.InteriorHeight, doorway.Z1 - doorway.Z0));
+            GameObjectUtility.SetStaticEditorFlags(door, 0);
+            SetString(door.AddComponent<LockedDoor>(), "colour", doorway.Colour);
         }
 
-        private static void AddWall(LevelContext ctx, string name, Vector3 pos, Vector3 scale)
+        private static Material KeyMaterial(string colour)
         {
-            GameObject wall = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            wall.transform.SetParent(ctx.EnvironmentRoot, false);
-            wall.transform.position = pos;
-            wall.transform.localScale = scale;
-            wall.layer = ctx.ObstacleLayer;
-            wall.GetComponent<MeshFilter>().sharedMesh = ctx.WallMesh;
-            MeshRenderer mr = wall.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = ctx.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(wall, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            Color tint = colour == "blue" ? new Color(0.2f, 0.5f, 1f, 1f) : new Color(0.9f, 0.18f, 0.22f, 1f);
+            return ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Key_{colour}.mat", tint, transparent: false);
         }
 
-        private static void AddCrate(LevelContext ctx, Vector3 pos, Vector3 scale)
+        // A small spinning shape made of primitives, under a pickup component that stays active.
+        private static GameObject SpawnPickup(LevelContext ctx, string name, LevelPlan.Item item, out GameObject visual)
         {
-            GameObject crate = new GameObject("CoverObstacle", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
-            crate.transform.SetParent(ctx.EnvironmentRoot, false);
-            crate.transform.position = pos;
-            crate.transform.localScale = scale;
-            crate.layer = ctx.ObstacleLayer;
-            crate.GetComponent<MeshFilter>().sharedMesh = ctx.CrateMesh;
-            MeshRenderer mr = crate.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = ctx.SharedMat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(crate, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(ctx.GameplayRoot, false);
+            root.transform.position = new Vector3(item.X, 0f, item.Z);
+            visual = new GameObject("Visual");
+            visual.transform.SetParent(root.transform, false);
+            visual.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+            return root;
         }
 
-        private static void SpawnGuard(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees, params Vector3[] waypointPositions)
+        private static void AddPart(GameObject parent, PrimitiveType type, Material material, Vector3 position, Vector3 euler, Vector3 scale)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(parent.transform, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = Quaternion.Euler(euler);
+            part.transform.localScale = scale;
+            MeshRenderer mr = part.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private static void SpawnKey(LevelContext ctx, LevelPlan.Item item)
+        {
+            GameObject root = SpawnPickup(ctx, $"Key_{item.Colour}", item, out GameObject visual);
+            Material material = KeyMaterial(item.Colour);
+            AddPart(visual, PrimitiveType.Cylinder, material, new Vector3(-0.25f, 0f, 0f), Vector3.zero, new Vector3(0.4f, 0.06f, 0.4f));
+            AddPart(visual, PrimitiveType.Cube, material, new Vector3(0.15f, 0f, 0f), Vector3.zero, new Vector3(0.55f, 0.12f, 0.12f));
+            AddPart(visual, PrimitiveType.Cube, material, new Vector3(0.36f, 0f, -0.14f), Vector3.zero, new Vector3(0.12f, 0.12f, 0.18f));
+            KeyPickup pickup = root.AddComponent<KeyPickup>();
+            SetString(pickup, "colour", item.Colour);
+            SetObject(pickup, "visual", visual);
+        }
+
+        private static void SpawnCoin(LevelContext ctx, LevelPlan.Item item, int index)
+        {
+            GameObject root = SpawnPickup(ctx, $"Coin_{index + 1}", item, out GameObject visual);
+            Material material = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Coin.mat", new Color(1f, 0.8f, 0.2f, 1f), transparent: false);
+            AddPart(visual, PrimitiveType.Cylinder, material, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.45f, 0.04f, 0.45f));
+            CoinPickup pickup = root.AddComponent<CoinPickup>();
+            SerializedObject so = new SerializedObject(pickup);
+            so.FindProperty("index").intValue = index;
+            so.FindProperty("visual").objectReferenceValue = visual;
+            so.FindProperty("popup").objectReferenceValue = CreateCoinPopup(root.transform);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static TMPro.TextMeshPro CreateCoinPopup(Transform parent)
+        {
+            var obj = new GameObject("Popup", typeof(TMPro.TextMeshPro));
+            obj.transform.SetParent(parent, false);
+            var text = obj.GetComponent<TMPro.TextMeshPro>();
+            text.font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
+            text.fontSize = 7f;
+            text.fontStyle = TMPro.FontStyles.Bold;
+            text.alignment = TMPro.TextAlignmentOptions.Center;
+            text.color = new Color(1f, 0.82f, 0.2f, 1f);
+            text.rectTransform.sizeDelta = new Vector2(2.5f, 1f);
+            obj.SetActive(false);
+            return text;
+        }
+
+        private static void SetString(Object target, string property, string value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            so.FindProperty(property).stringValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetObject(Object target, string property, Object value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            so.FindProperty(property).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SpawnPlannedGuard(LevelPlan.Guard guard, LevelPlan plan, LevelContext ctx)
+        {
+            GameObject prefab = guard.Kind == GuardKind.Sniper ? ctx.SniperPrefab
+                : guard.Kind == GuardKind.Lookout ? ctx.LookoutPrefab
+                : guard.Kind == GuardKind.Ninja ? ctx.NinjaPrefab
+                : guard.Kind == GuardKind.Bomber ? ctx.BomberPrefab
+                : guard.Kind == GuardKind.Spitter ? ctx.SpitterPrefab
+                : guard.Kind == GuardKind.Gunner ? ctx.GunnerPrefab
+                : guard.Kind == GuardKind.Hunter ? ctx.HunterPrefab
+                : guard.Kind == GuardKind.SentinelBoss ? ctx.BossSentinelPrefab
+                : guard.Kind == GuardKind.GunnerBoss ? ctx.BossPrefab
+                : ctx.SentinelPrefab;
+            Vector3 position = new Vector3(guard.X, 0f, guard.Z);
+
+            GameObject guardObj;
+            if (guard.Waypoints.Count > 0)
+            {
+                var points = new Vector3[guard.Waypoints.Count];
+                for (int i = 0; i < points.Length; i++)
+                {
+                    points[i] = new Vector3(guard.Waypoints[i][0], 0f, guard.Waypoints[i][1]);
+                }
+                guardObj = SpawnGuard(prefab, ctx, position, guard.Yaw, points);
+            }
+            else
+            {
+                float[] headings = guard.Kind == GuardKind.Sniper && guard.Headings.Count == 0
+                    ? new[] { -LevelPlan.SniperSweep, LevelPlan.SniperSweep }
+                    : guard.Headings.ToArray();
+                guardObj = SpawnLookout(prefab, ctx, position, guard.Yaw, headings);
+            }
+
+            // Bosses toughen as the campaign goes on; armoured guards take two strikes.
+            int hits = !guard.IsBoss ? guard.Hits : plan.Number >= 10 ? 3 : plan.Number >= 5 ? 2 : 1;
+            ShadowStrikeAssetBuilder.SetToughness(guardObj, hits, !guard.IsBoss);
+
+            ConfineBossToRoom(guardObj, plan.Vault);
+        }
+
+        // A boss that moves never leaves the vault.
+        private static void ConfineBossToRoom(GameObject guardObj, LevelPlan.Room vault)
+        {
+            GuardBase boss = guardObj.GetComponent<GuardBase>();
+            if (boss == null || !boss.IsBoss)
+            {
+                return;
+            }
+
+            SerializedObject so = new SerializedObject(boss);
+            so.FindProperty("confineToRoom").boolValue = true;
+            so.FindProperty("roomMinX").floatValue = vault.X0 + 0.7f;
+            so.FindProperty("roomMaxX").floatValue = vault.X1 - 0.7f;
+            so.FindProperty("roomMinZ").floatValue = vault.Z0 + 0.7f;
+            so.FindProperty("roomMaxZ").floatValue = vault.Z1 - 0.7f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A stationary guard that cycles through yaw offsets from its spawn heading.</summary>
+        private static GameObject SpawnLookout(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees, params float[] headings)
+        {
+            GameObject guardObj = SpawnGuard(prefab, ctx, position, yawDegrees);
+            SerializedObject so = new SerializedObject(guardObj.GetComponent<GuardBase>());
+            SerializedProperty prop = so.FindProperty("lookHeadings");
+            prop.arraySize = headings.Length;
+            for (int i = 0; i < headings.Length; i++)
+            {
+                prop.GetArrayElementAtIndex(i).floatValue = headings[i];
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return guardObj;
+        }
+
+        private static GameObject SpawnGuard(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees, params Vector3[] waypointPositions)
         {
             GameObject guardObj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, ctx.GameplayRoot);
             guardObj.transform.position = position;
@@ -447,22 +426,11 @@ namespace ShadowStrike.Editor
                 so.FindProperty("waypointContainer").objectReferenceValue = wpContainer.transform;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
+
+            return guardObj;
         }
 
-        private static void SpawnLaser(GameObject prefab, LevelContext ctx, Vector3 position, float yawDegrees)
-        {
-            GameObject laserObj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, ctx.GameplayRoot);
-            laserObj.transform.position = position;
-            laserObj.transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
-        }
-
-        private static void SpawnHidingSpot(LevelContext ctx, Vector3 position)
-        {
-            GameObject spotObj = (GameObject)PrefabUtility.InstantiatePrefab(ctx.HidingSpotPrefab, ctx.GameplayRoot);
-            spotObj.transform.position = position;
-        }
-
-        private static void CreateEventSystem()
+        internal static void CreateEventSystem()
         {
             GameObject es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.GetComponent<EventSystem>().sendNavigationEvents = false;
@@ -505,63 +473,6 @@ namespace ShadowStrike.Editor
                 }
             }
             return null;
-        }
-
-        private static GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            GameObject obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-            return obj;
-        }
-
-        private static void CreateAnchoredLabel(string name, Transform parent, TMP_FontAsset font, string textValue, int maxSize, Vector2 anchorMin, Vector2 anchorMax, Color color)
-        {
-            GameObject obj = CreateRect(name, parent, anchorMin, anchorMax);
-            TextMeshProUGUI txt = obj.AddComponent<TextMeshProUGUI>();
-            txt.font = font;
-            txt.text = textValue;
-            txt.fontSize = maxSize;
-            txt.enableAutoSizing = true;
-            txt.fontSizeMin = 20;
-            txt.fontSizeMax = maxSize;
-            txt.fontStyle = FontStyles.Bold;
-            txt.alignment = TextAlignmentOptions.Center;
-            txt.color = color;
-        }
-
-        private static void CreateLabel(string name, Transform parent, TMP_FontAsset font, string textValue, int size, Vector2 pos, Vector2 rectSize, Color color)
-        {
-            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.GetComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = rectSize;
-
-            TextMeshProUGUI txt = obj.GetComponent<TextMeshProUGUI>();
-            txt.font = font;
-            txt.text = textValue;
-            txt.fontSize = size;
-            txt.fontStyle = FontStyles.Bold;
-            txt.alignment = TextAlignmentOptions.Center;
-            txt.color = color;
-        }
-
-        private static Button CreateMenuButton(string name, Transform parent, TMP_FontAsset font, string label, Vector2 pos, Vector2 size, Color color)
-        {
-            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.GetComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            obj.GetComponent<Image>().color = color;
-
-            CreateLabel("Label", obj.transform, font, label, 36, Vector2.zero, size, Color.white);
-            return obj.GetComponent<Button>();
         }
     }
 }
