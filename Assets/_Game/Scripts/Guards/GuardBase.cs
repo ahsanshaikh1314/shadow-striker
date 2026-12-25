@@ -125,6 +125,10 @@ namespace ShadowStrike.Guards
         private float _aboutFace; // degrees that tip a half turn to one side; the campaign leaves it to chance
         private Vector3 _visualScale = Vector3.one;
 
+        /// <summary>True for a guard no explosion can hurt, such as a puppet among its own mines.</summary>
+        public virtual bool IgnoresBlasts => false;
+
+        protected GameObject VisualRoot => visualRoot;
         protected VisionSensor Sensor { get; private set; }
         protected PlayerController Player { get; private set; }
         protected Animator CharacterAnimator => animator;
@@ -138,8 +142,8 @@ namespace ShadowStrike.Guards
         /// <summary>A champion: far tougher, and worth more. Endless mode only.</summary>
         public bool IsElite { get; private set; }
         /// <summary>Health points this kind has in endless mode's first room.</summary>
-        public int KindHealth => settings != null ? settings.healthPoints : 100;
-        public int XpValue => settings != null ? settings.xpValue : 20;
+        public virtual int KindHealth => settings != null ? settings.healthPoints : 100;
+        public virtual int XpValue => settings != null ? settings.xpValue : 20;
         /// <summary>True while this guard has no idea anyone is there.</summary>
         public bool IsUnaware => CurrentState == GuardState.Patrol && !IsAlerted && !IsSearching
             && (Sensor == null || !Sensor.IsDetectingPlayer);
@@ -152,7 +156,9 @@ namespace ShadowStrike.Guards
         /// <summary>Hunting whoever struck it.</summary>
         public bool IsSearching => _errand == Errand.Search;
         /// <summary>True while nothing can hurt the guard, such as a Ninja mid-dash.</summary>
-        public virtual bool IsInvulnerable => _reactTimer > 0f;
+        public bool IsInvulnerable => _reactTimer > 0f || IsShielded;
+        /// <summary>True while not even a lingering harm gets through, as with a Ninja mid-dash.</summary>
+        public virtual bool IsShielded => false;
         /// <summary>True during a committed action that errands must not interrupt.</summary>
         protected virtual bool IsBusy => false;
 
@@ -706,6 +712,13 @@ namespace ShadowStrike.Guards
                 return;
             }
 
+            Survive();
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.78f, 0.25f, 1f), 6, 0.45f);
+        }
+
+        /// <summary>What a guard does about a blow it lives through.</summary>
+        protected virtual void Survive()
+        {
             if (_byBlade && _extraTaken < RunModifiers.Active.ExtraStrikes)
             {
                 _extraTaken++;
@@ -715,7 +728,20 @@ namespace ShadowStrike.Guards
             {
                 KnockBack();
             }
-            CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(0.95f, 0.78f, 0.25f, 1f), 6, 0.45f);
+        }
+
+        /// <summary>
+        /// Harm that lingers or follows a blow, such as poison or a second cut: it neither stuns nor waits for a
+        /// guard to get its guard back up.
+        /// </summary>
+        public virtual void Sap(int damage, Vector3 from)
+        {
+            if (CurrentState == GuardState.Dead || IsShielded) return;
+            _ambushed = false;
+            _struckUnaware = !AnyoneAware;
+            _hitFrom = from;
+            Hurt(damage);
+            if (_hitsLeft <= 0) Fall();
         }
 
         // The super charges only on kills nobody noticed.
@@ -773,7 +799,7 @@ namespace ShadowStrike.Guards
 
         // Surviving a hit throws the guard clear, untouchable for a moment and fully aware of the
         // attacker, so one ambush cannot be followed straight by another.
-        private void KnockBack()
+        protected void KnockBack()
         {
             _reactSeconds = ReactSeconds * RunModifiers.Active.RecoveryMultiplier;
             _reactTimer = _reactSeconds;
@@ -787,6 +813,16 @@ namespace ShadowStrike.Guards
             if (alertMark != null) alertMark.Show();
             Flinch();
             OnStaggered();
+        }
+
+        /// <summary>Holds its ground but cannot be hurt again for a moment.</summary>
+        protected void Steady(float seconds)
+        {
+            _reactSeconds = seconds * RunModifiers.Active.RecoveryMultiplier;
+            _reactTimer = _reactSeconds;
+            _knockStart = _knockEnd = transform.position;
+            SetTargetRingActive(false);
+            Flinch();
         }
 
         // The strike that got here usually started the flinch already; a second trigger would wait its turn
@@ -852,8 +888,23 @@ namespace ShadowStrike.Guards
             _stunTimer = 0f;
             _extraTaken = 0;
             Sensor.ResetSensor();
-            if (!(AlarmNet.Active && Alert())) SearchFor(_hitFrom);
+            Resume();
             Sensor.EvaluateVisionImmediate();
+        }
+
+        /// <summary>What a guard turns to once it has recovered.</summary>
+        protected virtual void Resume()
+        {
+            if (!(AlarmNet.Active && Alert())) SearchFor(_hitFrom);
+        }
+
+        /// <summary>Sends a guard brought in mid-fight to where the trouble is.</summary>
+        public void Hunt(Vector3 point) => SearchFor(point);
+
+        /// <summary>The golden ring that champions wear and a boss shows while it is open.</summary>
+        protected void ShowGoldRing(bool show)
+        {
+            if (eliteRing != null) eliteRing.SetActive(show);
         }
 
         // Only the guard that sees a fallen comrade is put on alert; it goes to look. No one is called.
@@ -898,7 +949,7 @@ namespace ShadowStrike.Guards
         }
 
         /// <summary>Keeps post and path in step when endless mode moves the world back to the origin.</summary>
-        public void ShiftOrigin(Vector3 delta)
+        public virtual void ShiftOrigin(Vector3 delta)
         {
             _knockStart += delta;
             _knockEnd += delta;

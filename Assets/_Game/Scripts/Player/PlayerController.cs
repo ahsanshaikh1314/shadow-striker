@@ -38,6 +38,8 @@ namespace ShadowStrike.Player
         // How long each finisher, and a flinch, shows before running may take over again.
         private static readonly float[] StrikeSeconds = { 0.22f, 0.3f, 0.5f };
         private const float FlinchSeconds = 0.15f;
+        private const float RescueShare = 0.3f;    // health left after a death that was cheated
+        private const float RescueSeconds = 1.5f;
 
         private Rigidbody _rb;
         private Vector3 _spawnPosition;
@@ -265,6 +267,7 @@ namespace ShadowStrike.Player
             }
 
             _invincibilityTimer = hitInvincibilityTime;
+            if (RunModifiers.Active.Blade != null && RunModifiers.Active.Blade.Absorb()) return;
             LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.EnemyDamageMultiplier * RunModifiers.Active.DamageTaken)), flinch: true);
         }
 
@@ -277,7 +280,13 @@ namespace ShadowStrike.Player
 
         private void LoseHealth(int damage, bool flinch)
         {
-            _currentHP = Mathf.Max(0, _currentHP - damage);
+            int left = Mathf.Max(0, _currentHP - damage);
+            if (left == 0 && RunModifiers.Active.Blade != null && RunModifiers.Active.Blade.Rescue())
+            {
+                left = Mathf.Max(1, Mathf.RoundToInt(maxHP * RescueShare));
+                _invincibilityTimer = RescueSeconds;
+            }
+            _currentHP = left;
             GameEvents.RaisePlayerHit(damage);
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
 

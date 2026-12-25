@@ -43,7 +43,8 @@ namespace ShadowStrike.Player
         private Vector3 _from;
         private Vector3 _to;
         private float _left;
-        private float _wait;
+        private float _wait;          // until the next spent dash is back
+        private int _spent;
         private float _fullWait = 1f;
         private float _pressed;
 
@@ -51,9 +52,12 @@ namespace ShadowStrike.Player
         public event Action<Vector3, Vector3, IReadOnlyList<GuardBase>> Ended;
 
         public bool IsDashing { get; private set; }
-        /// <summary>1 just after a dash, 0 once it is ready again.</summary>
-        public float Wait01 => Mathf.Clamp01(_wait / _fullWait);
-        private bool CanDash => !IsDashing && _wait <= 0f && !_player.IsDead && (_abilities == null || !_abilities.Casting);
+        /// <summary>1 just after a dash, 0 once one is ready again.</summary>
+        public float Wait01 => Charges > 0 ? 0f : Mathf.Clamp01(_wait / _fullWait);
+        /// <summary>Dashes ready to use.</summary>
+        public int Charges => MostCharges - _spent;
+        private static int MostCharges => 1 + RunModifiers.Active.ExtraDashes;
+        private bool CanDash => !IsDashing && Charges > 0 && !_player.IsDead && (_abilities == null || !_abilities.Casting);
 
         private void Awake()
         {
@@ -76,7 +80,11 @@ namespace ShadowStrike.Player
         private void Update()
         {
             if (GameManager.Instance != null && !GameManager.Instance.IsInputActive) return;
-            _wait = Mathf.Max(0f, _wait - Time.deltaTime);
+            if (_spent > 0)
+            {
+                _wait -= Time.deltaTime;
+                if (_wait <= 0f) Recover();
+            }
             _pressed -= Time.deltaTime;
             if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) Press();
             if (_pressed > 0f && CanDash) Begin();
@@ -85,7 +93,17 @@ namespace ShadowStrike.Player
         public void Press() => _pressed = EarlyPress;
 
         /// <summary>Ready again at once.</summary>
-        public void Refresh() => _wait = 0f;
+        public void Refresh()
+        {
+            _spent = 0;
+            _wait = 0f;
+        }
+
+        private void Recover()
+        {
+            _spent = Mathf.Max(0, _spent - 1);
+            _wait = _spent > 0 ? _fullWait : 0f;
+        }
 
         /// <summary>Leaves only this share of the wait.</summary>
         public void Shorten(float share) => _wait *= share;
@@ -104,7 +122,7 @@ namespace ShadowStrike.Player
             if (way.sqrMagnitude < 0.04f) return; // boxed in: not worth spending it
 
             _fullWait = Cooldown * RunModifiers.Active.DashCooldown;
-            _wait = _fullWait;
+            if (_spent++ == 0) _wait = _fullWait;
             _left = Seconds;
             IsDashing = true;
             _player.IsCarried = true;
@@ -242,7 +260,7 @@ namespace ShadowStrike.Player
         public void ResetState()
         {
             Stop();
-            _wait = 0f;
+            Refresh();
             _pressed = 0f;
             _trail.Clear();
         }

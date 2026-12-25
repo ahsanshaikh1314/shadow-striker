@@ -83,6 +83,12 @@ namespace ShadowStrike.Editor
             return (Sine(note, t) * 0.38f + Sine(note * 2f, t) * 0.12f) * Decay(p, 1.4f);
         });
 
+        public static AudioClip Bell() => Build("sfx_bell.wav", 1.2f, (t, p, rng) =>
+        {
+            float ring = Mathf.Sin(t * 2f * Mathf.PI * 523f) + 0.6f * Mathf.Sin(t * 2f * Mathf.PI * 1244f) + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * 1888f);
+            return ring * 0.28f * Mathf.Exp(-t * 3.2f) * Mathf.Clamp01(t * 200f);
+        });
+
         public static AudioClip Thunder()
         {
             float low = 0f, rumble = 0f;

@@ -82,6 +82,9 @@ namespace ShadowStrike.Editor
         public float Par = 10f;
         public Item Lever;
         public Item Altar;
+        public string Boss; // which fight a boss room holds
+        public readonly List<Item> Pads = new List<Item>();
+        public readonly List<Item> Bells = new List<Item>();
         public readonly List<RoomSlot> Slots = new List<RoomSlot>();
         public readonly List<HazardSlot> HazardSlots = new List<HazardSlot>();
         public readonly List<Lane> Lanes = new List<Lane>();
@@ -147,7 +150,9 @@ namespace ShadowStrike.Editor
         /// par seconds (best unseen time, from the route check) / lane room kills reward/reward (one side of
         /// a fork) / altar x z (middle of a shrine's three offerings) /
         /// slot walk|post|range|elite x z .. [KINDS] (filled at run time, facings as in look) /
-        /// slot beam|sweep|turret|pool .. or slot glass room side (dangers some zones switch on).
+        /// slot beam|sweep|turret|pool .. or slot glass room side (dangers some zones switch on) /
+        /// boss shogun|twins|abbess|caller|puppeteer, with pad x z (where the Storm Caller blinks) and
+        /// bell x z (the Abbess's bells).
         /// </summary>
         public static LevelPlan Parse(int number, string text, string endlessId = null)
         {
@@ -219,6 +224,9 @@ namespace ShadowStrike.Editor
                     case "out": plan.Out = F(a[1]); break;
                     case "seal": plan.Seal = (int)F(a[1]); break;
                     case "par": plan.Par = F(a[1]); break;
+                    case "boss": plan.Boss = a[1]; break;
+                    case "pad": plan.Pads.Add(new Item { X = F(a[1]), Z = F(a[2]) }); break;
+                    case "bell": plan.Bells.Add(new Item { X = F(a[1]), Z = F(a[2]) }); break;
                     case "lever": plan.Lever = new Item { X = F(a[1]), Z = F(a[2]) }; break;
                     case "altar": plan.Altar = new Item { X = F(a[1]), Z = F(a[2]) }; break;
                     case "lane":
@@ -308,7 +316,7 @@ namespace ShadowStrike.Editor
             foreach (Turret t in Turrets) t.Z += by;
             foreach (Area p in Pools) p.Z += by;
             foreach (Area p in Plates) p.Z += by;
-            foreach (List<Item> items in new[] { HidingSpots, Keys, Coins, Switches }) foreach (Item i in items) i.Z += by;
+            foreach (List<Item> items in new[] { HidingSpots, Keys, Coins, Switches, Pads, Bells }) foreach (Item i in items) i.Z += by;
             foreach (Guard g in Guards)
             {
                 g.Z += by;

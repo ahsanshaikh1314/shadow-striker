@@ -702,6 +702,8 @@ namespace ShadowStrike.Editor
                 a.xpValue = 30;
             });
 
+            KindWeapon("TwinWeapon.asset", 15, 6f); // the Crescent Twins' blades, for the endless arenas
+
             BuildSpecialGuard<GunnerGuard>("Guard_Sniper", sniper, rifle, projectile, new Color(0.55f, 0.35f, 1f), sharedMat, ringMat, shadowMat);
             BuildSpecialGuard<GunnerGuard>("Guard_Lookout", lookout, pellet, projectile, new Color(1f, 0.4f, 0.75f), sharedMat, ringMat, shadowMat);
             BuildSpecialGuard<GunnerGuard>("Guard_Spitter", spitter, dart, dartPrefab, new Color(0.3f, 0.9f, 0.25f), sharedMat, ringMat, shadowMat);

@@ -3,6 +3,7 @@ using System.Reflection;
 using ShadowStrike.Core;
 using ShadowStrike.Endless;
 using ShadowStrike.Guards;
+using ShadowStrike.Hazards;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -106,7 +107,8 @@ namespace ShadowStrike.Editor
                 if (!glassWalls.TryGetValue(wall.GlassSlot, out List<MeshRenderer> list)) glassWalls[wall.GlassSlot] = list = new List<MeshRenderer>();
                 list.Add(built.GetComponent<MeshRenderer>());
             }
-            foreach (LevelPlan.Box box in plan.Boxes) geometry.Crate(box);
+            var crates = new List<Collider>();
+            foreach (LevelPlan.Box box in plan.Boxes) crates.Add(geometry.Crate(box).GetComponent<Collider>());
             foreach (LevelPlan.Item bush in plan.HidingSpots) geometry.Bush(bush);
             foreach (LevelPlan.Laser laser in plan.Lasers) geometry.Beam(laser);
             geometry.Turrets(plan);
@@ -140,7 +142,7 @@ namespace ShadowStrike.Editor
             if (plan.Lever != null) Set(room, "lever", BuildLever(things, plan));
             if (plan.Kind == RoomKind.Fork) BuildFork(root, things, geometry, plan);
             if (plan.Kind == RoomKind.Shrine) BuildShrine(root, things, plan);
-            if (plan.Kind == RoomKind.Boss) BuildArena(root, things, geometry, plan);
+            if (plan.Kind == RoomKind.Boss) BuildArena(root, things, geometry, plan, crates.ToArray());
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{prefabsRoot}/{root.name}.prefab");
             Object.DestroyImmediate(root);
@@ -348,39 +350,205 @@ namespace ShadowStrike.Editor
 
         // ------------------------------------------------------------------------------------- arena
 
-        private static void BuildArena(GameObject root, Transform things, PlanGeometry geometry, LevelPlan plan)
+        private static void BuildArena(GameObject root, Transform things, PlanGeometry geometry, LevelPlan plan, Collider[] crates)
         {
             LevelPlan.Room court = plan.RoomAt(plan.In, LevelPlan.PorchLength + 0.1f);
             EndlessGate rear = BuildGate(things, geometry, "RearGate", plan.In, court.Z0, LevelPlan.PassageWidth, 0, grand: false);
 
             Transform center = Child(things, "Center");
             center.position = new Vector3((court.X0 + court.X1) * 0.5f, 0f, (court.Z0 + court.Z1) * 0.5f);
-            var corners = new List<Transform>();
-            foreach (float x in new[] { court.X0 + 2.5f, court.X1 - 2.5f })
-            {
-                foreach (float z in new[] { court.Z0 + 5f, court.Z1 - 5f })
-                {
-                    Transform corner = Child(things, $"BossCorner_{corners.Count + 1}");
-                    corner.position = new Vector3(x, 0f, z);
-                    corners.Add(corner);
-                }
-            }
+            var fight = new Arena { Root = root, Things = things, Geometry = geometry, Plan = plan, Center = center, Crates = crates };
 
-            // The campaign's boss prefab, with its script exchanged for the endless one.
-            GameObject bossObj = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab("Guard_Boss"), root.transform);
-            PrefabUtility.UnpackPrefabInstance(bossObj, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
-            bossObj.transform.SetPositionAndRotation(new Vector3(center.position.x, 0f, court.Z1 - 5f), Quaternion.Euler(0f, 180f, 0f));
-            GunnerGuard campaign = bossObj.GetComponent<GunnerGuard>();
-            EndlessBossGuard boss = bossObj.AddComponent<EndlessBossGuard>();
-            CopySharedFields(campaign, boss);
-            Object.DestroyImmediate(campaign);
+            var bosses = new List<BossGuard>();
+            string title, hint;
+            switch (plan.Boss)
+            {
+                case "shogun":
+                    title = "IRON SHOGUN";
+                    hint = "Strike from behind. Lead his charge into a pillar.";
+                    bosses.Add(Shogun(fight));
+                    break;
+                case "twins":
+                    title = "CRESCENT TWINS";
+                    hint = "Step out of a dash and the one who missed is open.";
+                    bosses.AddRange(Twins(fight));
+                    break;
+                case "abbess":
+                    title = "BELL ABBESS";
+                    hint = "She cannot be hurt until all three bells ring.";
+                    bosses.Add(Abbess(fight));
+                    break;
+                case "caller":
+                    title = "STORM CALLER";
+                    hint = "After his third blink he must ground himself.";
+                    bosses.Add(Caller(fight));
+                    break;
+                case "puppeteer":
+                    title = "PUPPETEER";
+                    hint = "Only the real one leaves footprints.";
+                    bosses.Add(Puppet(fight));
+                    break;
+                default:
+                    throw new System.FormatException($"{plan.Id}: no boss called '{plan.Boss}'");
+            }
 
             BossArenaController arena = root.AddComponent<BossArenaController>();
             Set(arena, "rearGate", rear);
-            Set(arena, "boss", boss);
-            Set(arena, "repositionPoints", corners.ToArray());
+            Set(arena, "bosses", bosses.ToArray());
             Set(arena, "center", center);
             Set(arena, "entryZ", court.Z0 + 2.5f);
+            Set(arena, "title", title);
+            Set(arena, "hint", hint);
+        }
+
+        private sealed class Arena
+        {
+            public GameObject Root;
+            public Transform Things, Center;
+            public PlanGeometry Geometry;
+            public LevelPlan Plan;
+            public Collider[] Crates;
+
+            /// <summary>So far north of the middle.</summary>
+            public Vector3 North(float metres, float east = 0f) => Center.position + new Vector3(east, 0f, metres);
+        }
+
+        private static BossGuard Shogun(Arena fight)
+        {
+            IronShogun boss = MakeBoss<IronShogun>(fight, "Guard_Boss_Sentinel", "IronShogun", fight.North(6f), 770, 120, 1.12f, new Color(1f, 0.5f, 0.15f));
+            Set(boss, "pillars", fight.Crates);
+            return boss;
+        }
+
+        private static IEnumerable<BossGuard> Twins(Arena fight)
+        {
+            Projectile blade = AssetDatabase.LoadAssetAtPath<Projectile>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Projectile.prefab");
+            WeaponSettings blades = AssetDatabase.LoadAssetAtPath<WeaponSettings>($"{ShadowStrikeAssetBuilder.DataRoot}/TwinWeapon.asset");
+            var pair = new CrescentTwin[2];
+            for (int i = 0; i < 2; i++)
+            {
+                pair[i] = MakeBoss<CrescentTwin>(fight, "Guard_Boss", i == 0 ? "TwinDancer" : "TwinThrower",
+                    fight.North(5f, i == 0 ? -3f : 3f), 400, 60, 0.85f, i == 0 ? new Color(0.95f, 0.3f, 0.5f) : new Color(0.55f, 0.45f, 1f));
+                Set(pair[i], "bladePrefab", blade);
+                Set(pair[i], "blades", blades);
+            }
+            Set(pair[0], "partner", pair[1]);
+            Set(pair[1], "partner", pair[0]);
+            Set(pair[1], "throws", true);
+            return pair;
+        }
+
+        private static BossGuard Abbess(Arena fight)
+        {
+            Material quiet = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_BellQuiet.mat", new Color(0.42f, 0.36f, 0.24f, 1f), transparent: false);
+            var bells = new List<ArenaBell>();
+            foreach (LevelPlan.Item at in fight.Plan.Bells)
+            {
+                Transform bell = Child(fight.Things, $"Bell_{bells.Count + 1}");
+                bell.position = new Vector3(at.X, 0f, at.Z);
+                bell.gameObject.layer = LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
+                BoxCollider solid = bell.gameObject.AddComponent<BoxCollider>();
+                solid.center = new Vector3(0f, 1f, 0f);
+                solid.size = new Vector3(0.7f, 2f, 0.7f);
+                PlanGeometry.Primitive("Post", PrimitiveType.Cylinder, bell, _lampSpent, new Vector3(0f, 0.3f, 0f), new Vector3(0.45f, 0.3f, 0.45f));
+                GameObject body = PlanGeometry.Primitive("Bell", PrimitiveType.Capsule, bell, quiet, new Vector3(0f, 1.15f, 0f), new Vector3(0.9f, 0.62f, 0.9f));
+                PlanGeometry.Primitive("Lip", PrimitiveType.Cylinder, bell, _gold, new Vector3(0f, 0.68f, 0f), new Vector3(1.05f, 0.05f, 1.05f));
+
+                ArenaBell ringer = bell.gameObject.AddComponent<ArenaBell>();
+                Set(ringer, "body", body.GetComponent<Renderer>());
+                Set(ringer, "quietMaterial", quiet);
+                Set(ringer, "ringingMaterial", _gold);
+                Set(ringer, "clip", ShadowStrikeAudioBuilder.Bell());
+                bells.Add(ringer);
+            }
+            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", fight.North(2f), 1000, 140, 1.05f, new Color(0.8f, 0.55f, 1f));
+            Set(boss, "bells", bells.ToArray());
+            return boss;
+        }
+
+        private static BossGuard Caller(Arena fight)
+        {
+            Material pad = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Pad.mat", new Color(0.4f, 0.65f, 1f, 0.3f), transparent: true);
+            var pads = new List<Transform>();
+            foreach (LevelPlan.Item at in fight.Plan.Pads)
+            {
+                Transform spot = Child(fight.Things, $"Pad_{pads.Count + 1}");
+                spot.position = new Vector3(at.X, 0f, at.Z);
+                PlanGeometry.Primitive("Plate", PrimitiveType.Cylinder, spot, pad, new Vector3(0f, 0.03f, 0f), new Vector3(1.8f, 0.01f, 1.8f));
+                pads.Add(spot);
+            }
+            StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", pads[0].position, 800, 130, 1f, new Color(0.35f, 0.75f, 1f));
+            Set(boss, "pads", pads.ToArray());
+            return boss;
+        }
+
+        private static BossGuard Puppet(Arena fight)
+        {
+            var violet = new Color(0.9f, 0.3f, 0.9f);
+            Puppeteer boss = MakeBoss<Puppeteer>(fight, "Guard_Boss", "Puppeteer", fight.North(5f), 800, 130, 1f, violet);
+            Material bomb = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_Bomb.mat");
+
+            // Made just as the real one is, so that nothing but the footprints tells them apart. They and the guns
+            // are saved switched on, so that each wakes with its room; the boss puts them away.
+            var copies = new PuppetCopy[5];
+            for (int i = 0; i < copies.Length; i++)
+            {
+                PuppetCopy copy = MakeGuard<PuppetCopy>(fight, "Guard_Boss", $"Copy_{i + 1}", fight.North(5f), 1f, violet);
+                SerializedObject so = new SerializedObject(copy);
+                so.FindProperty("isBoss").boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Set(copy, "bombMaterial", bomb);
+                copies[i] = copy;
+            }
+
+            var guns = new List<TurretHazard>();
+            foreach (float side in new[] { -1f, 1f })
+            {
+                TurretHazard gun = fight.Geometry.Turret(new LevelPlan.Turret
+                {
+                    X = fight.Center.position.x + side * 6.3f, Z = fight.Center.position.z, Yaw = side < 0f ? 90f : 270f
+                });
+                guns.Add(gun);
+            }
+
+            Set(boss, "copies", copies);
+            Set(boss, "guns", guns.ToArray());
+            Set(boss, "mineMaterial", bomb);
+            Set(boss, "printMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.95f, 0.6f, 1f, 0.75f), transparent: true));
+            return boss;
+        }
+
+        // A campaign boss's prefab, with its script exchanged for an endless one, a size and a marker of its own.
+        private static T MakeGuard<T>(Arena fight, string prefab, string name, Vector3 position, float size, Color marker) where T : GuardBase
+        {
+            GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab(prefab), fight.Root.transform);
+            PrefabUtility.UnpackPrefabInstance(obj, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            obj.name = name;
+            obj.transform.SetPositionAndRotation(new Vector3(position.x, 0f, position.z), Quaternion.Euler(0f, 180f, 0f));
+            GuardBase campaign = obj.GetComponent<GuardBase>();
+            T guard = obj.AddComponent<T>();
+            CopySharedFields(campaign, guard);
+            Object.DestroyImmediate(campaign);
+
+            Transform visual = obj.transform.Find("VisualRoot");
+            visual.localScale *= size;
+            PlanGeometry.Primitive("KindMarker", PrimitiveType.Cube, visual,
+                ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_BossMarker_{ColorUtility.ToHtmlStringRGB(marker)}.mat", marker, transparent: false),
+                new Vector3(0f, 2.3f, 0f), Vector3.one * 0.3f, new Vector3(45f, 0f, 45f));
+            foreach (Transform part in visual.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = obj.layer;
+            return guard;
+        }
+
+        private static T MakeBoss<T>(Arena fight, string prefab, string name, Vector3 position, int health, int experience, float size, Color marker)
+            where T : BossGuard
+        {
+            T boss = MakeGuard<T>(fight, prefab, name, position, size, marker);
+            SerializedObject so = new SerializedObject(boss);
+            so.FindProperty("center").objectReferenceValue = fight.Center;
+            so.FindProperty("health").intValue = health;
+            so.FindProperty("experience").intValue = experience;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return boss;
         }
 
         private static void CopySharedFields(Object source, Object destination)

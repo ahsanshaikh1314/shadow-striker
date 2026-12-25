@@ -18,6 +18,8 @@ namespace ShadowStrike.Endless
         public static event Action<string, Transform> OnObjectiveChanged;            // what to do here, and the gate once it is open
         public static event Action<int> OnLevelUp;                                   // new level
         public static event Action<bool, int, int> OnBossMilestoneUpdated;           // active, health left, full health
+        public static event Action<string, string> OnBossIntro;                      // the boss's name and a hint
+        public static event Action OnBossBeaten;                                     // once a fight, however many bosses
         public static event Action<int, float> OnStreakChanged;                      // streakCount, multiplier
         public static event Action<string> OnStatusBanner;                           // transient callout text
 
@@ -34,6 +36,8 @@ namespace ShadowStrike.Endless
         public static void RaiseObjectiveChanged(string text, Transform gate) => OnObjectiveChanged?.Invoke(text, gate);
         public static void RaiseLevelUp(int level) => OnLevelUp?.Invoke(level);
         public static void RaiseBossMilestoneUpdated(bool active, int pipsLeft, int maxPips) => OnBossMilestoneUpdated?.Invoke(active, pipsLeft, maxPips);
+        public static void RaiseBossIntro(string title, string hint) => OnBossIntro?.Invoke(title, hint);
+        public static void RaiseBossBeaten() => OnBossBeaten?.Invoke();
         public static void RaiseStreakChanged(int streakCount, float multiplier) => OnStreakChanged?.Invoke(streakCount, multiplier);
         public static void RaiseStatusBanner(string message) => OnStatusBanner?.Invoke(message);
 
@@ -53,6 +57,8 @@ namespace ShadowStrike.Endless
             OnObjectiveChanged = null;
             OnLevelUp = null;
             OnBossMilestoneUpdated = null;
+            OnBossIntro = null;
+            OnBossBeaten = null;
             OnStreakChanged = null;
             OnStatusBanner = null;
         }

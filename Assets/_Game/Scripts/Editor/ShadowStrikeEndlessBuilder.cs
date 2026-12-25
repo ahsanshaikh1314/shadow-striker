@@ -512,6 +512,17 @@ namespace ShadowStrike.Editor
             bannerBg.raycastTarget = false;
             TMP_Text bannerTxt = CreateHudText("BannerText", bannerObj.transform, font, string.Empty, 30, Vector2.zero, Vector2.one, TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
 
+            // A boss's name and how to get at it
+            GameObject intro = CreateRect("BossIntro", run, new Vector2(0.06f, 0.56f), new Vector2(0.94f, 0.645f));
+            Image introBg = intro.AddComponent<Image>();
+            introBg.color = new Color(0.06f, 0.07f, 0.11f, 0.9f);
+            introBg.raycastTarget = false;
+            TMP_Text introName = CreateHudText("BossName", intro.transform, font, string.Empty, 56, new Vector2(0.02f, 0.45f), new Vector2(0.98f, 0.98f), TextAlignmentOptions.Center, new Color(0.95f, 0.79f, 0.30f, 1f));
+            TMP_Text introHint = CreateHudText("BossHint", intro.transform, font, string.Empty, 30, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.46f), TextAlignmentOptions.Center, Color.white);
+            introHint.enableAutoSizing = true;
+            introHint.fontSizeMin = 20f;
+            introHint.fontSizeMax = 30f;
+
             // Run Summary Strip (clear of the Fail panel, which fills the middle of the screen)
             GameObject summaryObj = CreateRect("RunSummaryStrip", safe.transform, new Vector2(0.08f, 0.69f), new Vector2(0.92f, 0.79f));
             Image summaryBg = summaryObj.AddComponent<Image>();
@@ -543,6 +554,9 @@ namespace ShadowStrike.Editor
             so.FindProperty("bossText").objectReferenceValue = bossTxt;
             so.FindProperty("bannerRoot").objectReferenceValue = bannerObj;
             so.FindProperty("bannerText").objectReferenceValue = bannerTxt;
+            so.FindProperty("introRoot").objectReferenceValue = intro;
+            so.FindProperty("introName").objectReferenceValue = introName;
+            so.FindProperty("introHint").objectReferenceValue = introHint;
             so.FindProperty("summaryRoot").objectReferenceValue = summaryObj;
             so.FindProperty("summaryText").objectReferenceValue = summaryTxt;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -578,7 +592,7 @@ namespace ShadowStrike.Editor
 
         private static void BuildDraftScreen(Transform safe, SerializedObject hud)
         {
-            const int Cards = 3, Pips = 5;
+            const int Cards = 4, Pips = 5; // the fourth is for the Golden Mask
             TMP_FontAsset font = LoadTmpFont();
             GameObject screen = CreateRect("Draft", safe, new Vector2(-0.1f, -0.1f), new Vector2(1.1f, 1.1f));
             screen.AddComponent<Image>().color = new Color(0.01f, 0.02f, 0.05f, 0.94f);

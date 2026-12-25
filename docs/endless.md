@@ -1,6 +1,6 @@
 # Endless mode
 
-Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **Built so far: phases 1 to 3** (storm, growth, levels, rooms, zones, dash, weapons, cards). Four more bosses, their arenas and relics are next.
+Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **Built so far: phases 1 to 4** (storm, growth, levels, rooms, zones, dash, weapons, cards, five bosses and relics).
 
 ## A run
 
@@ -34,6 +34,25 @@ Names, newcomers and dangers are in `EndlessZones` (`RoomTypes.cs`), colours in 
 - Leave 1.8 m clear beside a beam or a pool; put sweepers where the way is at least 4 m wide.
 - A standing guard needs room behind it for at least one way it faces, and should not stare at the only way in.
 - `par` is a little above the quickest unseen time. The storm and the Swift stamp are measured by it.
+
+## Bosses and relics (`Endless/Bosses/`)
+
+Iron Shogun always holds zone 1; the other four come in a new order in zones 2 to 5, then all five again in Nightmare, where they start in their second half. Each has an arena of its own (`boss ...` lines in `EndlessRooms.cs`, built by `EndlessRoomBuilder.BuildArena`).
+
+| Boss, health | Attacks | How it opens | Second half (under 50%) |
+|---|---|---|---|
+| Iron Shogun, 770 | three cleaves; every third turn a charge | charge into a pillar: 2.5 s | charges twice; slams a player hiding behind a pillar |
+| Crescent Twins, 400 each | one vanishes and dashes, one throws five blades; every third dash they cross | a dash that misses: 1.5 s | the one left takes up both, faster |
+| Bell Abbess, 1000 | sound rings with three gaps; calls two Gunners | cannot be hurt until three bells ring: 5 s | rings in pairs; bells ring 14 s instead of 24 |
+| Storm Caller, 800 | blinks between five pads; bolts that follow, or turning beams | grounds himself after three blinks: 3 s | four beams, five bolts, charged floor |
+| Puppeteer, 800 | three copies, mines, a hook | strike the real one (it leaves footprints): 3 s | five copies that swap places, two turrets |
+
+- **Shared rules** (`BossGuard`): struck from behind it is thrown clear and its attack is dropped. While open (gold ring) it stays put and can be struck from any side, 0.55 s apart. It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
+- **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
+- **The arena** (`BossArenaController`) takes several bosses, adds up their health for one bar, shows the name card and raises `OnBossBeaten` once, which is what counts a boss and pays a relic.
+- Arena residents are not mirrored, so keep arenas symmetrical. Puppet copies are guards that give no kill, XP or streak and leave a bomb.
+
+**Relics** (`Cards/RelicCards.cs`, one of three after a boss; a rare hand once all are held): Shogun's Crest (first hit of a room does nothing), Twin Moons (a second cut for 50%), Cracked Bell (chimes stun 2 s), Hourglass (the storm waits 6 s a room), Puppet Heart (once a zone survive a killing blow), Blood Contract (+60% damage, -40% health), Golden Mask (four cards), Raven Feather (two dashes).
 
 ## Storm (`ShadowStormController`, look and sound in `StormVisuals`)
 

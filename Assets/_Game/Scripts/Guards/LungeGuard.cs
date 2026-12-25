@@ -32,7 +32,7 @@ namespace ShadowStrike.Guards
         private AttackTelegraph _lane;
         private Rigidbody _playerBody;
 
-        public override bool IsInvulnerable => _phase == Phase.Dash || base.IsInvulnerable;
+        public override bool IsShielded => _phase == Phase.Dash;
         protected override bool IsBusy => _phase != Phase.Watch;
         protected override bool HoldsPose => _phase == Phase.Dash;
         protected override bool IsOpenFromAnySide => _phase == Phase.Recover;

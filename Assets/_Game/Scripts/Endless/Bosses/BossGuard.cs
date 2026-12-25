@@ -1,0 +1,288 @@
+using System.Collections;
+using System.Collections.Generic;
+using ShadowStrike.Core;
+using ShadowStrike.Guards;
+using UnityEngine;
+
+namespace ShadowStrike.Endless
+{
+    /// <summary>
+    /// What every boss shares. A boss writes its fight as steps (an iterator) which are taken only while the
+    /// game runs and are dropped when it is hit. Struck from behind it is thrown clear; while open (gold ring)
+    /// it holds its ground and can be struck again and again from any side.
+    /// </summary>
+    public abstract class BossGuard : GuardBase
+    {
+        private const float StrikeGap = 0.55f;   // between strikes on an open boss
+        private const float FirstPause = 0.6f;   // before a fight, or after being thrown clear
+        private const float CourtHalfX = 6.2f;   // how far from the middle of an arena a boss will go
+        private const float CourtHalfZ = 10.8f;
+
+        [SerializeField] protected Transform center;
+        [SerializeField] private int health = 770;
+        [SerializeField] private int experience = 120;
+
+        private readonly Stack<IEnumerator> _steps = new Stack<IEnumerator>();
+        private readonly List<AttackTelegraph> _marks = new List<AttackTelegraph>();
+        private float _openLeft;
+
+        public override int KindHealth => health;
+        public override int XpValue => experience;
+        public bool Fighting { get; private set; }
+        public bool IsOpen => _openLeft > 0f;
+
+        protected BossArenaController Arena { get; private set; }
+        protected float Delta { get; private set; }
+        /// <summary>Where the player was last seen. A hidden player is attacked there.</summary>
+        protected Vector3 Target { get; private set; }
+        /// <summary>Below half health, and from the start in Nightmare: known attacks come back changed.</summary>
+        protected bool SecondHalf => (Arena != null && Arena.Nightmare) || HitsLeft * 2 <= FullHealth;
+        protected static int Walls => LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
+
+        protected override bool IsBusy => true;
+        protected override bool IsOpenFromAnySide => IsOpen;
+        protected override bool CanBeAutoKilled() => !IsShielded;
+
+        /// <summary>The fight, over and over until the boss falls.</summary>
+        protected abstract IEnumerator Fight();
+        /// <summary>Runs every frame of the fight, open or not.</summary>
+        protected virtual void Tick() { }
+        /// <summary>Whatever was under way has been broken off.</summary>
+        protected virtual void OnCancelled() { }
+        protected virtual void OnClosed() { }
+
+        public virtual void BeginFight(BossArenaController arena)
+        {
+            Arena = arena;
+            Fighting = true;
+            Target = Player != null ? Flat(Player.transform.position) : center.position;
+            Restart();
+        }
+
+        protected override void UpdateGuardBehavior(float deltaTime)
+        {
+            if (!Fighting || Player == null) return;
+            CurrentState = GuardState.Attack;
+            Delta = deltaTime;
+            if (!Player.IsHidden && !Player.IsDead) Target = Flat(Player.transform.position);
+            Tick();
+            if (!IsOpen) Step();
+        }
+
+        // An opening is counted whatever else is going on, the gaps between strikes included.
+        protected override void Update()
+        {
+            base.Update();
+            if (_openLeft <= 0f || CurrentState == GuardState.Dead) return;
+            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive) return;
+            _openLeft -= Time.deltaTime;
+            if (_openLeft > 0f) return;
+            ShowGoldRing(false);
+            OnClosed();
+        }
+
+        private void Step()
+        {
+            if (_steps.Count == 0) _steps.Push(FromTheTop());
+            while (_steps.Count > 0)
+            {
+                IEnumerator top = _steps.Peek();
+                if (!top.MoveNext()) _steps.Pop();
+                else if (top.Current is IEnumerator inner) _steps.Push(inner);
+                else return;
+            }
+        }
+
+        private IEnumerator FromTheTop()
+        {
+            yield return Wait(FirstPause);
+            yield return Fight();
+        }
+
+        /// <summary>Drops what is under way and begins the fight's steps again.</summary>
+        protected void Restart()
+        {
+            _steps.Clear();
+            ClearMarks();
+            OnCancelled();
+        }
+
+        /// <summary>Leaves the boss helpless where it stands, open from any side.</summary>
+        protected void Open(float seconds)
+        {
+            _openLeft = seconds;
+            ShowGoldRing(true);
+            ClearMarks();
+            OnCancelled();
+        }
+
+        // ------------------------------------------------------------------------------------ being hit
+
+        protected override void Survive()
+        {
+            if (IsOpen) Steady(StrikeGap);
+            else KnockBack();
+        }
+
+        protected override void OnStaggered() => Restart();
+        protected override void Resume() { }
+        public override void Stun(float seconds) { }
+
+        public override void Jolt(int damage, Vector3 from, float seconds)
+        {
+            if (!IsInvulnerable) Sap(damage, from);
+        }
+
+        protected override void CompleteKill()
+        {
+            Fighting = false;
+            _openLeft = 0f;
+            Restart();
+            base.CompleteKill();
+        }
+
+        protected override void OnResetGuard()
+        {
+            Fighting = false;
+            _openLeft = 0f;
+            Restart();
+            ShowGoldRing(false);
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            ClearMarks();
+        }
+
+        public override void ShiftOrigin(Vector3 delta)
+        {
+            base.ShiftOrigin(delta);
+            Target += delta;
+            Restart(); // an attack half made is given up rather than moved
+        }
+
+        // ------------------------------------------------------------------------------------ tools for the fights
+
+        protected static IEnumerator Nothing() { yield break; }
+
+        protected IEnumerator Wait(float seconds)
+        {
+            for (float left = seconds; left > 0f; left -= Delta) yield return null;
+        }
+
+        protected IEnumerator Turn(Vector3 toward, float degreesPerSecond, float seconds)
+        {
+            for (float left = seconds; left > 0f; left -= Delta)
+            {
+                RotateTowardPosition(toward, degreesPerSecond, Delta);
+                yield return null;
+            }
+        }
+
+        /// <summary>Walks toward the player until within reach, or for so long.</summary>
+        protected IEnumerator Approach(float reach, float speed, float most)
+        {
+            float repath = 0f;
+            for (float time = 0f; time < most && Apart(Target) > reach; time += Delta)
+            {
+                Vector3 goal = new Vector3(Target.x, transform.position.y, Target.z);
+                Vector3 way = goal - transform.position;
+                // Straight at them when nothing is in the way: planning afresh all the time makes it falter.
+                if (ClearWay(way.normalized, way.magnitude, 0.45f, out _) >= way.magnitude - 0.01f)
+                {
+                    RotateTowardPosition(goal, TurnSpeedDegPerSec, Delta);
+                    transform.position = Vector3.MoveTowards(transform.position, goal, speed * Delta);
+                    repath = 0f;
+                }
+                else
+                {
+                    repath -= Delta;
+                    if (repath <= 0f)
+                    {
+                        repath = 0.4f;
+                        PlanPathTo(Target);
+                    }
+                    if (!FollowPath(speed, true, Delta)) break;
+                }
+                yield return null;
+            }
+        }
+
+        protected IEnumerator WalkTo(Vector3 goal, float speed, float most)
+        {
+            PlanPathTo(goal);
+            for (float time = 0f; time < most && FollowPath(speed, true, Delta); time += Delta) yield return null;
+        }
+
+        protected float Apart(Vector3 point) => Flat(point - transform.position).magnitude;
+
+        /// <summary>A spot inside the arena that somebody could stand on.</summary>
+        protected bool IsFree(Vector3 point)
+        {
+            Vector3 offset = point - center.position;
+            return Mathf.Abs(offset.x) <= CourtHalfX && Mathf.Abs(offset.z) <= CourtHalfZ
+                && !Physics.CheckCapsule(point + Vector3.up * 0.5f, point + Vector3.up * 1.4f, 0.45f, Walls, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>A free spot somewhere between two distances from a point.</summary>
+        protected Vector3 SpotNear(Vector3 point, float nearest, float furthest)
+        {
+            for (int attempt = 0; attempt < 16; attempt++)
+            {
+                Vector3 spot = point + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(nearest, furthest);
+                if (IsFree(spot)) return spot;
+            }
+            return Flat(center.position);
+        }
+
+        /// <summary>How far something this wide can go that way before a wall or pillar.</summary>
+        protected float ClearWay(Vector3 direction, float most, float radius, out Collider inTheWay)
+        {
+            inTheWay = null;
+            if (!Physics.SphereCast(transform.position + Vector3.up * 0.9f, radius, direction, out RaycastHit hit, most, Walls, QueryTriggerInteraction.Ignore)) return most;
+            inTheWay = hit.collider;
+            return Mathf.Max(0f, hit.distance - 0.1f);
+        }
+
+        /// <summary>Draws a warning; each number is a separate one.</summary>
+        protected void Warn(int number, FloorShape shape)
+        {
+            if (telegraphMaterial == null) return;
+            while (_marks.Count <= number) _marks.Add(AttackTelegraph.Create($"{name}_Mark{_marks.Count}", telegraphMaterial));
+            shape.Draw(_marks[number]);
+        }
+
+        protected void Unwarn(int number)
+        {
+            if (number < _marks.Count && _marks[number] != null) _marks[number].Hide();
+        }
+
+        protected void ClearMarks()
+        {
+            foreach (AttackTelegraph mark in _marks) if (mark != null) mark.Hide();
+        }
+
+        /// <summary>Hurts the player if they are in the shape, and no wall or pillar is in between.</summary>
+        protected bool Strikes(in FloorShape shape, int damage, bool wallsShelter = true)
+        {
+            if (Player == null || Player.IsDead || !shape.Covers(Player.transform.position)) return false;
+            if (wallsShelter && Physics.Linecast(shape.Origin + Vector3.up, Player.transform.position + Vector3.up, Walls, QueryTriggerInteraction.Ignore)) return false;
+            Player.TakeDamage(damage);
+            return true;
+        }
+
+        protected void PlayAnimation(string trigger)
+        {
+            if (CharacterAnimator == null) return;
+            foreach (AnimatorControllerParameter parameter in CharacterAnimator.parameters)
+            {
+                if (parameter.name != trigger) continue;
+                CharacterAnimator.SetTrigger(parameter.nameHash);
+                return;
+            }
+        }
+
+        protected static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+    }
+}

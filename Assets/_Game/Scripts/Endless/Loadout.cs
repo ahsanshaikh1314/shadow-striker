@@ -45,6 +45,8 @@ namespace ShadowStrike.Endless
 
         /// <summary>The player's level; each one sharpens every strike a little.</summary>
         public int Level { get; private set; } = 1;
+        /// <summary>The zone the player is in.</summary>
+        public int Zone { get; private set; } = 1;
         /// <summary>A kill streak is under way.</summary>
         public bool Fevered { get; set; }
 
@@ -78,6 +80,7 @@ namespace ShadowStrike.Endless
             _cards.Clear();
             foreach (SmokeCloud cloud in _smoke) cloud.Clear();
             Level = 1;
+            Zone = 1;
             Fevered = false;
             _shownStatus = 0;
             EndlessEvents.RaiseStatusesChanged(string.Empty);
@@ -203,6 +206,23 @@ namespace ShadowStrike.Endless
             return false;
         }
 
+        public bool Absorb()
+        {
+            for (int i = 0; i < _cards.Count; i++) if (_cards[i].Absorbs()) return true;
+            return false;
+        }
+
+        public bool Rescue()
+        {
+            for (int i = 0; i < _cards.Count; i++) if (_cards[i].Rescues()) return true;
+            return false;
+        }
+
+        public void Chimed(Vector3 point, float radius)
+        {
+            for (int i = 0; i < _cards.Count; i++) _cards[i].Chimed(point, radius);
+        }
+
         // Everyone else in front takes the same swing.
         private void SweepArc(GuardBase struck)
         {
@@ -225,6 +245,7 @@ namespace ShadowStrike.Endless
 
         private void HandleRoomEntered(int room)
         {
+            Zone = config.ZoneOf(room);
             for (int i = 0; i < _cards.Count; i++) _cards[i].RoomEntered();
         }
 

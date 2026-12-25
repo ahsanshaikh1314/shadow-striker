@@ -698,9 +698,11 @@ namespace ShadowStrike.Editor
               box -3.2 9.2 1 1
               box 3.2 9.2 1 1",
 
-            // ---------------------------------------------------------------- the boss
+            // ---------------------------------------------------------------- the bosses
+            // Kept the same on both sides: a boss is not mirrored with its room.
             "ShogunCourt",
             @"kind boss
+              boss shogun
               shape arena
               par 12
               in 0
@@ -711,7 +713,75 @@ namespace ShadowStrike.Editor
               box -3 17 2 2
               box 3 17 2 2
               hide -5.9 12
-              hide 5.9 12"
+              hide 5.9 12",
+
+            // Open ground with bushes to lose them in.
+            "TwinRing",
+            @"kind boss
+              boss twins
+              shape ring
+              zone 2
+              par 12
+              in 0
+              out 0
+              room court -7 7 0 24
+              box -3.4 12 1.2 1.2
+              box 3.4 12 1.2 1.2
+              hide -5.9 6
+              hide 5.9 6
+              hide -5.9 18
+              hide 5.9 18",
+
+            "BellHall",
+            @"kind boss
+              boss abbess
+              shape hall
+              zone 2
+              par 12
+              in 0
+              out 0
+              room court -7 7 0 24
+              box -2.6 5.5 1.4 1.4
+              box 2.6 5.5 1.4 1.4
+              bell -4 10
+              bell 4 10
+              bell 0 7.6
+              hide -5.9 16
+              hide 5.9 16",
+
+            // Nothing to hide behind: the pads are where he can stand.
+            "OpenRoof",
+            @"kind boss
+              boss caller
+              shape roof
+              zone 2
+              par 12
+              in 0
+              out 0
+              room court -7 7 0 24
+              pad 0 12
+              pad -3.8 9
+              pad 3.8 9
+              pad -3.8 15
+              pad 3.8 15
+              hide -5.9 12
+              hide 5.9 12",
+
+            "Workshop",
+            @"kind boss
+              boss puppeteer
+              shape workshop
+              zone 2
+              par 12
+              in 0
+              out 0
+              room court -7 7 0 24
+              box -3.8 7.5 1.4 1.4
+              box 3.8 7.5 1.4 1.4
+              box -3.8 16.5 1.4 1.4
+              box 3.8 16.5 1.4 1.4
+              hide -5.9 4
+              hide 5.9 4"
         };
     }
 }

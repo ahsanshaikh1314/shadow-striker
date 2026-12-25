@@ -683,6 +683,8 @@ namespace ShadowStrike.Editor
                 Shape("ui_school_storm.png", 128, 0, (x, y) => InPolygon(x, y, bolt)),
                 _heart,
                 _star,
+                // A cut stone for relics.
+                Shape("ui_school_relic.png", 128, 0, (x, y) => Mathf.Abs(x) * 1.35f + Mathf.Abs(y) <= 0.92f),
                 Shape("ui_weapon_katana.png", 128, 0, (x, y) => Sword(x, y, 0.88f, 0.075f)),
                 // Two short blades crossed.
                 Shape("ui_weapon_fangs.png", 128, 0, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.62f, 0.12f) || Sword(-x * 1.25f, y * 1.25f, 0.62f, 0.12f)),
