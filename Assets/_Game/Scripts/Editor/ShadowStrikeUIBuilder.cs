@@ -174,9 +174,9 @@ namespace ShadowStrike.Editor
             RectTransform zone = Stretch("JoystickZone", safe);
             zone.anchorMax = new Vector2(1f, 0.34f);
             zone.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.001f);
-            Image plate = Icon("JoystickBackground", zone, UiKit.Circle, new Color(0.05f, 0.045f, 0.055f, 0.34f), Vector2.zero, 240f);
-            Icon("Rim", plate.transform, UiKit.Shape("ui_thin_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.93f), new Color(0.95f, 0.92f, 0.86f, 0.4f), Vector2.zero, 240f);
-            Image handle = Icon("JoystickHandle", plate.transform, UiKit.Circle, new Color(0.95f, 0.92f, 0.86f, 0.78f), Vector2.zero, 92f);
+            Image plate = Icon("JoystickBackground", zone, UiKit.Circle, new Color(0.05f, 0.045f, 0.055f, 0.24f), Vector2.zero, 240f);
+            Icon("Rim", plate.transform, UiKit.Shape("ui_thin_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.93f), new Color(0.95f, 0.92f, 0.86f, 0.28f), Vector2.zero, 240f);
+            Image handle = Icon("JoystickHandle", plate.transform, UiKit.Circle, new Color(0.95f, 0.92f, 0.86f, 0.55f), Vector2.zero, 92f);
             VirtualJoystick joystick = zone.gameObject.AddComponent<VirtualJoystick>();
             Set(joystick, "background", plate.rectTransform);
             Set(joystick, "handle", handle.rectTransform);

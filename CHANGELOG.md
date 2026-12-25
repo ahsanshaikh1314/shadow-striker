@@ -4,6 +4,9 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Land round the rooms:** rocks, pines, grass and stone lanterns on lower ground in each zone's colours, instead of empty black.
+- **Spin your character** in the menu by dragging; it goes back when you let go.
+- **Quieter controls and warnings:** a fainter joystick, and the Storm Caller's turning beams are no longer marked in red (the lightning is the warning). Bolts from above still are.
 - **Carry on a run:** leaving an endless run keeps it; the menu offers CONTINUE (or NEW RUN) and it starts at the door of the room you were in, with your health, cards and levels. It ends only when you fall or start over.
 - **Nightmare climbs:** Reavers (two dashes) join at its first rank, Gatlings (five-shot fans) at the second, Demolishers (three bombs) at the third, with more champions, bigger and faster volleys, redder light, and an extra attack laid over every boss.
 - **Shots that look like what fired them:** bullets, rifle tracers, arrows, poison darts, turret bolts and the Twins' spinning blades, with trails and sparks, all flying two to three times faster. The Hunter carries a bow.

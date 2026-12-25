@@ -140,6 +140,8 @@ namespace ShadowStrike.Endless
             float turn = Random.value < 0.5f ? BeamTurn : -BeamTurn;
             PlayAnimation("Fire");
             float crackle = 0f;
+            // The lightning itself is the warning, so nothing is drawn on the floor: thin at first, then at full strength.
+            EndlessEvents.RaiseBossWarning();
             for (float clock = 0f; clock < BeamWarning + BeamSeconds; clock += Delta)
             {
                 bool live = clock >= BeamWarning;
@@ -148,16 +150,15 @@ namespace ShadowStrike.Endless
                 for (int i = 0; i < count; i++)
                 {
                     Vector3 way = Quaternion.Euler(0f, angle + i * 360f / count, 0f) * Vector3.forward;
-                    FloorShape beam = FloorShape.Lane(transform.position, way, BeamLength, live ? BeamWidth : 0.2f);
-                    Warn(i, beam);
-                    if (!live) continue;
-                    Strikes(beam, BeamDamage);
-                    if (crackle <= 0f && _lightning != null) _lightning.Arc(transform.position, transform.position + way * BeamLength);
+                    if (live) Strikes(FloorShape.Lane(transform.position, way, BeamLength, BeamWidth), BeamDamage);
+                    if (crackle > 0f || _lightning == null) continue;
+                    Vector3 end = transform.position + way * ClearWay(way, BeamLength, 0.1f, out _);
+                    _lightning.Arc(transform.position, end, live ? 1.5f : 0.4f);
+                    if (live) _lightning.Arc(transform.position, end);
                 }
-                if (crackle <= 0f) crackle = 0.14f;
+                if (crackle <= 0f) crackle = 0.12f;
                 yield return null;
             }
-            for (int i = 0; i < count; i++) Unwarn(i);
         }
 
         protected override void OnCancelled() => _charged.Clear();

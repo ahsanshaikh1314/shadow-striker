@@ -14,7 +14,7 @@ namespace ShadowStrike.Endless
         [SerializeField] private Material material;
         [SerializeField] private AudioClip zap;
 
-        private sealed class Spark { public LineRenderer Line; public Vector3 From, To; public float Left; }
+        private sealed class Spark { public LineRenderer Line; public Vector3 From, To; public float Left, Width; }
 
         private readonly List<Spark> _sparks = new List<Spark>();
         private AudioSource _audio;
@@ -26,13 +26,14 @@ namespace ShadowStrike.Endless
             _audio.playOnAwake = false;
         }
 
-        public void Arc(Vector3 from, Vector3 to)
+        public void Arc(Vector3 from, Vector3 to, float width = 1f)
         {
             Spark spark = _sparks.Find(s => s.Left <= 0f);
             if (spark == null) _sparks.Add(spark = new Spark { Line = CreateLine() });
             spark.From = from + Vector3.up * Height;
             spark.To = to + Vector3.up * Height;
             spark.Left = Life;
+            spark.Width = width;
             spark.Line.enabled = true;
             Crackle(spark);
             Zap();
@@ -66,7 +67,7 @@ namespace ShadowStrike.Endless
                 Vector3 stray = i == 0 || i == Points - 1 ? Vector3.zero : Random.insideUnitSphere * 0.28f;
                 spark.Line.SetPosition(i, Vector3.Lerp(spark.From, spark.To, along) + stray);
             }
-            spark.Line.widthMultiplier = 0.16f * Mathf.Clamp01(spark.Left / Life + 0.25f);
+            spark.Line.widthMultiplier = 0.16f * spark.Width * Mathf.Clamp01(spark.Left / Life + 0.25f);
         }
 
         private LineRenderer CreateLine()

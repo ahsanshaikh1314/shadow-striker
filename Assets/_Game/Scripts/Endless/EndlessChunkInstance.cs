@@ -46,6 +46,8 @@ namespace ShadowStrike.Endless
         [SerializeField] private Material roomMaterial;
         [SerializeField] private Material groundMaterial;
         [SerializeField] private Material accentMaterial;
+        [SerializeField] private Material outsideMaterial;
+        [SerializeField] private GameObject landBehind; // under the first room's back wall
 
         private NavGrid _nav;
         private GuardBase[] _residents; // built into the room, such as a boss
@@ -65,6 +67,7 @@ namespace ShadowStrike.Endless
         private readonly List<MeshRenderer> _shell = new List<MeshRenderer>();
         private readonly List<MeshRenderer> _grounds = new List<MeshRenderer>();
         private readonly List<MeshRenderer> _accents = new List<MeshRenderer>();
+        private readonly List<MeshRenderer> _outsides = new List<MeshRenderer>();
 
         private readonly List<GuardBase> _guards = new List<GuardBase>();
         private readonly List<int> _lanes = new List<int>(); // of each guard, in step with the list above
@@ -121,6 +124,7 @@ namespace ShadowStrike.Endless
                 if (part.sharedMaterial == roomMaterial) _shell.Add(part);
                 else if (part.sharedMaterial == groundMaterial) _grounds.Add(part);
                 else if (part.sharedMaterial == accentMaterial) _accents.Add(part);
+                else if (part.sharedMaterial == outsideMaterial) _outsides.Add(part);
             }
 
             // The room as it was drawn, to put back or flip each time it is used.
@@ -153,6 +157,7 @@ namespace ShadowStrike.Endless
             Dress(placement.Look);
             SetHazards();
             if (backWall != null) backWall.SetActive(placement.First);
+            if (landBehind != null) landBehind.SetActive(placement.First);
 
             foreach (LaserHazard laser in _lasers)
             {
@@ -207,6 +212,7 @@ namespace ShadowStrike.Endless
             foreach (MeshRenderer part in _shell) part.sharedMaterial = look.rooms;
             foreach (MeshRenderer part in _grounds) part.sharedMaterial = look.ground;
             foreach (MeshRenderer part in _accents) part.sharedMaterial = look.accent;
+            foreach (MeshRenderer part in _outsides) part.sharedMaterial = look.outside;
         }
 
         private void SetHazards()

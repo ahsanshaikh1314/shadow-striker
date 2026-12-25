@@ -31,6 +31,65 @@ namespace ShadowStrike.Editor
             return Made[name] = make().Save(name, size);
         }
 
+        /// <summary>Rocks, pines, tufts and a rare stone lantern scattered round the floors, between two lines along z.</summary>
+        public static Mesh Outskirts(string room, List<Rect> floors, float from, float to) => Keep($"Stage_Land_{room}", null, () =>
+        {
+            const float Cell = 2.1f;
+            int seed = 17;
+            foreach (char c in room) seed = unchecked(seed * 31 + c);
+            var random = new System.Random(seed);
+            float Between(float a, float b) => a + (float)random.NextDouble() * (b - a);
+
+            float left = float.MaxValue, right = float.MinValue;
+            foreach (Rect floor in floors) { left = Mathf.Min(left, floor.xMin); right = Mathf.Max(right, floor.xMax); }
+
+            Color rock = PropMesh.Matt("#586178"), pale = PropMesh.Matt("#747D93"), trunk = PropMesh.Matt("#4A3430");
+            Color[] leaves = { PropMesh.Matt("#2F6656"), PropMesh.Matt("#47784F"), PropMesh.Matt("#2A5870") };
+            var land = new PropMesh();
+
+            for (float z = from + Cell * 0.5f; z < to; z += Cell)
+                for (float x = left - 10f; x < right + 10f; x += Cell)
+                {
+                    var at = new Vector3(x + Between(-0.7f, 0.7f), 0f, z + Between(-0.7f, 0.7f));
+                    float gap = float.MaxValue; // how far to the nearest floor
+                    foreach (Rect floor in floors)
+                        gap = Mathf.Min(gap, new Vector2(Mathf.Max(floor.xMin - at.x, 0f, at.x - floor.xMax), Mathf.Max(floor.yMin - at.z, 0f, at.z - floor.yMax)).magnitude);
+                    int kind = random.Next(100);
+                    if (gap < 0.9f || kind >= 62) continue;
+                    float size = Between(0.7f, 1.25f);
+                    if (kind < 20 && gap > 1.8f) // a pine
+                    {
+                        Color leaf = leaves[random.Next(leaves.Length)];
+                        land.Tube(at + Vector3.up * 0.25f * size, 0.1f * size, 0.08f * size, 0.5f * size, trunk, default, 5);
+                        for (int tier = 0; tier < 3; tier++)
+                            land.Tube(at + Vector3.up * (0.75f + tier * 0.42f) * size, (0.68f - tier * 0.16f) * size, 0f, 0.75f * size, leaf, default, 6);
+                    }
+                    else if (kind < 36) // rocks
+                    {
+                        for (int i = random.Next(1, 4); i > 0; i--)
+                        {
+                            float r = Between(0.22f, 0.55f) * size;
+                            Vector3 spot = at + new Vector3(Between(-0.45f, 0.45f), 0f, Between(-0.45f, 0.45f));
+                            land.Turned(spot, i == 1 ? pale : rock, 5, new Vector2(r * 0.85f, 0f), new Vector2(r, r * 0.45f), new Vector2(r * 0.5f, r * 0.95f), new Vector2(0f, r));
+                        }
+                    }
+                    else if (kind < 59) // a tuft of grass
+                    {
+                        Color blade = leaves[random.Next(leaves.Length)] * 1.25f;
+                        blade.a = 0f;
+                        for (int i = 0; i < 4; i++)
+                            land.Tube(at + new Vector3(Between(-0.25f, 0.25f), 0.17f, Between(-0.25f, 0.25f)), 0.07f, 0f, Between(0.25f, 0.45f), blade, new Vector3(Between(-18f, 18f), 0f, Between(-18f, 18f)), 3);
+                    }
+                    else // a stone lantern
+                    {
+                        land.Turned(at, pale, 6, new Vector2(0.24f, 0f), new Vector2(0.1f, 0.12f), new Vector2(0.09f, 0.55f), new Vector2(0.22f, 0.62f), new Vector2(0f, 0.62f))
+                            .Box(at + Vector3.up * 0.76f, new Vector3(0.22f, 0.22f, 0.22f), PropMesh.Glow(new Color(1f, 0.68f, 0.32f), 0.85f))
+                            .Tube(at + Vector3.up * 0.97f, 0.28f, 0f, 0.22f, rock, default, 6);
+                    }
+                }
+            return land;
+        });
+
         private static string Key(Vector3 size) => FormattableString.Invariant($"{size.x:0.##}x{size.y:0.##}x{size.z:0.##}");
         private static Color C(int cell) => PropMesh.Cell(cell);
 

@@ -78,6 +78,7 @@ namespace ShadowStrike.Editor
                     rooms = ShadowStrikeAssetBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette, zone.Earth),
                     ground = StageKit.Ground($"Mat_Zone_{i + 1}_Ground", zone.Stone, zone.Gravel, zone.Earth),
                     accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", Bright(zone.Accent), transparent: false),
+                    outside = StageKit.Ground($"Mat_Zone_{i + 1}_Outside", Color.Lerp(zone.Stone, zone.Earth, 0.5f) * 1.1f, zone.Earth * 1.6f, zone.Earth * 1.15f),
                     light = zone.Light,
                     background = zone.Background
                 };
@@ -105,6 +106,8 @@ namespace ShadowStrike.Editor
 
             geometry.Nav(plan);
             geometry.Floors(plan);
+            Material outside = BuildLooks()[0].outside;
+            Land(shell, "Land", plan.Id, plan.Rooms.ConvertAll(r => Rect.MinMaxRect(r.X0, r.Z0, r.X1, r.Z1)), 0f, plan.Length, outside);
             var glassWalls = new Dictionary<string, List<MeshRenderer>>();
             var glassPanes = new Dictionary<string, List<GameObject>>();
             foreach (LevelPlan.Wall wall in plan.Walls)
@@ -157,6 +160,8 @@ namespace ShadowStrike.Editor
             Set(room, "roomMaterial", geometry.SharedMat);
             Set(room, "groundMaterial", geometry.GroundMat);
             Set(room, "accentMaterial", _accent);
+            Set(room, "outsideMaterial", outside);
+            Set(room, "landBehind", Land(shell, "LandBehind", plan.Id + "_Behind", new List<Rect> { Rect.MinMaxRect(plan.In - 2f, -0.3f, plan.In + 2f, 0.3f) }, -14f, 0f, outside));
             if (plan.Lever != null) Set(room, "lever", BuildLever(things, plan));
             if (plan.Kind == RoomKind.Fork) BuildFork(root, things, geometry, plan);
             if (plan.Kind == RoomKind.Shrine) BuildShrine(root, things, plan);
@@ -165,6 +170,16 @@ namespace ShadowStrike.Editor
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{prefabsRoot}/{root.name}.prefab");
             Object.DestroyImmediate(root);
             return Define(plan, prefab.GetComponent<EndlessChunkInstance>(), $"{dataRoot}/Room_{plan.Id}.asset");
+        }
+
+        // The ground below the rooms and what grows on it. Only to be seen: nothing here can be touched.
+        private static GameObject Land(Transform shell, string name, string id, List<Rect> floors, float from, float to, Material ground)
+        {
+            const float Level = -0.55f, Wide = 56f;
+            Transform land = Child(shell, name);
+            PropMesh.Place("Earth", land, StageKit.FloorBlock(), new Vector3(0f, Level - 0.25f, (from + to) * 0.5f), Quaternion.identity, new Vector3(Wide, 0.5f, to - from), ground);
+            PropMesh.Place("Growth", land, StageKit.Outskirts(id, floors, from, to), new Vector3(0f, Level, 0f), Quaternion.identity, Vector3.one, PropMesh.Material());
+            return land.gameObject;
         }
 
         private static EndlessChunkDefinition Define(LevelPlan plan, EndlessChunkInstance prefab, string path)
