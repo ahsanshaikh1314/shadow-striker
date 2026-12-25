@@ -21,8 +21,16 @@ namespace ShadowStrike.Core
         [SerializeField] private AudioClip spottedClip;
         [SerializeField] private AudioClip healClip;
 
+        private float _musicLevel; // as the scene was built
+
         private void Awake()
         {
+            if (musicSource != null)
+            {
+                _musicLevel = musicSource.volume;
+                musicSource.ignoreListenerVolume = true; // the listener's volume is for effects
+                SetMusic();
+            }
             if (musicSource != null && musicLoop != null && !musicSource.isPlaying)
             {
                 musicSource.clip = musicLoop;
@@ -31,8 +39,14 @@ namespace ShadowStrike.Core
             }
         }
 
+        private void SetMusic()
+        {
+            if (musicSource != null) musicSource.volume = _musicLevel * Preferences.Music;
+        }
+
         private void OnEnable()
         {
+            Preferences.Changed += SetMusic;
             GameEvents.OnGuardKilled += HandleGuardKilled;
             GameEvents.OnPlayerSpotted += HandlePlayerSpotted;
             GameEvents.OnPlayerHealed += HandlePlayerHealed;
@@ -43,6 +57,7 @@ namespace ShadowStrike.Core
 
         private void OnDisable()
         {
+            Preferences.Changed -= SetMusic;
             GameEvents.OnGuardKilled -= HandleGuardKilled;
             GameEvents.OnPlayerSpotted -= HandlePlayerSpotted;
             GameEvents.OnPlayerHealed -= HandlePlayerHealed;

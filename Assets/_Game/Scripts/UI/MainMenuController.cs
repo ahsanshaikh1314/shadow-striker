@@ -40,6 +40,9 @@ namespace ShadowStrike.UI
         [SerializeField] private Button recordsButton;
         [SerializeField] private GameObject recordsPanel;
         [SerializeField] private Button recordsBack;
+        [SerializeField] private Button buffsButton;
+        [SerializeField] private GameObject buffsPanel;
+        [SerializeField] private Button buffsBack;
 
         [Header("Resetting")]
         [SerializeField] private Button resetProgressButton;
@@ -70,6 +73,7 @@ namespace ShadowStrike.UI
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
             Wire(settingsButton, settingsBack, settingsPanel);
             Wire(recordsButton, recordsBack, recordsPanel);
+            Wire(buffsButton, buffsBack, buffsPanel);
         }
 
         private void Wire(Button open, Button back, GameObject page)
@@ -218,6 +222,7 @@ namespace ShadowStrike.UI
             SetResetLabel(false);
             LevelProgress.ResetProgress();
             EndlessProgress.Reset();
+            CardLog.Clear();
             RunSave.Clear();
             GetComponent<SuperShopController>()?.Refresh();
             GetComponent<SkinShopController>()?.Wear();

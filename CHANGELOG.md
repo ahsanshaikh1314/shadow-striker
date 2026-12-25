@@ -4,6 +4,11 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **More builds:** 20 new cards. Dash (spare dashes, momentum, kills that recharge it), chime as a weapon, grit (shields, thorns, last stand) and one or more for each school, with five new fusions.
+- **Buff tree:** a BUFFS page in the menu shows every card by school; taken ones are bright, unseen ones stay hidden.
+- **Settings:** separate music and effects volumes, vibration and screen shake, also from the pause menu.
+- **Swords held properly:** blades point forward, down and out from the fist, and the player idles with arms low.
+- **Kunoichi** replaces the red-sash ninja as the second skin.
 - **One new move per boss:** the Iron Shogun splits the floor in fans, the Twins whirl blades all round, the Bell Abbess tolls sound down on you, the Storm Caller cages you in bolts with one way out, and the Puppeteer and its copies all cast threads at once.
 - **Buttons for two thumbs:** dash, chime and super sit larger in the bottom right corner; the joystick rests bottom left.
 - **Fixed:** the camera jumping back and forth after a later boss, holes in the white samurai, and the Iron Shogun sinking into pillars and walls.

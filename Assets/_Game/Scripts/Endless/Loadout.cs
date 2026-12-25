@@ -154,6 +154,7 @@ namespace ShadowStrike.Endless
                 _cards.Add(card = info.Make(this));
             }
             card.Rank++;
+            CardLog.Take(info);
             Recompute();
             card.Gained();
         }

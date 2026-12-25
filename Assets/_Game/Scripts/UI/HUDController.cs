@@ -60,6 +60,9 @@ namespace ShadowStrike.UI
 
         [Header("Overlay Buttons")]
         [SerializeField] private Button resumeButton;
+        [SerializeField] private Button settingsButton;
+        [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private Button settingsBack;
         [SerializeField] private Button pauseRestartButton;
         [SerializeField] private Button pauseMenuButton;
         [SerializeField] private Button nextLevelButton;
@@ -174,6 +177,8 @@ namespace ShadowStrike.UI
             Bind(healButton, () => GameManager.Instance?.TryHeal());
             Bind(pauseButton, () => GameManager.Instance?.PauseGame());
             Bind(resumeButton, () => GameManager.Instance?.ResumeGame());
+            Bind(settingsButton, () => settingsPanel.SetActive(true));
+            Bind(settingsBack, () => settingsPanel.SetActive(false));
             Bind(pauseRestartButton, () => GameManager.Instance?.RestartLevel());
             Bind(pauseMenuButton, () => GameManager.Instance?.LoadMainMenu());
             Bind(nextLevelButton, () => GameManager.Instance?.LoadNextLevel());
@@ -252,6 +257,7 @@ namespace ShadowStrike.UI
         private void HandlePausedChanged(bool isPaused)
         {
             if (pausePanel != null) pausePanel.SetActive(isPaused);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
         }
 
         private void HandleLevelCleared(int levelNumber)

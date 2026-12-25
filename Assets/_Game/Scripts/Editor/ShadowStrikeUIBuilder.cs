@@ -80,9 +80,14 @@ namespace ShadowStrike.Editor
 
             // Pause
             GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(820f, 900f), "PAUSED", out Transform pauseCard, out _);
-            Button resume = Chief("ResumeButton", pauseCard, "RESUME", Center, new Vector2(0f, 70f), new Vector2(620f, 164f));
-            Button pauseRestart = Plain("RestartButton", pauseCard, "RESTART", Center, new Vector2(0f, -110f), new Vector2(620f, 128f));
-            Button pauseMenu = Plain("MenuButton", pauseCard, "MAIN MENU", Center, new Vector2(0f, -256f), new Vector2(620f, 128f));
+            Button resume = Chief("ResumeButton", pauseCard, "RESUME", Center, new Vector2(0f, 110f), new Vector2(620f, 164f));
+            Button pauseRestart = Plain("RestartButton", pauseCard, "RESTART", Center, new Vector2(0f, -56f), new Vector2(620f, 128f));
+            Button pauseMenu = Plain("MenuButton", pauseCard, "MAIN MENU", Center, new Vector2(0f, -336f), new Vector2(620f, 128f));
+            Button pauseSettings = Plain("SettingsButton", pauseCard, "SETTINGS", Center, new Vector2(0f, -196f), new Vector2(620f, 128f));
+            GameObject settingsSheet = Overlay("PauseSettings", pausePanel.transform, new Vector2(920f, 1200f), "SETTINGS", out Transform settingsCard, out _);
+            SettingsRows(settingsCard, 290f);
+            Button settingsDone = Chief("BackButton", settingsCard, "BACK", Center, new Vector2(0f, -470f), new Vector2(620f, 148f));
+            settingsSheet.SetActive(false);
 
             // Won, in the campaign
             GameObject winPanel = Overlay("WinPanel", canvas.transform, new Vector2(940f, 1300f), "COMPLETE", out Transform winCard, out _);
@@ -144,6 +149,9 @@ namespace ShadowStrike.Editor
             Set(hud, "failTitleLabel", failTitle);
             Set(hud, "failReasonLabel", failReason);
             Set(hud, "resumeButton", resume);
+            Set(hud, "settingsButton", pauseSettings);
+            Set(hud, "settingsPanel", settingsSheet);
+            Set(hud, "settingsBack", settingsDone);
             Set(hud, "pauseRestartButton", pauseRestart);
             Set(hud, "pauseMenuButton", pauseMenu);
             Set(hud, "nextLevelButton", next);
@@ -224,9 +232,9 @@ namespace ShadowStrike.Editor
 
             Button Small(string name, string label, Sprite icon, int place)
             {
-                Button button = Plain(name, main, null, Bottom, new Vector2((place - 1.5f) * 228f, 70f), new Vector2(214f, 190f));
+                Button button = Plain(name, main, null, Bottom, new Vector2((place - 2f) * 208f, 70f), new Vector2(200f, 190f));
                 Icon("Icon", button.transform, icon, UITheme.Text, new Vector2(0f, 24f), 74f);
-                Words("Label", button.transform, label, 28f, UITheme.Muted, Center, new Vector2(0f, -56f), new Vector2(190f, 38f), spacing: 3f);
+                Words("Label", button.transform, label, 25f, UITheme.Muted, Center, new Vector2(0f, -56f), new Vector2(184f, 38f), spacing: 2f);
                 Voice(button, UiSound.Page);
                 return button;
             }
@@ -234,6 +242,7 @@ namespace ShadowStrike.Editor
             Button supers = Small("SupersButton", "SUPERS", UiKit.Burst, 1);
             Button records = Small("RecordsButton", "RECORDS", UiKit.Medal, 2);
             Button levels = Small("LevelSelectButton", "CAMPAIGN", UiKit.Compass, 3);
+            Button buffs = Small("BuffsButton", "BUFFS", UiKit.Gem, 4);
 
             RectTransform select = SubPage("LevelSelectPanel", safe, "CAMPAIGN", 0.98f, out Button back);
             RectTransform tally = Area("Stars", select, TopRight, new Vector2(-36f, -46f), new Vector2(220f, 70f));
@@ -243,15 +252,13 @@ namespace ShadowStrike.Editor
             LevelCard template = BuildLevelCard(select);
 
             RectTransform settingsPage = SubPage("SettingsPanel", safe, "SETTINGS", 0.95f, out Button settingsBack);
-            Image sheet = Frame("Sheet", settingsPage, Center, new Vector2(0f, 60f), new Vector2(880f, 860f));
-            Outline("Outline", sheet.transform, Center, new Vector2(0f, 90f), new Vector2(720f, 520f));
-            Setting(sheet.transform, "Sound", SettingKind.Sound, new Vector2(0f, 240f), 600f);
-            Setting(sheet.transform, "Glow", SettingKind.Glow, new Vector2(0f, 90f), 600f);
-            Setting(sheet.transform, "60 frames", SettingKind.Smooth, new Vector2(0f, -60f), 600f);
-            Button reset = Plain("ResetProgressButton", sheet.transform, null, Center, new Vector2(0f, -290f), new Vector2(560f, 118f));
+            Image sheet = Frame("Sheet", settingsPage, Center, new Vector2(0f, -30f), new Vector2(900f, 1180f));
+            SettingsRows(sheet.transform, 440f);
+            Button reset = Plain("ResetProgressButton", sheet.transform, null, Center, new Vector2(0f, -470f), new Vector2(560f, 118f));
             TMP_Text resetLabel = Words("Label", reset.transform, "RESET PROGRESS", 34f, UITheme.Muted, Center, Vector2.zero, new Vector2(500f, 60f), spacing: 4f);
 
             RectTransform recordsPage = Records(safe, out Button recordsBack);
+            RectTransform buffsPage = Buffs(safe, out Button buffsBack);
 
             MainMenuController controller = canvas.AddComponent<MainMenuController>();
             Set(controller, "levelRegistry", registry);
@@ -269,6 +276,9 @@ namespace ShadowStrike.Editor
             Set(controller, "recordsButton", records);
             Set(controller, "recordsPanel", recordsPage.gameObject);
             Set(controller, "recordsBack", recordsBack);
+            Set(controller, "buffsButton", buffs);
+            Set(controller, "buffsPanel", buffsPage.gameObject);
+            Set(controller, "buffsBack", buffsBack);
             Set(controller, "resetProgressButton", reset);
             Set(controller, "resetProgressLabel", resetLabel);
             Set(controller, "backToMainButton", back);
@@ -282,6 +292,100 @@ namespace ShadowStrike.Editor
             select.gameObject.SetActive(false);
             settingsPage.gameObject.SetActive(false);
             recordsPage.gameObject.SetActive(false);
+            buffsPage.gameObject.SetActive(false);
+        }
+
+        // The settings, the same in the menu and in a paused game.
+        private static void SettingsRows(Transform sheet, float top)
+        {
+            Volume(sheet, "Music", true, new Vector2(0f, top), 700f);
+            Volume(sheet, "Effects", false, new Vector2(0f, top - 130f), 700f);
+            Setting(sheet, "Vibration", SettingKind.Vibration, new Vector2(0f, top - 260f), 700f);
+            Setting(sheet, "Screen shake", SettingKind.Shake, new Vector2(0f, top - 380f), 700f);
+            Setting(sheet, "Glow", SettingKind.Glow, new Vector2(0f, top - 500f), 700f);
+            Setting(sheet, "60 frames", SettingKind.Smooth, new Vector2(0f, top - 620f), 700f);
+        }
+
+        private static void Volume(Transform parent, string label, bool music, Vector2 position, float wide)
+        {
+            RectTransform row = Area("Volume_" + label, parent, Center, position, new Vector2(wide, 100f));
+            Words("Label", row, label, 46f, UITheme.Text, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(250f, 70f), TextAlignmentOptions.Left);
+            RectTransform track = Area("Slider", row, new Vector2(1f, 0.5f), new Vector2(-30f, 0f), new Vector2(390f, 90f));
+            track.pivot = new Vector2(1f, 0.5f);
+            track.gameObject.AddComponent<Image>().color = Color.clear; // the whole height takes the finger
+            Picture("Back", track, null, new Color(0f, 0f, 0f, 0.6f), Center, Vector2.zero, new Vector2(390f, 14f)).raycastTarget = false;
+            RectTransform fillArea = Area("FillArea", track, Center, Vector2.zero, new Vector2(390f, 14f));
+            RectTransform fill = Stretch("Fill", fillArea);
+            fill.gameObject.AddComponent<Image>().color = UITheme.Crimson;
+            RectTransform handleArea = Area("HandleArea", track, Center, Vector2.zero, new Vector2(390f, 14f));
+            Image handle = Picture("Handle", handleArea, UiKit.Circle, UITheme.Text, Center, Vector2.zero, new Vector2(52f, 38f));
+            Slider slider = track.gameObject.AddComponent<Slider>();
+            slider.transition = Selectable.Transition.None;
+            slider.fillRect = fill;
+            slider.handleRect = handle.rectTransform;
+            slider.targetGraphic = handle;
+            handle.raycastTarget = true;
+            Set(track.gameObject.AddComponent<VolumeSlider>(), "music", music);
+        }
+
+        // The buff tree: tabs, the tree itself scrolling, and what the tapped card does.
+        private static RectTransform Buffs(Transform safe, out Button back)
+        {
+            RectTransform page = SubPage("BuffsPanel", safe, "BUFFS", 0.98f, out back);
+            CodexPage codex = page.gameObject.AddComponent<CodexPage>();
+            string[] names = { "SHADOW", "BLADE", "STORM", "BODY", "VENOM", "SPIRIT", "RELICS" };
+            var tabs = new Button[names.Length];
+            var marks = new Image[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                bool first = i < 4;
+                var at = new Vector2(((first ? i : i - 4) - (first ? 1.5f : 1f)) * 250f, first ? -200f : -296f);
+                tabs[i] = Plain($"Tab_{i + 1}", page, null, Top, at, new Vector2(240f, 88f));
+                Words("Label", tabs[i].transform, names[i], 30f, UITheme.Text, Center, Vector2.zero, new Vector2(220f, 44f), spacing: 3f);
+                marks[i] = Line("Mark", tabs[i].transform, Center, new Vector2(0f, -30f), new Vector2(150f, 6f), UITheme.Gold);
+                Voice(tabs[i], UiSound.Page);
+            }
+            TMP_Text count = Words("Count", page, string.Empty, 28f, UITheme.Muted, Top, new Vector2(0f, -396f), new Vector2(600f, 40f), spacing: 8f);
+
+            RectTransform scroll = Stretch("Tree", page);
+            scroll.offsetMin = new Vector2(20f, 420f);
+            scroll.offsetMax = new Vector2(-20f, -440f);
+            scroll.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.001f);
+            scroll.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = Area("Content", scroll, Top, Vector2.zero, new Vector2(1000f, 100f));
+            content.pivot = Top;
+            ScrollRect view = scroll.gameObject.AddComponent<ScrollRect>();
+            view.content = content;
+            view.horizontal = false;
+            view.scrollSensitivity = 40f;
+
+            // The pieces the page copies.
+            Button node = Plain("Node", page, null, Top, Vector2.zero, new Vector2(312f, 140f));
+            Words("Name", node.transform, string.Empty, 29f, UITheme.Text, Center, new Vector2(0f, 18f), new Vector2(284f, 44f));
+            Words("State", node.transform, string.Empty, 20f, UITheme.Muted, Center, new Vector2(0f, -28f), new Vector2(284f, 56f));
+            Picture("Edge", node.transform, null, Color.white, Center, new Vector2(0f, -62f), new Vector2(250f, 6f)).raycastTarget = false;
+            TMP_Text header = Words("Header", page, string.Empty, 30f, UITheme.Muted, Top, Vector2.zero, new Vector2(900f, 46f), spacing: 10f);
+            Image link = Picture("Link", page, null, Color.white, Top, Vector2.zero, new Vector2(6f, 6f));
+            link.raycastTarget = false;
+            foreach (Component template in new Component[] { node, header, link }) template.gameObject.SetActive(false);
+
+            Image detail = Frame("Detail", page, Bottom, new Vector2(0f, 30f), new Vector2(1020f, 370f));
+            detail.rectTransform.pivot = new Vector2(0.5f, 0f);
+            TMP_Text detailName = Words("Name", detail.transform, string.Empty, 50f, UITheme.Text, Center, new Vector2(0f, 122f), new Vector2(920f, 64f), spacing: 4f);
+            TMP_Text detailKind = Words("Kind", detail.transform, string.Empty, 26f, UITheme.Muted, Center, new Vector2(0f, 74f), new Vector2(920f, 36f), spacing: 8f);
+            TMP_Text detailText = Words("Text", detail.transform, string.Empty, 34f, UITheme.Text, Center, new Vector2(0f, -52f), new Vector2(920f, 200f));
+
+            Set(codex, "content", content);
+            Set(codex, "node", node);
+            Set(codex, "header", header);
+            Set(codex, "link", link);
+            Set(codex, "tabs", tabs);
+            Set(codex, "tabMarks", marks);
+            Set(codex, "count", count);
+            Set(codex, "detailName", detailName);
+            Set(codex, "detailKind", detailKind);
+            Set(codex, "detailText", detailText);
+            return page;
         }
 
         // A page over the menu: dark behind, a heading, and the way back.

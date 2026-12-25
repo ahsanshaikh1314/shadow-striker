@@ -306,6 +306,7 @@ namespace ShadowStrike.Endless
             }
             if (_handKind != HandKind.Relic) _hand = _deck.Deal(loadout, _handKind, _handSchool, _zone, instead);
             if (_hand.Count == 0) return false;
+            CardLog.Offer(_hand);
 
             _open = Question.Cards;
             var draft = new Draft

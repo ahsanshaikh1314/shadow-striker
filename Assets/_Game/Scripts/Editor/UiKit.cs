@@ -491,6 +491,7 @@ namespace ShadowStrike.Editor
         public static void Set(Object target, string field, Object value) => Apply(target, field, p => p.objectReferenceValue = value);
 
         public static void Set(Object target, string field, float value) => Apply(target, field, p => p.floatValue = value);
+        public static void Set(Object target, string field, bool value) => Apply(target, field, p => p.boolValue = value);
 
         public static void Set<T>(Object target, string field, T[] values) where T : Object => Apply(target, field, p =>
         {

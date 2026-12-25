@@ -150,11 +150,29 @@ namespace ShadowStrike.Editor
 
         private static void AddGrip(Body body, Transform[] joints, string hand, string name, Quaternion turn, float side)
         {
-            Transform bone = joints[body.Bones.FindIndex(b => b.Name == hand)];
+            int index = body.Bones.FindIndex(b => b.Name == hand);
+            Transform bone = joints[index];
             Transform grip = new GameObject(name).transform;
             grip.SetParent(bone, false);
-            grip.SetPositionAndRotation(bone.position + new Vector3(side * 0.085f, -0.025f, 0f), turn);
+            grip.SetPositionAndRotation(Fist(body, index, bone, side), turn);
         }
+
+        // The middle of this model's own hand, so that the hilt runs through the fist and not beside it.
+        private static Vector3 Fist(Body body, int hand, Transform bone, float side)
+        {
+            Vector3 joint = body.Bones[hand].Joint, sum = Vector3.zero;
+            int count = 0;
+            for (int i = 0; i < body.Vertices.Length; i++)
+            {
+                BoneWeight w = body.Weights[i];
+                if (w.boneIndex0 != hand || w.weight0 < 0.5f || (body.Vertices[i] - joint).sqrMagnitude > 0.04f) continue;
+                sum += body.Vertices[i] - joint;
+                count++;
+            }
+            return count < 8 ? bone.position + new Vector3(side * 0.085f, -0.025f, 0f) : bone.position + bone.rotation * (sum / count);
+        }
+
+        public static bool HasCloseUp(string model) => File.Exists($"{StatueRoot}/{model}_menu_color.jpg");
 
         // The animations were made for a character whose hands hold things at a certain angle; ours copy it.
         private static (Quaternion right, Quaternion left) Grip()

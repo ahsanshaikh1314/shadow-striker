@@ -43,6 +43,7 @@ namespace ShadowStrike.Core
 
         private void Shake(float amplitude, float duration)
         {
+            if (!Preferences.Shake) return;
             if (_camera == null)
             {
                 _camera = FindAnyObjectByType<TopDownCameraFollow>();

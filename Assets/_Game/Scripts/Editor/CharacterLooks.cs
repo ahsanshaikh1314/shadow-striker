@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 namespace ShadowStrike.Editor
 {
@@ -31,7 +33,8 @@ namespace ShadowStrike.Editor
         private static readonly Dictionary<CharacterRole, Look> Looks = new Dictionary<CharacterRole, Look>
         {
             { CharacterRole.Player, new Look { Model = "cyber-ninja", Triangles = Hero, Glow = Teal, Edge = Teal * 0.55f, Paint = (c, g) => Lift(c, 0.72f, 0f), Arm = Katanas } },
-            { CharacterRole.StylizedNinja, new Look { Model = "stylized-ninja", Triangles = Hero, Glow = Orange, Edge = Teal * 0.5f, Paint = (c, g) => Lift(c, 1.0f, 0.01f), Arm = Katanas } },
+            // The second skin: a slender android in black and pearl (the role keeps the name of the model it replaced).
+            { CharacterRole.StylizedNinja, new Look { Model = "Catherine", Triangles = Hero, Size = 1f, Glow = Teal, Edge = Teal * 0.4f, Paint = Chart(Teal, Hex("#1E1D28"), Hex("#E4DEEA")), Arm = Katanas } },
             { CharacterRole.WhiteSamurai, new Look { Model = "cyber-samurai", Triangles = Hero, Glow = Teal, Edge = Teal * 0.45f, Paint = Bone, Arm = Katanas } },
 
             { CharacterRole.Ninja, new Look { Model = "cyber-ninja", Glow = Red, Edge = Red * 0.5f, Paint = (c, g) => g > 0.15f ? Red * Grey(c) : Lift(Tint(c, Hex("#C99AA0")), 0.6f, 0.01f), Arm = Katanas } },
@@ -73,6 +76,7 @@ namespace ShadowStrike.Editor
         public static void CloseUp(SkinnedMeshRenderer body, CharacterRole role)
         {
             Look look = Looks[role];
+            if (!CharacterModelBuilder.HasCloseUp(look.Model)) return; // a robot is its own colours, near or far
             body.sharedMesh = CharacterModelBuilder.WholeMesh(look.Model);
             body.sharedMaterial = CharacterModelBuilder.Showcase(look.Model, role.ToString(), look.Paint, look.Glow, look.Edge);
         }
@@ -140,13 +144,37 @@ namespace ShadowStrike.Editor
             Mesh hilt = new PropMesh().Box(new Vector3(0f, 0f, -0.03f), new Vector3(0.036f, 0.045f, 0.24f), Dark)
                 .Box(new Vector3(0f, 0f, 0.095f), new Vector3(0.10f, 0.12f, 0.022f), PropMesh.Matt(look.Glow * 0.6f)).Save($"Prop_Hilt_{key}");
             Mesh blade = new PropMesh().Blade(PropMesh.Matt("#C9D3E2"), PropMesh.Glow(look.Glow)).Save($"Prop_Blade_{key}");
+            Dictionary<string, Quaternion> holds = Holds(body);
             foreach ((string grip, float length) in new[] { ("jointItemR", 1f), ("jointItemL", 0.62f) })
             {
                 Transform sword = new GameObject("Katana").transform;
                 sword.SetParent(Find(body, grip), false);
+                sword.localRotation = holds[grip];
                 PropMesh.Place("Hilt", sword, hilt, Vector3.zero, Quaternion.identity, Vector3.one);
                 PropMesh.Place("Blade", sword, blade, new Vector3(0f, 0.01f, 0.10f + 0.36f * length), Quaternion.identity, new Vector3(0.034f, 0.10f, 0.72f * length));
             }
+        }
+
+        // How each sword sits in its hand, worked out from the idle pose so that the blade points forward, down and
+        // away from the body whatever the shape of the model's hand. The model is put back into its T afterwards.
+        private static Dictionary<string, Quaternion> Holds(Transform body)
+        {
+            Transform[] parts = body.GetComponentsInChildren<Transform>(true);
+            var places = Array.ConvertAll(parts, t => (t.localPosition, t.localRotation));
+
+            AnimationClip idle = ShadowStrikeAnimationBuilder.Clip("Movement/Idle.fbx", "Idle");
+            AnimationPlayableUtilities.PlayClip(body.GetComponent<Animator>(), idle, out PlayableGraph graph);
+            graph.Evaluate();
+            var holds = new Dictionary<string, Quaternion>();
+            foreach ((string grip, float side) in new[] { ("jointItemR", 1f), ("jointItemL", -1f) })
+            {
+                Vector3 aim = body.rotation * new Vector3(side * 0.45f, -0.55f, 0.7f).normalized;
+                holds[grip] = Quaternion.Inverse(Find(body, grip).rotation) * Quaternion.LookRotation(aim, body.up);
+            }
+            graph.Destroy();
+
+            for (int i = 0; i < parts.Length; i++) parts[i].SetLocalPositionAndRotation(places[i].localPosition, places[i].localRotation);
+            return holds;
         }
 
         private static void Halberd(Transform body, Look look) => Give(body, "jointItemR", "Halberd", new PropMesh()

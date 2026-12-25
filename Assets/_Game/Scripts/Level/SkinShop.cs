@@ -9,7 +9,7 @@ namespace ShadowStrike.Level
         private const string WornKey = "ShadowStrike_SkinWorn";
 
         // In the order of PlayerSkin's and MenuStage's models.
-        public static readonly string[] Names = { "CYBER NINJA", "RED SASH", "WHITE SAMURAI" };
+        public static readonly string[] Names = { "CYBER NINJA", "KUNOICHI", "WHITE SAMURAI" };
         public static readonly int[] Prices = { 0, 250, 500 };
 
         public static bool Owns(int skin) => skin == 0 || (PlayerPrefs.GetInt(OwnedKey, 0) & (1 << skin)) != 0;

@@ -179,7 +179,8 @@ namespace ShadowStrike.Editor
             AnimatorState locomotion = controller.CreateBlendTreeInController("Locomotion", out BlendTree locoTree, 0);
             locoTree.blendParameter = "Speed";
             locoTree.blendType = BlendTreeType.Simple1D;
-            locoTree.AddChild(LoadBlinkClip("Combat/IdleCombat.fbx", "IdleCombat"), 0f);
+            // Arms low: a fists-up guard would lay both blades across the chest.
+            locoTree.AddChild(LoadBlinkClip("Movement/Idle.fbx", "Idle"), 0f);
             locoTree.AddChild(LoadBlinkClip("Movement/RunForward.fbx", "RunForward"), 0.45f);
             locoTree.AddChild(LoadBlinkClip("Movement/Sprint.fbx", "Sprint"), 1.0f);
             sm.defaultState = locomotion;
@@ -188,7 +189,7 @@ namespace ShadowStrike.Editor
             AnimatorState stealth = controller.CreateBlendTreeInController("StealthCover", out BlendTree stealthTree, 0);
             stealthTree.blendParameter = "Speed";
             stealthTree.blendType = BlendTreeType.Simple1D;
-            stealthTree.AddChild(LoadBlinkClip("Combat/BlockingLoop.fbx", "BlockingLoop"), 0f);
+            stealthTree.AddChild(LoadBlinkClip("Movement/Idle.fbx", "Idle"), 0f);
             stealthTree.AddChild(LoadBlinkClip("Movement/RunForward.fbx", "RunForward"), 1.0f);
             stealth.speed = 0.8f;
 

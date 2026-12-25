@@ -7,6 +7,7 @@ namespace ShadowStrike.Core
     {
         public static void Vibrate(int milliseconds)
         {
+            if (!Preferences.Vibration) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
