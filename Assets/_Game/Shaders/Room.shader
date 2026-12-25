@@ -6,7 +6,7 @@ Shader "Shadow Strike/Room"
     {
         [MainTexture] _BaseMap("Palette", 2D) = "white" {}
         [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
-        _Glow("Glow strength", Range(0, 6)) = 1.3
+        _Glow("Glow strength", Range(0, 6)) = 1.9
     }
     SubShader
     {

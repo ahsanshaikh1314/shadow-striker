@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using ShadowStrike.Level;
@@ -249,10 +249,12 @@ namespace ShadowStrike.Editor
             Label(supers.transform, "Label", "SUPERS", 48, UITheme.Text, new Vector2(0f, 24f), new Vector2(700f, 64f));
             TMP_Text supersDetail = Label(supers.transform, "Detail", "Shadow Dash equipped", 30, UITheme.Muted, new Vector2(0f, -40f), new Vector2(700f, 42f));
 
-            Button fps = PillButton("FpsToggleButton", main, UITheme.Panel, bottom, new Vector2(-200f, 56f), new Vector2(360f, 96f));
-            TMP_Text fpsLabel = Label(fps.transform, "Label", "30 FPS", 32, UITheme.Muted, Vector2.zero, new Vector2(340f, 60f));
-            Button reset = PillButton("ResetProgressButton", main, UITheme.Panel, bottom, new Vector2(200f, 56f), new Vector2(360f, 96f));
-            TMP_Text resetLabel = Label(reset.transform, "Label", "RESET PROGRESS", 30, UITheme.Muted, Vector2.zero, new Vector2(340f, 60f));
+            Button fps = PillButton("FpsToggleButton", main, UITheme.Panel, bottom, new Vector2(-316f, 56f), new Vector2(290f, 96f));
+            TMP_Text fpsLabel = Label(fps.transform, "Label", "30 FPS", 32, UITheme.Muted, Vector2.zero, new Vector2(270f, 60f));
+            Button glowButton = PillButton("GlowToggleButton", main, UITheme.Panel, bottom, new Vector2(0f, 56f), new Vector2(290f, 96f));
+            TMP_Text glowLabel = Label(glowButton.transform, "Label", "GLOW ON", 32, UITheme.Muted, Vector2.zero, new Vector2(270f, 60f));
+            Button reset = PillButton("ResetProgressButton", main, UITheme.Panel, bottom, new Vector2(316f, 56f), new Vector2(290f, 96f));
+            TMP_Text resetLabel = Label(reset.transform, "Label", "RESET PROGRESS", 26, UITheme.Muted, Vector2.zero, new Vector2(270f, 60f));
 
             // Level select
             RectTransform select = Screen("LevelSelectPanel", safe);
@@ -298,6 +300,8 @@ namespace ShadowStrike.Editor
             Set(controller, "endlessDetailLabel", endlessDetail);
             Set(controller, "fpsToggleButton", fps);
             Set(controller, "fpsToggleLabel", fpsLabel);
+            Set(controller, "glowToggleButton", glowButton);
+            Set(controller, "glowToggleLabel", glowLabel);
             Set(controller, "resetProgressButton", reset);
             Set(controller, "resetProgressLabel", resetLabel);
             Set(controller, "backToMainButton", back);

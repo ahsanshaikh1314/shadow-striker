@@ -149,6 +149,7 @@ namespace ShadowStrike.Endless
             CurrentRoom = null;
             _cullTimer = 0f;
             TotalOriginShiftZ = 0f;
+            GroundPattern.SetShift(0f);
 
             for (int i = 0; i < 3; i++) SpawnNextChunk();
             // Nobody is watching yet, so the first rooms can be filled at once.
@@ -184,6 +185,7 @@ namespace ShadowStrike.Endless
 
             _nextEntrance += delta;
             TotalOriginShiftZ += shiftZ;
+            GroundPattern.SetShift(TotalOriginShiftZ);
             return true;
         }
 

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// The building blocks of a room. Walls, floors and pillars come from the Maze pack, resized to fit a plan;
+    /// The building blocks of a room. Walls and pillars come from the Maze pack, resized to fit a plan;
     /// crates, gates and lanterns are made here to match. All are painted with cells of the palette, so a zone
     /// recolours everything by changing one material, and each is symmetrical, so rooms can be mirrored.
     /// </summary>
@@ -16,7 +16,7 @@ namespace ShadowStrike.Editor
         private const string Maze = "Assets/Maze/Models";
 
         // Cells of the palette. The last three glow.
-        public const int Floor = 0, Wall = 1, Crate = 2, Slab = 3, Gate = 4, Trim = 5, Ridge = 6, Steel = 9, Frame = 10, Dark = 11, Glow = 12, Safe = 13, Lamp = 14;
+        public const int Wall = 1, Crate = 2, Gate = 4, Trim = 5, Ridge = 6, Steel = 9, Frame = 10, Dark = 11, Glow = 12, Safe = 13, Lamp = 14;
 
         private static readonly Dictionary<string, Mesh> Made = new Dictionary<string, Mesh>();
         private static Texture2D _shades;
@@ -72,35 +72,84 @@ namespace ShadowStrike.Editor
             return wall;
         });
 
-        /// <summary>Dark paving with joints and loose slabs. Its top is level with the top of the block.</summary>
-        public static Mesh FloorOf(Vector3 size) => Keep($"Stage_Floor_{Key(size)}", size, () =>
-        {
-            const float Tile = 4f, Joint = 2f;
-            float top = size.y * 0.5f, halfX = size.x * 0.5f, halfZ = size.z * 0.5f;
-            PropMesh floor = new PropMesh().Box(Vector3.zero, size, C(Floor));
-            for (float x = Joint; x < halfX - 0.1f; x += Joint)
-            {
-                floor.Box(new Vector3(x, top, 0f), new Vector3(0.04f, 0.006f, size.z), C(Trim)).Box(new Vector3(-x, top, 0f), new Vector3(0.04f, 0.006f, size.z), C(Trim));
-            }
-            for (float z = -halfZ + Joint; z < halfZ - 0.1f; z += Joint) floor.Box(new Vector3(0f, top, z), new Vector3(size.x, 0.006f, 0.04f), C(Trim));
+        /// <summary>A plain block: what covers it is the ground material's work.</summary>
+        public static Mesh FloorBlock() => Keep("Stage_Floor", Vector3.one, () => new PropMesh().Box(Vector3.zero, Vector3.one, Color.white));
 
-            int turn = 0;
-            for (float x = -halfX; x < halfX - 0.2f; x += Tile)
+        /// <summary>Paving, gravel and earth mixed in patches, in a zone's colours.</summary>
+        public static Material Ground(string name, Color stone, Color gravel, Color earth)
+        {
+            const string Picture = "Assets/_Game/ArtSource/Ground/Ground.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(Picture);
+            if (!importer.sRGBTexture || importer.anisoLevel != 2)
             {
-                for (float z = -halfZ; z < halfZ - 0.2f; z += Tile)
-                {
-                    var middle = new Vector3(x + Tile * 0.5f, top, z + Tile * 0.5f);
-                    Quaternion way = Quaternion.Euler(0f, 90f * (turn++ * 7 % 4), 0f);
-                    floor.Model($"{Maze}/Floor_3M.fbx", Matrix4x4.identity, spot => spot.At.y < 0.101f ? null : C(Slab), v =>
-                    {
-                        Vector3 at = middle + way * new Vector3((v.x + 1.5f) * Tile / 3f, 0f, (v.z - 1.5f) * Tile / 3f);
-                        // Slabs that would hang over the edge are cut off at it.
-                        return new Vector3(Mathf.Clamp(at.x, -halfX, halfX), top + (v.y - 0.1f) * 0.6f, Mathf.Clamp(at.z, -halfZ, halfZ));
-                    });
-                }
+                importer.sRGBTexture = true; // read this way the joints are deeper and the surfaces easier to tell apart
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.maxTextureSize = 1024;
+                importer.anisoLevel = 2;
+                importer.SaveAndReimport();
             }
-            return floor;
-        });
+            Material material = MaterialOf(name, "Shadow Strike/Ground");
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Picture));
+            material.SetColor("_Stone", stone);
+            material.SetColor("_Gravel", gravel);
+            material.SetColor("_Earth", earth);
+            return material;
+        }
+
+        private static Material MaterialOf(string name, string shader)
+        {
+            string path = $"{ShadowStrikeAssetBuilder.MaterialsRoot}/{name}.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find(shader));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = Shader.Find(shader);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>A soft dark edge on the ground round the foot of something, which seats it there.</summary>
+        public static void Skirt(Transform parent, Vector3 middle, Vector3 size)
+        {
+            const float Reach = 0.75f;
+            string name = FormattableString.Invariant($"Stage_Skirt_{size.x:0.##}x{size.z:0.##}");
+            if (!Made.TryGetValue(name, out Mesh mesh) || mesh == null)
+            {
+                float x = size.x * 0.5f, z = size.z * 0.5f;
+                var inner = new[] { new Vector3(-x, 0f, -z), new Vector3(-x, 0f, z), new Vector3(x, 0f, z), new Vector3(x, 0f, -z) };
+                mesh = new Mesh { name = name };
+                var corners = new List<Vector3>();
+                var colours = new List<Color>();
+                var triangles = new List<int>();
+                // Three rings make the fade curve instead of ending in a visible line.
+                foreach ((float out_, float dark) in new[] { (-0.1f, 0.62f), (0.22f, 0.27f), (Reach, 0f) })
+                {
+                    foreach (Vector3 c in inner)
+                    {
+                        corners.Add(c + new Vector3(Mathf.Sign(c.x), 0f, Mathf.Sign(c.z)) * out_);
+                        colours.Add(new Color(0f, 0f, 0f, dark));
+                    }
+                }
+                for (int ring = 0; ring < 2; ring++)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int a = ring * 4 + i, b = ring * 4 + (i + 1) % 4;
+                        triangles.AddRange(new[] { a, a + 4, b, b, a + 4, b + 4 });
+                    }
+                }
+                mesh.SetVertices(corners);
+                mesh.SetColors(colours);
+                mesh.SetUVs(0, corners.ConvertAll(c => Vector2.zero));
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                Made[name] = mesh = PropMesh.SaveInPlace(mesh, $"{PropMesh.Root}/{name}.asset");
+            }
+            PropMesh.Place("Skirt", parent, mesh, new Vector3(middle.x, 0.012f, middle.z), Quaternion.identity, Vector3.one, Soft("Mat_Skirt", Texture2D.whiteTexture, Color.white, light: false, order: -20));
+        }
 
         /// <summary>The pack's pillar, for the free end of a wall, or standing alone as something to hide behind.</summary>
         public static Mesh PillarOf(Vector3 size) => Keep($"Stage_Pillar_{Key(size)}", size, () => new PropMesh()
@@ -263,20 +312,13 @@ namespace ShadowStrike.Editor
         // ------------------------------------------------------------------------------------ smoke and light
 
         /// <summary>A material for smoke, or for light that adds to what is behind it.</summary>
-        public static Material Soft(string name, Texture2D picture, Color colour, bool light)
+        public static Material Soft(string name, Texture2D picture, Color colour, bool light, int order = 0)
         {
-            string path = $"{ShadowStrikeAssetBuilder.MaterialsRoot}/{name}.mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Shadow Strike/Soft"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.shader = Shader.Find("Shadow Strike/Soft");
-            material.SetTexture("_BaseMap", picture);
+            Material material = MaterialOf(name, "Shadow Strike/Soft");
+            material.SetTexture("_BaseMap", picture == Texture2D.whiteTexture ? null : picture);
             material.SetColor("_BaseColor", colour);
             material.SetFloat("_DstBlend", light ? 1f : 10f);
-            EditorUtility.SetDirty(material);
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + order;
             return material;
         }
 

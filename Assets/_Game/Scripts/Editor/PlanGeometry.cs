@@ -21,6 +21,7 @@ namespace ShadowStrike.Editor
         public readonly Transform Things; // everything that does something
         public readonly bool Moves;
         public readonly Material SharedMat;
+        public readonly Material GroundMat;
         public readonly Material GlassMat;
 
         private readonly Mesh _wallMesh;
@@ -37,6 +38,7 @@ namespace ShadowStrike.Editor
             Things = things;
             Moves = moves;
             SharedMat = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat");
+            GroundMat = StageKit.Ground("Mat_Ground", new Color(0.17f, 0.2f, 0.27f), new Color(0.22f, 0.24f, 0.29f), new Color(0.12f, 0.17f, 0.18f));
             GlassMat = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Glass.mat", new Color(0.55f, 0.85f, 1f, 0.28f), transparent: true);
             _wallMesh = PartMesh("Mesh_Wall");
             _staticLaser = Prefab("Laser_Static");
@@ -69,13 +71,14 @@ namespace ShadowStrike.Editor
             foreach (LevelPlan.Room room in plan.Rooms)
             {
                 var size = new Vector3(room.X1 - room.X0, 0.5f, room.Z1 - room.Z0);
-                Block("Floor", StageKit.FloorOf(size), SharedMat, 0, new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f), size);
+                Block("Floor", StageKit.FloorBlock(), GroundMat, 0, new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f), size);
             }
         }
 
         public GameObject Wall(LevelPlan.Wall wall)
         {
             var size = new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0);
+            StageKit.Skirt(Shell, new Vector3((wall.X0 + wall.X1) * 0.5f, 0f, (wall.Z0 + wall.Z1) * 0.5f), size);
             GameObject block = Block(wall.Glass ? "Window" : "Wall", wall.Glass ? _wallMesh : StageKit.WallOf(size), wall.Glass ? GlassMat : SharedMat, wall.Glass ? _glassLayer : _obstacleLayer,
                 new Vector3((wall.X0 + wall.X1) * 0.5f, wall.Height * 0.5f, (wall.Z0 + wall.Z1) * 0.5f), size);
             if (Moves && wall.Height < BlockingHeight)
@@ -93,6 +96,7 @@ namespace ShadowStrike.Editor
         public GameObject Crate(LevelPlan.Box box, bool pillar = false)
         {
             var size = new Vector3(box.SizeX, 1.8f, box.SizeZ);
+            StageKit.Skirt(Shell, new Vector3(box.X, 0f, box.Z), size);
             return Block("CoverObstacle", pillar ? StageKit.PillarOf(size) : StageKit.CrateOf(size), SharedMat, _obstacleLayer, new Vector3(box.X, 0.9f, box.Z), size);
         }
 

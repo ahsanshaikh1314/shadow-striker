@@ -43,6 +43,7 @@ namespace ShadowStrike.Endless
         [SerializeField] private SealPlate lever;
         [SerializeField] private GameObject backWall; // only the first room has nothing behind it
         [SerializeField] private Material roomMaterial;
+        [SerializeField] private Material groundMaterial;
         [SerializeField] private Material accentMaterial;
         [SerializeField] private Material glassMaterial;
 
@@ -62,6 +63,7 @@ namespace ShadowStrike.Endless
         private Vector3[] _partPositions;
         private Quaternion[] _partRotations;
         private readonly List<MeshRenderer> _shell = new List<MeshRenderer>();
+        private readonly List<MeshRenderer> _grounds = new List<MeshRenderer>();
         private readonly List<MeshRenderer> _accents = new List<MeshRenderer>();
 
         private readonly List<GuardBase> _guards = new List<GuardBase>();
@@ -117,6 +119,7 @@ namespace ShadowStrike.Endless
             {
                 if (part.GetComponentInParent<GuardBase>(true) != null) continue;
                 if (part.sharedMaterial == roomMaterial) _shell.Add(part);
+                else if (part.sharedMaterial == groundMaterial) _grounds.Add(part);
                 else if (part.sharedMaterial == accentMaterial) _accents.Add(part);
             }
 
@@ -202,6 +205,7 @@ namespace ShadowStrike.Endless
         private void Dress(ZoneLook look)
         {
             foreach (MeshRenderer part in _shell) part.sharedMaterial = look.rooms;
+            foreach (MeshRenderer part in _grounds) part.sharedMaterial = look.ground;
             foreach (MeshRenderer part in _accents) part.sharedMaterial = look.accent;
         }
 

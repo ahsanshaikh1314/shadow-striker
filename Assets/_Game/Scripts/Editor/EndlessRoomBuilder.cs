@@ -23,11 +23,11 @@ namespace ShadowStrike.Editor
         public static List<EndlessChunkDefinition> BuildAll(string dataRoot, string prefabsRoot)
         {
             _barrier = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
-            _lampLit = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampLit.mat", new Color(1f, 0.55f, 0.2f, 1f), transparent: false);
+            _lampLit = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampLit.mat", Bright(new Color(1f, 0.55f, 0.2f, 1f)), transparent: false);
             _lampSpent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampSpent.mat", new Color(0.16f, 0.17f, 0.22f, 1f), transparent: false);
             _gold = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Seal.mat", new Color(1f, 0.78f, 0.25f, 1f), transparent: false);
             _goldUsed = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_SwitchUsed.mat", new Color(0.3f, 0.33f, 0.4f, 1f), transparent: false);
-            _accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Zone_1_Accent.mat", Zones[0].Accent, transparent: false);
+            _accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Zone_1_Accent.mat", Bright(Zones[0].Accent), transparent: false);
 
             StageKit.Begin();
             var rooms = new List<EndlessChunkDefinition>();
@@ -43,21 +43,21 @@ namespace ShadowStrike.Editor
 
         private sealed class ZoneColours
         {
-            public Color Floor, Wall, Crate, Gate, Accent, Light, Background;
+            public Color Stone, Gravel, Earth, Wall, Crate, Gate, Accent, Light, Background;
         }
 
         // In the order of EndlessZones.Themes.
         private static readonly ZoneColours[] Zones =
         {
-            new ZoneColours { Floor = Hex("#1F2A42"), Wall = Hex("#40527C"), Crate = Hex("#6B5540"), Gate = Hex("#C9323F"),
+            new ZoneColours { Stone = Hex("#33446C"), Gravel = Hex("#4A5673"), Earth = Hex("#1D3A4A"), Wall = Hex("#40527C"), Crate = Hex("#6B5540"), Gate = Hex("#C9323F"),
                 Accent = Hex("#8FC1FF"), Light = Hex("#E6EEFF"), Background = Hex("#080D1C") },
-            new ZoneColours { Floor = Hex("#142E2E"), Wall = Hex("#305F5F"), Crate = Hex("#505E6C"), Gate = Hex("#C9323F"),
+            new ZoneColours { Stone = Hex("#214A4A"), Gravel = Hex("#46595A"), Earth = Hex("#1C4A3A"), Wall = Hex("#305F5F"), Crate = Hex("#505E6C"), Gate = Hex("#C9323F"),
                 Accent = Hex("#45F2D2"), Light = Hex("#DDFFF8"), Background = Hex("#041111") },
-            new ZoneColours { Floor = Hex("#20311E"), Wall = Hex("#485F39"), Crate = Hex("#64502D"), Gate = Hex("#B93C34"),
+            new ZoneColours { Stone = Hex("#3C4F36"), Gravel = Hex("#5B583C"), Earth = Hex("#2A4522"), Wall = Hex("#485F39"), Crate = Hex("#64502D"), Gate = Hex("#B93C34"),
                 Accent = Hex("#B4FF62"), Light = Hex("#F1FFDD"), Background = Hex("#081107") },
-            new ZoneColours { Floor = Hex("#3A2A1B"), Wall = Hex("#705236"), Crate = Hex("#5C3E25"), Gate = Hex("#CC4A28"),
+            new ZoneColours { Stone = Hex("#5E4630"), Gravel = Hex("#7D6340"), Earth = Hex("#38240F"), Wall = Hex("#705236"), Crate = Hex("#5C3E25"), Gate = Hex("#CC4A28"),
                 Accent = Hex("#FFC85A"), Light = Hex("#FFE9C6"), Background = Hex("#170D07") },
-            new ZoneColours { Floor = Hex("#2A151B"), Wall = Hex("#552B39"), Crate = Hex("#3F2B30"), Gate = Hex("#D9B244"),
+            new ZoneColours { Stone = Hex("#472A33"), Gravel = Hex("#5C4A4E"), Earth = Hex("#512024"), Wall = Hex("#552B39"), Crate = Hex("#3F2B30"), Gate = Hex("#D9B244"),
                 Accent = Hex("#FF5468"), Light = Hex("#FFDADA"), Background = Hex("#0F0408") }
         };
 
@@ -70,19 +70,23 @@ namespace ShadowStrike.Editor
                 ZoneColours zone = Zones[i];
                 Texture2D palette = ShadowStrikeAssetBuilder.CreatePaletteTexture($"Palette_Zone_{i + 1}.png", new Dictionary<int, Color>
                 {
-                    { StageKit.Floor, zone.Floor }, { StageKit.Slab, zone.Floor * 1.18f }, { StageKit.Wall, zone.Wall }, { StageKit.Trim, zone.Wall * 0.5f },
+                    { StageKit.Wall, zone.Wall }, { StageKit.Trim, zone.Wall * 0.5f },
                     { StageKit.Ridge, zone.Wall * 1.35f }, { StageKit.Crate, zone.Crate }, { StageKit.Frame, zone.Crate * 0.55f }, { StageKit.Gate, zone.Gate }, { StageKit.Glow, zone.Accent }
                 });
                 looks[i] = new ZoneLook
                 {
                     rooms = ShadowStrikeAssetBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette),
-                    accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", zone.Accent, transparent: false),
+                    ground = StageKit.Ground($"Mat_Zone_{i + 1}_Ground", zone.Stone, zone.Gravel, zone.Earth),
+                    accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", Bright(zone.Accent), transparent: false),
                     light = zone.Light,
                     background = zone.Background
                 };
             }
             return looks;
         }
+
+        // Beyond white, so that it spills over into bloom.
+        private static Color Bright(Color colour) => new Color(colour.r * 1.6f, colour.g * 1.6f, colour.b * 1.6f, colour.a);
 
         private static Color Hex(string hex)
         {
@@ -140,6 +144,7 @@ namespace ShadowStrike.Editor
                 X0 = plan.In - 1.75f, X1 = plan.In + 1.75f, Z0 = -0.25f, Z1 = 0.25f, Height = LevelPlan.SouthExteriorHeight
             }));
             Set(room, "roomMaterial", geometry.SharedMat);
+            Set(room, "groundMaterial", geometry.GroundMat);
             Set(room, "accentMaterial", _accent);
             Set(room, "glassMaterial", geometry.GlassMat);
             if (plan.Lever != null) Set(room, "lever", BuildLever(things, plan));
@@ -279,7 +284,7 @@ namespace ShadowStrike.Editor
 
         private static void BuildShrine(GameObject root, Transform things, LevelPlan plan)
         {
-            Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.05f), transparent: true);
+            Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.025f), transparent: true);
             Transform altar = Child(things, "Altar");
             altar.position = new Vector3(plan.Altar.X, 0f, plan.Altar.Z);
             PlanGeometry.Primitive("Circle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.02f, 0f), new Vector3(7.4f, 0.01f, 7.4f));

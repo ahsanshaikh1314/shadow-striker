@@ -214,6 +214,41 @@ namespace ShadowStrike.Editor
             return config;
         }
 
+        // A light bloom and nothing else: a quarter of the screen's size, few steps and plain filtering, for phones.
+        internal static VolumeProfile GlowProfile()
+        {
+            const string Path = "Assets/_Game/Art/Glow.asset";
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, Path);
+            }
+            if (!profile.TryGet(out Bloom bloom)) bloom = AddTo<Bloom>(profile);
+            bloom.threshold.Override(0.85f);
+            bloom.intensity.Override(1.1f);
+            bloom.scatter.Override(0.65f);
+            bloom.clamp.Override(8f);
+            bloom.highQualityFiltering.Override(false);
+            bloom.downscale.Override(BloomDownscaleMode.Quarter);
+            bloom.maxIterations.Override(4);
+            // The project's default profile has these on, and nobody asked for them.
+            if (!profile.TryGet(out Tonemapping tones)) tones = AddTo<Tonemapping>(profile);
+            tones.mode.Override(TonemappingMode.None);
+            if (!profile.TryGet(out Vignette edge)) edge = AddTo<Vignette>(profile);
+            edge.intensity.Override(0.16f);
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        private static T AddTo<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            T part = profile.Add<T>();
+            part.name = typeof(T).Name;
+            AssetDatabase.AddObjectToAsset(part, profile);
+            return part;
+        }
+
         private static void BuildEndlessScene()
         {
             AssetDatabase.SaveAssets();
@@ -263,7 +298,7 @@ namespace ShadowStrike.Editor
             AddDash(playerObj);
 
             // Main Camera
-            GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow));
+            GameObject camObj = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(TopDownCameraFollow), typeof(GlowSetting));
             camObj.tag = "MainCamera";
             Camera cam = camObj.GetComponent<Camera>();
             cam.fieldOfView = CameraConfig.FieldOfView;
@@ -274,6 +309,10 @@ namespace ShadowStrike.Editor
             camSo.FindProperty("target").objectReferenceValue = playerObj.transform;
             camSo.ApplyModifiedPropertiesWithoutUndo();
             camFollow.SnapToTarget();
+
+            Volume glow = new GameObject("Glow", typeof(Volume)).GetComponent<Volume>();
+            glow.isGlobal = true;
+            glow.sharedProfile = GlowProfile();
 
             // EndlessHUD Canvas
             EndlessHUDController endlessHud = BuildEndlessHUDCanvas();

@@ -8,11 +8,11 @@ Palette 64×64; 4×4 16×16 cells, row 0 bottom.
 |---|---|---|---|
 | 8 Unused | 9 Steel | 10 Crate bands | 11 Dark |
 | 4 Gate red | 5 Trims and joints | 6 Ledges | 7 Boss Gold |
-| 0 Floor | 1 Wall boards | 2 Crate | 3 Paving slabs |
+| 0 Unused | 1 Wall boards | 2 Crate | 3 Unused |
 
 The cells have names in `StageKit`. A cell's alpha is how strongly it glows.
 
-Endless zones have their own copies, `Palette_Zone_1.png` to `_5`, with the floor, wall, crate, gate and light cells changed, and a material each (`Mat_Zone_n`, plus `Mat_Zone_n_Accent` for lanterns). Colours are set in `EndlessRoomBuilder`.
+Endless zones have their own copies, `Palette_Zone_1.png` to `_5`, with the wall, crate, gate and light cells changed, and a material each (`Mat_Zone_n`, plus `Mat_Zone_n_Accent` for lanterns). Colours are set in `EndlessRoomBuilder`.
 
 Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/4, (floor(index / 4) + .5)/4)`. Import: point, clamp, uncompressed, no mipmaps. The shared and zone materials use the shader `Shadow Strike/Room`.
 
@@ -50,7 +50,9 @@ Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **
 
 ## Rooms
 
-`StageKit` makes the pieces and `PlanGeometry` places them. Walls, paving and pillars are the Maze pack's models resized to a plan's measurements; crates, torii gates, lanterns, vents, bells and laser posts are made there. A piece's collider stays the plain box it always was: only looks may change here. Every piece must be symmetrical, as endless mirrors its rooms. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
+`StageKit` makes the pieces and `PlanGeometry` places them. Walls and pillars are the Maze pack's models resized to a plan's measurements; crates, torii gates, lanterns, vents, bells and laser posts are made there. A piece's collider stays the plain box it always was: only looks may change here. Every piece must be symmetrical, as endless mirrors its rooms. The ground is one seamless picture (`Tools/Ground/ground.py`: paving, gravel, earth and a noise) that `Shadow Strike/Ground` mixes in patches by place in the world, so it has no tiles and runs on from room to room. Each zone has three ground colours (`Mat_Zone_n_Ground`). When endless moves the world back, `GroundPattern` tells the shader, or the ground would jump; the sizes in the shader must keep fitting into 120 m.
+
+Bloom is a volume in the endless scene (`Art/Glow.asset`, made by `GlowProfile`) at a quarter of the screen's size; the menu's GLOW button switches all post-processing off (`GlowSetting`). Things that should spill light need a colour above 1. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
 
 ## Primitive Fallback
 

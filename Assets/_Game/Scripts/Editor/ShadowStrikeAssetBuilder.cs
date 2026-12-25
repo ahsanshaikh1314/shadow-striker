@@ -63,7 +63,7 @@ namespace ShadowStrike.Editor
             Material yellowConeMat = CreateUnlitMaterial("Mat_VisionCone_Yellow.mat", new Color(1f, 0.85f, 0.15f, 0.30f), transparent: true);
             Material redConeMat = CreateUnlitMaterial("Mat_VisionCone_Red.mat", new Color(0.95f, 0.18f, 0.18f, 0.33f), transparent: true);
             Material ringMat = CreateUnlitMaterial("Mat_TargetRing.mat", new Color(1f, 0.2f, 0.24f, 0.9f), transparent: true);
-            Material laserMat = CreateUnlitMaterial("Mat_LaserBeam.mat", new Color(1f, 0.12f, 0.15f, 1f), transparent: false);
+            Material laserMat = CreateUnlitMaterial("Mat_LaserBeam.mat", new Color(1.7f, 0.204f, 0.255f, 1f), transparent: false);
             Material projectileMat = CreateUnlitMaterial("Mat_Projectile.mat", new Color(1f, 0.35f, 0.12f, 1f), transparent: false);
             Material shadowMat = CreateUnlitMaterial("Mat_BlobShadow.mat", new Color(0f, 0f, 0f, 0.6f), transparent: true);
             shadowMat.SetTexture("_BaseMap", SoftSpot());
@@ -94,7 +94,7 @@ namespace ShadowStrike.Editor
             BuildGunnerPrefab("Guard_Hunter.prefab", sharedMat, orangeConeMat, ringMat, shadowMat, hunterSettings, weaponSettings, projectilePrefab, isBoss: false, isHunter: true);
             BuildSpecialGuards(sharedMat, ringMat, shadowMat, projectilePrefab, bombMat, poisonMat);
             BuildTurretPrefab(sharedMat, projectilePrefab);
-            _alarmLaserMat = CreateUnlitMaterial("Mat_LaserAlarm.mat", new Color(0.75f, 0.2f, 1f, 1f), transparent: false);
+            _alarmLaserMat = CreateUnlitMaterial("Mat_LaserAlarm.mat", new Color(1.3f, 0.35f, 1.7f, 1f), transparent: false);
             BuildLaserPrefab("Laser_Static.prefab", sharedMat, laserMat, isOscillating: false);
             BuildLaserPrefab("Laser_Oscillating.prefab", sharedMat, laserMat, isOscillating: true);
             BuildHidingSpotPrefab(sharedMat, CreateUnlitMaterial("Mat_HideRing.mat", new Color(0.2f, 0.95f, 0.82f, 0.85f), transparent: true));
@@ -188,6 +188,7 @@ namespace ShadowStrike.Editor
             }
 
             mat.SetTexture("_BaseMap", paletteTex);
+            mat.SetFloat("_Glow", 1.9f);
             mat.SetColor("_BaseColor", Color.white);
             EditorUtility.SetDirty(mat);
             return mat;

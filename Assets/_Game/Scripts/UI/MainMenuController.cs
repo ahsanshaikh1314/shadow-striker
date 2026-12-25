@@ -31,6 +31,8 @@ namespace ShadowStrike.UI
         [SerializeField] private TMP_Text endlessDetailLabel;
         [SerializeField] private Button fpsToggleButton;
         [SerializeField] private TMP_Text fpsToggleLabel;
+        [SerializeField] private Button glowToggleButton;
+        [SerializeField] private TMP_Text glowToggleLabel;
         [SerializeField] private Button resetProgressButton;
         [SerializeField] private TMP_Text resetProgressLabel;
         [SerializeField] private Button backToMainButton;
@@ -54,7 +56,21 @@ namespace ShadowStrike.UI
             if (fpsToggleButton != null) fpsToggleButton.onClick.AddListener(OnToggleFpsClicked);
             if (backToMainButton != null) backToMainButton.onClick.AddListener(ShowMain);
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
+            if (glowToggleButton != null)
+            {
+                glowToggleButton.onClick.AddListener(() =>
+                {
+                    GlowSetting.IsOn = !GlowSetting.IsOn;
+                    RefreshGlowLabel();
+                });
+            }
             RefreshFpsToggleLabel();
+            RefreshGlowLabel();
+        }
+
+        private void RefreshGlowLabel()
+        {
+            if (glowToggleLabel != null) glowToggleLabel.text = GlowSetting.IsOn ? "GLOW ON" : "GLOW OFF";
         }
 
         private void Start() => ShowMain();

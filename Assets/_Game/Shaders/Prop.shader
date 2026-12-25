@@ -5,7 +5,7 @@ Shader "Shadow Strike/Prop"
     Properties
     {
         [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
-        _Glow("Glow strength", Range(0, 6)) = 1.25
+        _Glow("Glow strength", Range(0, 6)) = 1.7
         [HDR] _EmissionColor("Flash", Color) = (0,0,0,0)
     }
     SubShader

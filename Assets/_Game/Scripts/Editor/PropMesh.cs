@@ -320,6 +320,7 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(material, Path);
             }
             material.shader = Shader.Find("Shadow Strike/Prop");
+            material.SetFloat("_Glow", 2f);
             EditorUtility.SetDirty(material);
             return material;
         }
