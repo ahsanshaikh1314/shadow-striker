@@ -10,6 +10,11 @@ All third-party assets imported into `Assets/_Game/Art/ThirdParty/` and `Assets/
 | Blink Free Low Poly Human and Starter Animations | `Assets/Blink/` | Blink, via the Unity Asset Store (confirm) | Unity Asset Store EULA (confirm): no redistribution in a public repository | Committed to this repo; verify terms |
 | Generated SFX and music loop | `Assets/_Game/Audio/` | Generated via `ShadowStrikeAudioBuilder` | Project / CC0 | Placeholder audio |
 | Menu and gameplay music (`path-of-the-black-wind-ancient.mp3`, `sneaky-fight.mp3`) | `Assets/_Game/Audio/` | **Unknown** (added by a teammate) | **Unknown: confirm before release** | Record the source and licence |
+| Sci-Fi Robots Bundle (Catherine, Engie, Paperman, Robert) | `Assets/Same Gev Dudios/`; lighter copies in `Assets/_Game/Art/Characters/` | Same Gev Dudios, via the Unity Asset Store (confirm) | Unity Asset Store EULA (confirm): **no redistribution in a public repository** | Enemies and three bosses |
+| Maze modular kit | `Assets/Maze/`; resized copies in `Assets/_Game/Art/Props/` | Unity Asset Store (confirm); its palette texture is Imphenzia PixPal | Unity Asset Store EULA (confirm): **no redistribution in a public repository** | Walls, floors and pillars |
+| Bloodlines UI, Modern GDR icons, UI Sounds Pack, Adjustable Slash VFX | `Assets/Alebardium/`, `Assets/Modern GDR - Free icons pack/`, `Assets/Timofei Shukshin/`, `Assets/Adjustable Slash VFX Pack/` | Unity Asset Store (confirm) | Unity Asset Store EULA (confirm): **no redistribution in a public repository** | Menus, sounds and effects |
+| Four characters (`cyber-ninja`, `cyber-samurai`, `armored-samurai-mech`, `stylized-ninja`) | `Possible Assets/*.glb`; rigged by `Tools/CharacterRig` into `Assets/_Game/ArtSource/Characters/` | **Unknown** (added by a teammate) | **Unknown: confirm before release** | The player, its skins, the Ninja, the Shogun and the Twins |
+| Spider bot and armoured figure (`LowPoly_SpiderBot_Rzenn.fbx`, `Shanks.fbx`) | `Possible Assets/`; copies in `Assets/_Game/ArtSource/` | **Unknown** (added by a teammate) | **Unknown: confirm before release** | Turrets; statues in shrines |
 | Built-in UI Font (`LegacyRuntime.ttf`) | Unity Built-in Resources | Unity Engine | Unity Companion / Built-in | Used for HUD and menus without external font imports |
 
 ## Planned Third-Party Packs (Section 8)

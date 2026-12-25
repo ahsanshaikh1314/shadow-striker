@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -7,39 +7,24 @@ using UnityEngine.Rendering;
 
 namespace ShadowStrike.Editor
 {
-    public enum BlinkCharacterRole
+    /// <summary>Everyone who can stand in the game. What each looks like is in CharacterLooks.</summary>
+    public enum CharacterRole
     {
-        Player,
-        Sentinel,
-        Gunner,
-        BossSentinel,
-        BossGunner
+        Player, StylizedNinja, WhiteSamurai,
+        Warden, Gunner, Hunter, Lookout, Sniper, Spitter, Bomber, Ninja,
+        Shogun, CannonBoss, CrimsonTwin, AzureTwin, Abbess, StormCaller, Puppeteer
     }
 
     /// <summary>
-    /// Builds URP character materials, custom Animator Controllers from the Blink Starter Pack,
-    /// and role-differentiated low-poly character models with weapons and accessories.
+    /// Builds the Animator Controllers from the Blink starter pack's animations, and stands each role's model up with one.
     /// </summary>
     [InitializeOnLoad]
     public static class ShadowStrikeAnimationBuilder
     {
         public const string AnimationsRoot = "Assets/_Game/Animations";
 
-        private const string BlinkPrefabPath = "Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/Prefabs_Humans/HumanMale_Character_FREE.prefab";
-        private const string BlinkModelPath = "Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/Meshes_Humans/HumanMale_Character.fbx";
-        private const string BlinkArmorTexPath = "Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/Textures_Humans/LowPolyArmorTexture.png";
+        internal const string BlinkPrefabPath = "Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/Prefabs_Humans/HumanMale_Character_FREE.prefab";
         private const string BlinkAnimRoot = "Assets/Blink/Art/Animations/Animations_Starter_Pack";
-
-        private struct MaterialSet
-        {
-            public Material Body;
-            public Material Hair;
-            public Material Eyes;
-            public Material Underwear;
-            public Material Armor;
-            public Material Accent;
-            public Material Steel;
-        }
 
         static ShadowStrikeAnimationBuilder()
         {
@@ -115,80 +100,19 @@ namespace ShadowStrike.Editor
             BuildBossController();
         }
 
-        public static Animator AttachBlinkCharacter(Transform visualRoot, BlinkCharacterRole role, Material sharedPaletteMat)
+        /// <summary>Puts a role's model under a character, dressed, armed and animated.</summary>
+        public static Animator AttachCharacter(Transform visualRoot, CharacterRole role)
         {
-            GameObject blinkPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BlinkPrefabPath);
-            if (blinkPrefab == null)
-            {
-                return null;
-            }
-
-            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(blinkPrefab);
-            PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            instance.name = "CharacterModel";
-            instance.transform.SetParent(visualRoot, false);
-            instance.transform.localPosition = Vector3.zero;
-            instance.transform.localRotation = Quaternion.identity;
-            instance.transform.localScale = Vector3.one;
-
-            MaterialSet mats = GetOrCreateRoleMaterials(role);
-            ApplyUrpMaterials(instance, mats);
-            ConfigureArmorAndAppearance(instance.transform, role);
-            AttachRoleAccessories(instance.transform, role, mats);
-
-            Animator animator = instance.GetComponent<Animator>();
-            if (animator == null)
-            {
-                animator = instance.AddComponent<Animator>();
-            }
-
-            Avatar avatar = FindHumanAvatar();
-            if (avatar != null)
-            {
-                animator.avatar = avatar;
-            }
-
+            Animator animator = CharacterLooks.Stand(visualRoot, role);
             animator.runtimeAnimatorController = GetControllerForRole(role);
-            animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.updateMode = AnimatorUpdateMode.Normal;
-
-            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                renderers[i].shadowCastingMode = ShadowCastingMode.Off;
-                renderers[i].receiveShadows = false;
-            }
-
             return animator;
         }
 
-        private static RuntimeAnimatorController GetControllerForRole(BlinkCharacterRole role)
+        public static RuntimeAnimatorController GetControllerForRole(CharacterRole role)
         {
-            string controllerName = role switch
-            {
-                BlinkCharacterRole.Player => "PlayerAnimator.controller",
-                BlinkCharacterRole.Sentinel => "SentinelAnimator.controller",
-                BlinkCharacterRole.Gunner => "GunnerAnimator.controller",
-                BlinkCharacterRole.BossSentinel => "BossAnimator.controller",
-                BlinkCharacterRole.BossGunner => "BossAnimator.controller",
-                _ => "PlayerAnimator.controller"
-            };
-
-            return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>($"{AnimationsRoot}/{controllerName}");
-        }
-
-        private static Avatar FindHumanAvatar()
-        {
-            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(BlinkModelPath);
-            for (int i = 0; i < assets.Length; i++)
-            {
-                if (assets[i] is Avatar avatar)
-                {
-                    return avatar;
-                }
-            }
-            return null;
+            string name = role <= CharacterRole.WhiteSamurai ? "Player" : role == CharacterRole.Warden ? "Sentinel" : role >= CharacterRole.Shogun ? "Boss" : "Gunner";
+            return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>($"{AnimationsRoot}/{name}Animator.controller");
         }
 
         private static AnimationClip LoadBlinkClip(string relativeFbxPath, string clipName)
@@ -607,327 +531,6 @@ namespace ShadowStrike.Editor
             tr.interruptionSource = TransitionInterruptionSource.Destination;
         }
 
-        private static MaterialSet GetOrCreateRoleMaterials(BlinkCharacterRole role)
-        {
-            Texture2D armorTex = AssetDatabase.LoadAssetAtPath<Texture2D>(BlinkArmorTexPath);
-
-            Material bodyMat = CreateOrUpdateUrpLit("Mat_Blink_Body_URP.mat", null, Hex("#C79274"), 0.08f, 0f);
-            Material hairMat = CreateOrUpdateUrpLit("Mat_Blink_Hair_URP.mat", null, Hex("#211D2C"), 0.1f, 0f);
-            Material eyesMat = CreateOrUpdateUrpLit("Mat_Blink_Eyes_URP.mat", null, Hex("#0A0C10"), 0.3f, 0f);
-            Material underwearMat = CreateOrUpdateUrpLit("Mat_Blink_Underwear_URP.mat", null, Hex("#242936"), 0.1f, 0f);
-            Material steelMat = CreateOrUpdateUrpLit("Mat_Blink_Steel_URP.mat", null, Hex("#C4CDD9"), 0.55f, 0.7f);
-
-            (string armorMatName, Color armorTint, float smoothness, float metallic, string accentName, Color accentColor) = role switch
-            {
-                BlinkCharacterRole.Player => ("Mat_Blink_PlayerArmor_URP.mat", Hex("#3C4A6B"), 0.2f, 0.1f, "Mat_Blink_PlayerAccent_URP.mat", Hex("#D93845")),
-                BlinkCharacterRole.Sentinel => ("Mat_Blink_SentinelArmor_URP.mat", Hex("#E8B938"), 0.35f, 0.35f, "Mat_Blink_SentinelAccent_URP.mat", Hex("#F2C94C")),
-                BlinkCharacterRole.Gunner => ("Mat_Blink_GunnerArmor_URP.mat", Hex("#D14952"), 0.28f, 0.25f, "Mat_Blink_GunnerAccent_URP.mat", Hex("#FF5938")),
-                BlinkCharacterRole.BossSentinel => ("Mat_Blink_BossSentinelArmor_URP.mat", Hex("#F2C94C"), 0.45f, 0.45f, "Mat_Blink_BossAccent_URP.mat", Hex("#FF3B3B")),
-                BlinkCharacterRole.BossGunner => ("Mat_Blink_BossGunnerArmor_URP.mat", Hex("#B83B48"), 0.42f, 0.4f, "Mat_Blink_BossAccent_URP.mat", Hex("#F2C94C")),
-                _ => ("Mat_Blink_PlayerArmor_URP.mat", Color.white, 0.2f, 0.1f, "Mat_Blink_PlayerAccent_URP.mat", Color.red)
-            };
-
-            Material armorMat = CreateOrUpdateUrpLit(armorMatName, armorTex, armorTint, smoothness, metallic);
-            Material accentMat = CreateOrUpdateUrpLit(accentName, null, accentColor, 0.25f, 0.2f);
-
-            return new MaterialSet
-            {
-                Body = bodyMat,
-                Hair = hairMat,
-                Eyes = eyesMat,
-                Underwear = underwearMat,
-                Armor = armorMat,
-                Accent = accentMat,
-                Steel = steelMat
-            };
-        }
-
-        private static Material CreateOrUpdateUrpLit(string fileName, Texture2D baseTex, Color baseColor, float smoothness, float metallic)
-        {
-            string path = $"{ShadowStrikeAssetBuilder.MaterialsRoot}/{fileName}";
-            Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
-            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(litShader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            else
-            {
-                mat.shader = litShader;
-            }
-
-            mat.SetTexture("_BaseMap", baseTex);
-            mat.SetColor("_BaseColor", baseColor);
-            mat.SetFloat("_Smoothness", smoothness);
-            mat.SetFloat("_Metallic", metallic);
-            mat.SetColor("_EmissionColor", Color.black);
-            mat.EnableKeyword("_EMISSION");
-            EditorUtility.SetDirty(mat);
-            return mat;
-        }
-
-        private static void ApplyUrpMaterials(GameObject characterRoot, MaterialSet mats)
-        {
-            SkinnedMeshRenderer[] renderers = characterRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                SkinnedMeshRenderer smr = renderers[i];
-                Material[] sharedMats = smr.sharedMaterials;
-                for (int m = 0; m < sharedMats.Length; m++)
-                {
-                    string matName = sharedMats[m] != null ? sharedMats[m].name : string.Empty;
-                    sharedMats[m] = matName switch
-                    {
-                        "Body" => mats.Body,
-                        "Hair" => mats.Hair,
-                        "Eyes" => mats.Eyes,
-                        "Underwear" => mats.Underwear,
-                        _ => mats.Armor
-                    };
-                }
-                smr.sharedMaterials = sharedMats;
-            }
-        }
-
-        private static void ConfigureArmorAndAppearance(Transform root, BlinkCharacterRole role)
-        {
-            // Reset all toggleable pieces first
-            SetChildActive(root, "Starter_Chest", false);
-            SetChildActive(root, "Starter_Pants", false);
-            SetChildActive(root, "Starter_Boots", false);
-
-            SetChildActive(root, "PlateSet1_Helmet", false);
-            SetChildActive(root, "PlateSet1_Chest", false);
-            SetChildActive(root, "PlateSet1_Shoulders", false);
-            SetChildActive(root, "PlateSet1_Gloves", false);
-            SetChildActive(root, "PlateSet1_Pants", false);
-            SetChildActive(root, "PlateSet1_Boots", false);
-
-            SetChildActive(root, "Hair7", false);
-            SetChildActive(root, "Beard6", false);
-            SetChildActive(root, "Moustache4", false);
-
-            switch (role)
-            {
-                case BlinkCharacterRole.Player:
-                    SetChildActive(root, "Starter_Chest", true);
-                    SetChildActive(root, "Starter_Pants", true);
-                    SetChildActive(root, "Starter_Boots", true);
-                    SetChildActive(root, "PlateSet1_Gloves", true);
-                    SetChildActive(root, "Hair7", true);
-                    break;
-
-                case BlinkCharacterRole.Sentinel:
-                    SetChildActive(root, "PlateSet1_Helmet", true);
-                    SetChildActive(root, "PlateSet1_Chest", true);
-                    SetChildActive(root, "PlateSet1_Gloves", true);
-                    SetChildActive(root, "PlateSet1_Pants", true);
-                    SetChildActive(root, "PlateSet1_Boots", true);
-                    break;
-
-                case BlinkCharacterRole.Gunner:
-                    SetChildActive(root, "Starter_Chest", true);
-                    SetChildActive(root, "PlateSet1_Shoulders", true);
-                    SetChildActive(root, "PlateSet1_Gloves", true);
-                    SetChildActive(root, "PlateSet1_Pants", true);
-                    SetChildActive(root, "PlateSet1_Boots", true);
-                    SetChildActive(root, "Hair7", true);
-                    SetChildActive(root, "Beard6", true);
-                    SetChildActive(root, "Moustache4", true);
-                    break;
-
-                case BlinkCharacterRole.BossSentinel:
-                case BlinkCharacterRole.BossGunner:
-                    SetChildActive(root, "PlateSet1_Helmet", true);
-                    SetChildActive(root, "PlateSet1_Chest", true);
-                    SetChildActive(root, "PlateSet1_Shoulders", true);
-                    SetChildActive(root, "PlateSet1_Gloves", true);
-                    SetChildActive(root, "PlateSet1_Pants", true);
-                    SetChildActive(root, "PlateSet1_Boots", true);
-                    break;
-            }
-        }
-
-        private static void AttachRoleAccessories(Transform root, BlinkCharacterRole role, MaterialSet mats)
-        {
-            Transform rightHand = FindDeepChild(root, "jointItemR");
-            Transform leftHand = FindDeepChild(root, "jointItemL");
-            Transform headBone = FindDeepChild(root, "Head_M");
-            Transform spineBone = FindDeepChild(root, "Spine2_M");
-
-            switch (role)
-            {
-                case BlinkCharacterRole.Player:
-                    if (rightHand != null)
-                    {
-                        BuildKatana(rightHand, mats.Steel, mats.Accent, lengthScale: 1.0f);
-                    }
-                    if (leftHand != null)
-                    {
-                        BuildKatana(leftHand, mats.Steel, mats.Accent, lengthScale: 0.62f);
-                    }
-                    if (headBone != null)
-                    {
-                        AttachWorldAlignedPart("NinjaMask", headBone, PrimitiveType.Cube, mats.Underwear,
-                            headBone.position + new Vector3(0f, 0.08f, 0.02f), new Vector3(0.24f, 0.13f, 0.23f));
-                        AttachWorldAlignedPart("NinjaHeadband", headBone, PrimitiveType.Cube, mats.Accent,
-                            headBone.position + new Vector3(0f, 0.21f, 0f), new Vector3(0.26f, 0.06f, 0.26f));
-                    }
-                    if (spineBone != null)
-                    {
-                        AttachWorldAlignedPart("ScarfTail", spineBone, PrimitiveType.Cube, mats.Accent,
-                            spineBone.position + new Vector3(0f, 0.09f, -0.22f), new Vector3(0.16f, 0.06f, 0.44f),
-                            Quaternion.Euler(18f, 0f, 0f));
-                    }
-                    break;
-
-                case BlinkCharacterRole.Sentinel:
-                    if (rightHand != null)
-                    {
-                        BuildSentinelHalberd(rightHand, mats.Steel, mats.Accent);
-                    }
-                    break;
-
-                case BlinkCharacterRole.Gunner:
-                    if (rightHand != null)
-                    {
-                        BuildCrossbowRifle(rightHand, mats.Steel, mats.Accent);
-                    }
-                    break;
-
-                case BlinkCharacterRole.BossSentinel:
-                case BlinkCharacterRole.BossGunner:
-                    if (rightHand != null)
-                    {
-                        BuildBossGreatsword(rightHand, mats.Steel, mats.Accent);
-                    }
-                    if (headBone != null)
-                    {
-                        AttachWorldAlignedPart("BossCrown", headBone, PrimitiveType.Cube, mats.Accent,
-                            headBone.position + new Vector3(0f, 0.34f, 0f), new Vector3(0.28f, 0.14f, 0.28f));
-                        AttachWorldAlignedPart("BossHornL", headBone, PrimitiveType.Cube, mats.Accent,
-                            headBone.position + new Vector3(-0.18f, 0.35f, 0.05f), new Vector3(0.06f, 0.22f, 0.06f),
-                            Quaternion.Euler(15f, 0f, 25f));
-                        AttachWorldAlignedPart("BossHornR", headBone, PrimitiveType.Cube, mats.Accent,
-                            headBone.position + new Vector3(0.18f, 0.35f, 0.05f), new Vector3(0.06f, 0.22f, 0.06f),
-                            Quaternion.Euler(15f, 0f, -25f));
-                    }
-                    break;
-            }
-        }
-
-        private static void BuildKatana(Transform handJoint, Material bladeMat, Material hiltMat, float lengthScale)
-        {
-            GameObject weapon = new GameObject("Katana");
-            weapon.transform.SetParent(handJoint, false);
-            weapon.transform.localPosition = Vector3.zero;
-            weapon.transform.localRotation = Quaternion.identity;
-
-            CreateWeaponPrimitive("Hilt", weapon.transform, PrimitiveType.Cube, hiltMat,
-                new Vector3(0f, 0f, -0.02f), new Vector3(0.035f, 0.035f, 0.22f));
-            CreateWeaponPrimitive("Guard", weapon.transform, PrimitiveType.Cube, hiltMat,
-                new Vector3(0f, 0f, 0.10f), new Vector3(0.09f, 0.09f, 0.025f));
-            CreateWeaponPrimitive("Blade", weapon.transform, PrimitiveType.Cube, bladeMat,
-                new Vector3(0f, 0.01f, 0.10f + 0.36f * lengthScale), new Vector3(0.022f, 0.055f, 0.72f * lengthScale));
-        }
-
-        private static void BuildSentinelHalberd(Transform handJoint, Material steelMat, Material accentMat)
-        {
-            GameObject weapon = new GameObject("SentinelHalberd");
-            weapon.transform.SetParent(handJoint, false);
-
-            CreateWeaponPrimitive("Shaft", weapon.transform, PrimitiveType.Cube, accentMat,
-                new Vector3(0f, 0f, 0.25f), new Vector3(0.045f, 0.045f, 1.35f));
-            CreateWeaponPrimitive("AxeHead", weapon.transform, PrimitiveType.Cube, steelMat,
-                new Vector3(0f, 0.07f, 0.85f), new Vector3(0.03f, 0.24f, 0.30f));
-            CreateWeaponPrimitive("SpearTip", weapon.transform, PrimitiveType.Cube, steelMat,
-                new Vector3(0f, 0f, 1.02f), new Vector3(0.035f, 0.06f, 0.26f));
-        }
-
-        private static void BuildCrossbowRifle(Transform handJoint, Material steelMat, Material accentMat)
-        {
-            GameObject weapon = new GameObject("GunnerCrossbow");
-            weapon.transform.SetParent(handJoint, false);
-
-            CreateWeaponPrimitive("Stock", weapon.transform, PrimitiveType.Cube, steelMat,
-                new Vector3(0f, 0.02f, 0.22f), new Vector3(0.08f, 0.09f, 0.65f));
-            CreateWeaponPrimitive("BowArm", weapon.transform, PrimitiveType.Cube, accentMat,
-                new Vector3(0f, 0.03f, 0.50f), new Vector3(0.55f, 0.045f, 0.06f));
-            CreateWeaponPrimitive("CoreGlow", weapon.transform, PrimitiveType.Cube, accentMat,
-                new Vector3(0f, 0.07f, 0.35f), new Vector3(0.05f, 0.04f, 0.32f));
-        }
-
-        private static void BuildBossGreatsword(Transform handJoint, Material steelMat, Material accentMat)
-        {
-            GameObject weapon = new GameObject("BossGreatsword");
-            weapon.transform.SetParent(handJoint, false);
-
-            CreateWeaponPrimitive("Hilt", weapon.transform, PrimitiveType.Cube, accentMat,
-                new Vector3(0f, 0f, -0.04f), new Vector3(0.05f, 0.05f, 0.3f));
-            CreateWeaponPrimitive("Crossguard", weapon.transform, PrimitiveType.Cube, accentMat,
-                new Vector3(0f, 0f, 0.12f), new Vector3(0.24f, 0.07f, 0.05f));
-            CreateWeaponPrimitive("Blade", weapon.transform, PrimitiveType.Cube, steelMat,
-                new Vector3(0f, 0f, 0.64f), new Vector3(0.05f, 0.13f, 0.98f));
-        }
-
-        private static void CreateWeaponPrimitive(string name, Transform parent, PrimitiveType type, Material mat, Vector3 localPos, Vector3 localScale)
-        {
-            GameObject obj = GameObject.CreatePrimitive(type);
-            obj.name = name;
-            Object.DestroyImmediate(obj.GetComponent<Collider>());
-            obj.transform.SetParent(parent, false);
-            obj.transform.localPosition = localPos;
-            obj.transform.localScale = localScale;
-            MeshRenderer mr = obj.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-        }
-
-        private static void AttachWorldAlignedPart(string name, Transform boneParent, PrimitiveType type, Material mat, Vector3 worldPos, Vector3 worldScale, Quaternion? worldRot = null)
-        {
-            GameObject obj = GameObject.CreatePrimitive(type);
-            obj.name = name;
-            Object.DestroyImmediate(obj.GetComponent<Collider>());
-            obj.transform.position = worldPos;
-            obj.transform.rotation = worldRot ?? Quaternion.identity;
-            obj.transform.localScale = worldScale;
-            obj.transform.SetParent(boneParent, true);
-
-            MeshRenderer mr = obj.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-        }
-
-        private static void SetChildActive(Transform root, string childName, bool active)
-        {
-            Transform found = FindDeepChild(root, childName);
-            if (found != null)
-            {
-                found.gameObject.SetActive(active);
-            }
-        }
-
-        private static Transform FindDeepChild(Transform parent, string name)
-        {
-            if (parent.name == name)
-            {
-                return parent;
-            }
-
-            for (int i = 0; i < parent.childCount; i++)
-            {
-                Transform result = FindDeepChild(parent.GetChild(i), name);
-                if (result != null)
-                {
-                    return result;
-                }
-            }
-            return null;
-        }
-
         private static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))
@@ -940,12 +543,6 @@ namespace ShadowStrike.Editor
             {
                 AssetDatabase.CreateFolder(parent, folder);
             }
-        }
-
-        private static Color Hex(string hex)
-        {
-            ColorUtility.TryParseHtmlString(hex, out Color c);
-            return c;
         }
     }
 }

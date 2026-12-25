@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ShadowStrike.Editor
+{
+    /// <summary>
+    /// Builds a small model out of simple shapes, all in one mesh and one material: colours are kept in the
+    /// vertices, and a colour's alpha says how strongly it glows (see Prop.shader).
+    /// </summary>
+    internal sealed class PropMesh
+    {
+        public const string Root = "Assets/_Game/Art/Props";
+
+        private readonly List<Vector3> _vertices = new List<Vector3>();
+        private readonly List<Vector3> _normals = new List<Vector3>();
+        private readonly List<Color> _colours = new List<Color>();
+        private readonly List<int> _triangles = new List<int>();
+
+        public static Color Glow(Color colour, float strength = 1f) => new Color(colour.r, colour.g, colour.b, strength);
+        public static Color Matt(Color colour) => new Color(colour.r, colour.g, colour.b, 0f);
+        public static Color Matt(string hex) { ColorUtility.TryParseHtmlString(hex, out Color c); return Matt(c); }
+
+        // Every face has its own corners, which keeps edges crisp.
+        private void Face(Matrix4x4 m, Color colour, params Vector3[] corners)
+        {
+            int first = _vertices.Count;
+            foreach (Vector3 corner in corners) _vertices.Add(m.MultiplyPoint3x4(corner));
+            Vector3 normal = Vector3.Cross(_vertices[first + 1] - _vertices[first], _vertices[first + 2] - _vertices[first]).normalized;
+            for (int i = 0; i < corners.Length; i++) { _normals.Add(normal); _colours.Add(colour); }
+            for (int i = 2; i < corners.Length; i++) { _triangles.Add(first); _triangles.Add(first + i - 1); _triangles.Add(first + i); }
+        }
+
+        public PropMesh Box(Vector3 at, Vector3 size, Color colour, Vector3 euler = default) => Taper(at, size, Vector2.one, colour, euler);
+
+        /// <summary>A box whose top is this share of its base.</summary>
+        public PropMesh Taper(Vector3 at, Vector3 size, Vector2 top, Color colour, Vector3 euler = default)
+        {
+            Matrix4x4 m = Matrix4x4.TRS(at, Quaternion.Euler(euler), size);
+            float x = 0.5f * top.x, z = 0.5f * top.y;
+            Vector3 a = new Vector3(-.5f, -.5f, -.5f), b = new Vector3(.5f, -.5f, -.5f), c = new Vector3(.5f, -.5f, .5f), d = new Vector3(-.5f, -.5f, .5f);
+            Vector3 e = new Vector3(-x, .5f, -z), f = new Vector3(x, .5f, -z), g = new Vector3(x, .5f, z), h = new Vector3(-x, .5f, z);
+            Face(m, colour, a, b, c, d);
+            Face(m, colour, h, g, f, e);
+            Face(m, colour, a, e, f, b);
+            Face(m, colour, b, f, g, c);
+            Face(m, colour, c, g, h, d);
+            Face(m, colour, d, h, e, a);
+            return this;
+        }
+
+        /// <summary>Along y. The two radii may differ, down to a point.</summary>
+        public PropMesh Tube(Vector3 at, float bottom, float top, float height, Color colour, Vector3 euler = default, int sides = 8)
+        {
+            Matrix4x4 m = Matrix4x4.TRS(at, Quaternion.Euler(euler), Vector3.one);
+            var low = new Vector3[sides];
+            var high = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / sides;
+                Vector3 way = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                low[i] = way * bottom - Vector3.up * height * 0.5f;
+                high[i] = way * top + Vector3.up * height * 0.5f;
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int k = (i + 1) % sides;
+                if (top < 0.001f) Face(m, colour, low[i], high[i], low[k]);
+                else if (bottom < 0.001f) Face(m, colour, low[i], high[i], high[k]);
+                else Face(m, colour, low[i], high[i], high[k], low[k]);
+            }
+            if (bottom > 0.001f) Face(m, colour, low);
+            System.Array.Reverse(high);
+            if (top > 0.001f) Face(m, colour, high);
+            return this;
+        }
+
+        public PropMesh Ball(Vector3 at, float radius, Color colour, int sides = 8)
+        {
+            const int Rows = 4;
+            Matrix4x4 m = Matrix4x4.Translate(at);
+            Vector3 On(int row, int side)
+            {
+                float up = Mathf.PI * row / Rows, round = side * Mathf.PI * 2f / sides;
+                return new Vector3(Mathf.Sin(up) * Mathf.Cos(round), Mathf.Cos(up), Mathf.Sin(up) * Mathf.Sin(round)) * radius;
+            }
+            for (int row = 0; row < Rows; row++)
+            {
+                for (int s = 0; s < sides; s++)
+                {
+                    if (row == 0) Face(m, colour, On(0, 0), On(1, s + 1), On(1, s));
+                    else if (row == Rows - 1) Face(m, colour, On(row, s), On(row, s + 1), On(Rows, 0));
+                    else Face(m, colour, On(row, s), On(row, s + 1), On(row + 1, s + 1), On(row + 1, s));
+                }
+            }
+            return this;
+        }
+
+        /// <summary>A flat-sided ring round y.</summary>
+        public PropMesh Ring(Vector3 at, float radius, float thickness, Color colour, Vector3 euler = default, int sides = 18)
+        {
+            Matrix4x4 m = Matrix4x4.TRS(at, Quaternion.Euler(euler), Vector3.one);
+            float t = thickness * 0.5f;
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides, b = (i + 1) * Mathf.PI * 2f / sides;
+                Vector3 u = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), v = new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)), up = Vector3.up * t;
+                Vector3 uo = u * (radius + t), ui = u * (radius - t), vo = v * (radius + t), vi = v * (radius - t);
+                Face(m, colour, uo - up, uo + up, vo + up, vo - up);
+                Face(m, colour, vi - up, vi + up, ui + up, ui - up);
+                Face(m, colour, uo + up, ui + up, vi + up, vo + up);
+                Face(m, colour, vo - up, vi - up, ui - up, uo - up);
+            }
+            return this;
+        }
+
+        /// <summary>A sword one unit long, thick and wide, to be stretched to size: it curves up toward its tip.</summary>
+        public PropMesh Blade(Color steel, Color edge)
+        {
+            const int Steps = 6;
+            for (int i = 0; i < Steps; i++)
+            {
+                Vector3[] Cut(int k)
+                {
+                    float t = (float)k / Steps, z = t - 0.5f, rise = t * t * 0.55f, tall = k == Steps ? 0.02f : 0.5f;
+                    return new[] { new Vector3(-0.5f, rise + tall - 0.35f, z), new Vector3(0.5f, rise + tall - 0.35f, z), new Vector3(0f, rise - 0.35f, z) };
+                }
+                Vector3[] a = Cut(i), b = Cut(i + 1);
+                Matrix4x4 m = Matrix4x4.identity;
+                Face(m, steel, a[0], b[0], b[1], a[1]);
+                Face(m, edge, a[1], b[1], b[2], a[2]);
+                Face(m, edge, a[2], b[2], b[0], a[0]);
+                if (i == 0) Face(m, steel, a[0], a[1], a[2]);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// Adds a model file. <paramref name="paint"/> is given each piece's name, its material's and its colour there,
+        /// and answers what to paint it, or null to leave it out.
+        /// </summary>
+        public PropMesh Model(string path, Matrix4x4 at, System.Func<string, string, Vector2, Color?> paint)
+        {
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (source == null) throw new FileNotFoundException(path);
+            foreach (MeshRenderer part in source.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                Mesh mesh = Readable(part.GetComponent<MeshFilter>().sharedMesh);
+                Vector3[] vertices = mesh.vertices, normals = mesh.normals;
+                Vector2[] uv = mesh.uv;
+                Matrix4x4 to = at * source.transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
+                bool mirrored = to.determinant < 0f;
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                {
+                    Material material = part.sharedMaterials[Mathf.Min(s, part.sharedMaterials.Length - 1)];
+                    var now = new Dictionary<int, int>();
+                    int[] triangles = mesh.GetTriangles(s);
+                    for (int i = 0; i < triangles.Length; i++)
+                    {
+                        int from = triangles[mirrored ? i / 3 * 3 + 2 - i % 3 : i];
+                        if (!now.TryGetValue(from, out int index))
+                        {
+                            Color? colour = paint(part.name, material != null ? material.name : string.Empty, uv.Length > 0 ? uv[from] : Vector2.zero);
+                            now[from] = index = colour == null ? -1 : _vertices.Count;
+                            if (colour != null)
+                            {
+                                _vertices.Add(to.MultiplyPoint3x4(vertices[from]));
+                                _normals.Add(to.inverse.transpose.MultiplyVector(normals[from]).normalized);
+                                _colours.Add(colour.Value);
+                            }
+                        }
+                        if (index >= 0) _triangles.Add(index);
+                    }
+                }
+                Object.DestroyImmediate(mesh);
+            }
+            return this;
+        }
+
+        /// <summary>A copy whose corners can be read, which a pack's own import settings may forbid.</summary>
+        public static Mesh Readable(Mesh mesh)
+        {
+            Mesh copy = Object.Instantiate(mesh);
+            var so = new SerializedObject(copy);
+            so.FindProperty("m_IsReadable").boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return copy;
+        }
+
+        public Bounds Bounds
+        {
+            get
+            {
+                var bounds = new Bounds(_vertices[0], Vector3.zero);
+                foreach (Vector3 v in _vertices) bounds.Encapsulate(v);
+                return bounds;
+            }
+        }
+
+        /// <summary>Adds another model, moved.</summary>
+        public PropMesh Add(PropMesh other, Matrix4x4 at)
+        {
+            int first = _vertices.Count;
+            foreach (Vector3 v in other._vertices) _vertices.Add(at.MultiplyPoint3x4(v));
+            foreach (Vector3 n in other._normals) _normals.Add(at.MultiplyVector(n).normalized);
+            _colours.AddRange(other._colours);
+            foreach (int t in other._triangles) _triangles.Add(first + t);
+            return this;
+        }
+
+        public Mesh Save(string name)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(_vertices);
+            mesh.SetNormals(_normals);
+            mesh.SetColors(_colours);
+            mesh.SetTriangles(_triangles, 0);
+            mesh.RecalculateBounds();
+            return SaveInPlace(mesh, $"{Root}/{name}.asset");
+        }
+
+        /// <summary>Writes a mesh, or any other asset, over the old one so that whatever points at it still does.</summary>
+        public static T SaveInPlace<T>(T asset, string path) where T : Object
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            T existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(asset, path);
+                return asset;
+            }
+            // Copied whole, a mesh of another size keeps some of the old one's corners, so it is emptied and filled again.
+            if (asset is Mesh from && existing is Mesh to) Refill(from, to);
+            else
+            {
+                string name = existing.name;
+                EditorUtility.CopySerialized(asset, existing);
+                existing.name = name;
+            }
+            Object.DestroyImmediate(asset);
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
+
+        private static void Refill(Mesh from, Mesh to)
+        {
+            to.Clear();
+            to.indexFormat = from.indexFormat;
+            to.vertices = from.vertices;
+            to.normals = from.normals;
+            to.uv = from.uv;
+            to.colors = from.colors;
+            to.boneWeights = from.boneWeights;
+            to.bindposes = from.bindposes;
+            to.subMeshCount = from.subMeshCount;
+            for (int i = 0; i < from.subMeshCount; i++) to.SetTriangles(from.GetTriangles(i), i);
+            to.RecalculateBounds();
+        }
+
+        /// <summary>The material every prop shares.</summary>
+        public static Material Material()
+        {
+            const string Path = "Assets/_Game/Art/Materials/Mat_Prop.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(Path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Shadow Strike/Prop"));
+                AssetDatabase.CreateAsset(material, Path);
+            }
+            material.shader = Shader.Find("Shadow Strike/Prop");
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        public static GameObject Place(string name, Transform parent, Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, Material material = null)
+        {
+            var obj = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localRotation = rotation;
+            obj.transform.localScale = scale;
+            obj.GetComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer look = obj.GetComponent<MeshRenderer>();
+            look.sharedMaterial = material != null ? material : Material();
+            look.shadowCastingMode = ShadowCastingMode.Off;
+            look.receiveShadows = false;
+            return obj;
+        }
+    }
+}

@@ -12,7 +12,7 @@ Read [`docs/project-state.md`](docs/project-state.md) for where the work stands,
 
 ## Design Rule: Campaign and Endless Stay Consistent
 
-Work on the campaign levels comes first, but **every feature must also be designed for endless mode** and behave consistently there. This covers enemies, health and damage, abilities, hazards, pickups, level pieces and HUD. Before calling a feature done, say how it works in endless (`Scripts/Endless/`, `ShadowStrikeEndlessBuilder`), even if the endless part is built later.
+**The campaign is on hold and may be removed (owner, 2026-12-25): work on and test endless mode only, and leave the campaign as it is.** Shared pieces should still not break it. This covers enemies, health and damage, abilities, hazards, pickups, level pieces and HUD. Before calling a feature done, say how it works in endless (`Scripts/Endless/`, `ShadowStrikeEndlessBuilder`), even if the endless part is built later.
 
 - Endless is its own roguelike: it adds growth (health points, levels, storm) on top of the shared pieces, off by default in `RunModifiers`. See [`docs/endless.md`](docs/endless.md).
 - Put behaviour in shared components, settings and prefabs, never in campaign-only code.

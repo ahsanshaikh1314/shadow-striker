@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ShadowStrike.Hazards
 {
     /// <summary>
-    /// A camera gun on the wall that sweeps to and fro and fires on sight. It cannot be killed;
+    /// A machine that sits still, sweeps its eye to and fro and fires on sight. It cannot be killed;
     /// some have a floor switch that powers them down.
     /// </summary>
     [RequireComponent(typeof(VisionSensor))]
@@ -21,6 +21,8 @@ namespace ShadowStrike.Hazards
         [SerializeField] private Projectile projectilePrefab;
         [SerializeField] private WeaponSettings weapon;
         [SerializeField] private Transform muzzle;
+        [Tooltip("What stays put while the rest turns.")]
+        [SerializeField] private Transform stand;
         [SerializeField] private Material telegraphMaterial;
 
         private VisionSensor _sensor;
@@ -126,6 +128,7 @@ namespace ShadowStrike.Hazards
                 _pause = EndPause;
             }
             transform.rotation = _baseRotation * Quaternion.Euler(0f, _angle, 0f);
+            if (stand != null) stand.rotation = _baseRotation;
         }
 
         /// <summary>Cuts the power for a while; pass float.MaxValue to leave it off.</summary>
@@ -170,6 +173,7 @@ namespace ShadowStrike.Hazards
             _cooldown = 0f;
             _offTimer = 0f;
             transform.rotation = _baseRotation;
+            if (stand != null) stand.rotation = _baseRotation;
             SetPowered(true);
         }
     }

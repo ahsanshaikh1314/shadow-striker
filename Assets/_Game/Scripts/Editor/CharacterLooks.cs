@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace ShadowStrike.Editor
+{
+    /// <summary>
+    /// Who looks like what: the model, its colours, its size, and what it carries. The rule that keeps a fight
+    /// readable: teal light is the player's, and never an enemy's.
+    /// </summary>
+    internal static class CharacterLooks
+    {
+        private const int Hero = 10000;  // triangles, at most: the player and the bosses
+        private const int Grunt = 6000;  // everyone who comes in numbers
+        private const int Wiry = 9000;   // the Bomber: its thin arms fall apart with fewer, and few come at once
+
+        private sealed class Look
+        {
+            public string Model;
+            public int Triangles = Grunt;
+            public float Size = 1f;
+            public Func<Color, float, Color> Paint = (c, glow) => c;
+            public Color Glow, Edge;
+            public Action<Transform, Look> Arm = (body, look) => { };
+        }
+
+        private static readonly Color Teal = Hex("#28F0DC"), Red = Hex("#FF2A2F"), Amber = Hex("#FFA51E"), Orange = Hex("#FF6A14"), Pink = Hex("#FF5CB8"),
+            Violet = Hex("#9A5CFF"), Green = Hex("#7CFF3A"), Gold = Hex("#FFC23D"), Azure = Hex("#3D8BFF"), Cyan = Hex("#7DE3FF"), Magenta = Hex("#F03DE0");
+
+        private static readonly Dictionary<CharacterRole, Look> Looks = new Dictionary<CharacterRole, Look>
+        {
+            { CharacterRole.Player, new Look { Model = "cyber-ninja", Triangles = Hero, Glow = Teal, Edge = Teal * 0.55f, Paint = (c, g) => Lift(c, 0.72f, 0f), Arm = Katanas } },
+            { CharacterRole.StylizedNinja, new Look { Model = "stylized-ninja", Triangles = Hero, Glow = Orange, Edge = Teal * 0.5f, Paint = (c, g) => Lift(c, 1.0f, 0.01f), Arm = Katanas } },
+            { CharacterRole.WhiteSamurai, new Look { Model = "cyber-samurai", Triangles = Hero, Glow = Teal, Edge = Teal * 0.45f, Paint = Bone, Arm = Katanas } },
+
+            { CharacterRole.Ninja, new Look { Model = "cyber-ninja", Glow = Red, Edge = Red * 0.5f, Paint = (c, g) => g > 0.15f ? Red * Grey(c) : Lift(Tint(c, Hex("#C99AA0")), 0.6f, 0.01f), Arm = Katanas } },
+            { CharacterRole.Warden, Robot("Paperman", Amber, "#3B3B49", "#C9C2B2", 1.06f, Halberd) },
+            { CharacterRole.Gunner, Robot("Robert", Red, "#3A3745", "#D0C6CC", 1f, Blaster) },
+            { CharacterRole.Hunter, Robot("Robert", Orange, "#4A3A30", "#D8C2A8", 1f, Blaster) },
+            { CharacterRole.Lookout, Robot("Robert", Pink, "#44364F", "#DCC8E0", 0.94f, Blaster) },
+            { CharacterRole.Sniper, Robot("Catherine", Violet, "#3A3656", "#B9B0DA", 1.04f, Rifle) },
+            { CharacterRole.Spitter, Robot("Catherine", Green, "#324636", "#BFD6B2", 1f, Sprayer) },
+            { CharacterRole.Bomber, Robot("Engie", Orange, "#57504A", "#CDC3B6", 1.04f, Bombs, Wiry) },
+
+            { CharacterRole.Shogun, new Look { Model = "samurai-mech", Triangles = Hero, Size = 1.45f, Glow = Gold, Edge = Orange * 0.45f, Paint = (c, g) => Lift(c, 1.15f, 0.01f) } },
+            { CharacterRole.CannonBoss, Boss("Paperman", Gold, "#2C2B36", "#A89C80", 1.5f, Cannon) },
+            { CharacterRole.CrimsonTwin, new Look { Model = "cyber-samurai", Triangles = Hero, Size = 1.18f, Glow = Red, Edge = Red * 0.5f, Paint = (c, g) => g > 0.15f ? Red * Grey(c) : Lift(c, 1.15f, 0f), Arm = Katanas } },
+            { CharacterRole.AzureTwin, new Look { Model = "cyber-samurai", Triangles = Hero, Size = 1.18f, Glow = Azure, Edge = Azure * 0.3f, Paint = (c, g) => Lift(new Color(c.b * 0.55f, c.g * 0.75f + c.r * 0.12f, c.r), 1.2f, 0f), Arm = Katanas } },
+            { CharacterRole.Abbess, Boss("Catherine", Gold, "#2A2733", "#C2AC74", 1.5f, HaloAndBells) },
+            { CharacterRole.StormCaller, Boss("Robert", Cyan, "#2B3A58", "#B4CCEC", 1.5f, Rods) },
+            { CharacterRole.Puppeteer, Boss("Engie", Magenta, "#40304E", "#BFA8D4", 1.4f, Strings) }
+        };
+
+        /// <summary>How high a role stands.</summary>
+        public static float TopOf(CharacterRole role) => 1.9f * Looks[role].Size;
+
+        public static Animator Stand(Transform parent, CharacterRole role)
+        {
+            Look look = Looks[role];
+            Material material = CharacterModelBuilder.Paint(look.Model, role.ToString(), look.Paint, look.Glow, look.Edge);
+            Animator animator = CharacterModelBuilder.Stand(parent, look.Model, look.Triangles, material);
+            look.Arm(animator.transform, look);
+            animator.transform.localScale = Vector3.one * look.Size;
+            return animator;
+        }
+
+        // ------------------------------------------------------------------------------------ colours
+
+        private static Look Robot(string model, Color light, string dark, string plate, float size, Action<Transform, Look> arm, int triangles = Grunt) => new Look
+        {
+            Model = model, Triangles = triangles, Size = size, Glow = light, Edge = light * 0.22f, Paint = Chart(light, Hex(dark), Hex(plate)), Arm = arm
+        };
+
+        private static Look Boss(string model, Color light, string dark, string plate, float size, Action<Transform, Look> arm)
+        {
+            Look look = Robot(model, light, dark, plate, size, arm);
+            look.Triangles = Hero;
+            look.Edge = light * 0.38f;
+            return look;
+        }
+
+        // A robot's picture is a chart of a few flat colours: its dark parts, its plates, and its trim.
+        private static Func<Color, float, Color> Chart(Color light, Color dark, Color plate) => (c, glow) =>
+        {
+            Color.RGBToHSV(c, out _, out float strong, out float bright);
+            if (glow > 0.2f) return light;
+            if (strong > 0.45f) return Color.Lerp(light, Color.black, 0.22f + 0.4f * (1f - bright));
+            return bright < 0.5f ? dark : plate * Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(0.5f, 0.9f, bright));
+        };
+
+        // Red armour turns the colour of bone; the dark parts and the light stay.
+        private static Color Bone(Color c, float glow)
+        {
+            if (glow > 0.15f) return c;
+            float red = Mathf.InverseLerp(1.12f, 1.5f, (c.r + 0.02f) / (Mathf.Max(c.g, c.b) + 0.02f));
+            return Color.Lerp(Lift(c, 1.2f, 0.01f), Hex("#F2EDE2") * (0.3f + c.r * 1.25f), red);
+        }
+
+        private static float Grey(Color c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+        private static Color Lift(Color c, float by, float add) => new Color(c.r * by + add, c.g * by + add, c.b * by + add);
+        private static Color Tint(Color c, Color by) => new Color(c.r * by.r, c.g * by.g, c.b * by.b) * 1.3f;
+
+        private static Color Hex(string hex)
+        {
+            ColorUtility.TryParseHtmlString(hex, out Color c);
+            return c;
+        }
+
+        // ------------------------------------------------------------------------------------ what they carry
+        // A grip's z runs along the weapon, as it did for the character these animations were made for.
+
+        private static readonly Color Steel = PropMesh.Matt("#7C8699"), Dark = PropMesh.Matt("#20222B"), Wood = PropMesh.Matt("#3A2B28");
+
+        private static Transform Find(Transform body, string name)
+        {
+            foreach (Transform part in body.GetComponentsInChildren<Transform>(true)) if (part.name == name) return part;
+            throw new MissingMemberException(name);
+        }
+
+        private static void Give(Transform body, string bone, string name, PropMesh model, Vector3 at = default, Vector3 euler = default, float size = 1f) =>
+            PropMesh.Place(name, Find(body, bone), model.Save($"Prop_{name}_{body.parent.root.name}"), at, Quaternion.Euler(euler), Vector3.one * size);
+
+        // Weapon.ShowIn finds these by name and stretches the blade.
+        private static void Katanas(Transform body, Look look)
+        {
+            string key = ColorUtility.ToHtmlStringRGB(look.Glow);
+            Mesh hilt = new PropMesh().Box(new Vector3(0f, 0f, -0.03f), new Vector3(0.036f, 0.045f, 0.24f), Dark)
+                .Box(new Vector3(0f, 0f, 0.095f), new Vector3(0.10f, 0.12f, 0.022f), PropMesh.Matt(look.Glow * 0.6f)).Save($"Prop_Hilt_{key}");
+            Mesh blade = new PropMesh().Blade(PropMesh.Matt("#C9D3E2"), PropMesh.Glow(look.Glow)).Save($"Prop_Blade_{key}");
+            foreach ((string grip, float length) in new[] { ("jointItemR", 1f), ("jointItemL", 0.62f) })
+            {
+                Transform sword = new GameObject("Katana").transform;
+                sword.SetParent(Find(body, grip), false);
+                PropMesh.Place("Hilt", sword, hilt, Vector3.zero, Quaternion.identity, Vector3.one);
+                PropMesh.Place("Blade", sword, blade, new Vector3(0f, 0.01f, 0.10f + 0.36f * length), Quaternion.identity, new Vector3(0.034f, 0.10f, 0.72f * length));
+            }
+        }
+
+        private static void Halberd(Transform body, Look look) => Give(body, "jointItemR", "Halberd", new PropMesh()
+            .Tube(new Vector3(0f, 0f, 0.25f), 0.024f, 0.024f, 1.5f, Wood, new Vector3(90f, 0f, 0f), 6)
+            .Taper(new Vector3(0f, 0.15f, 0.84f), new Vector3(0.03f, 0.24f, 0.17f), new Vector2(0.6f, 2f), Steel)
+            .Box(new Vector3(0f, 0.275f, 0.84f), new Vector3(0.022f, 0.03f, 0.36f), PropMesh.Glow(look.Glow))
+            .Taper(new Vector3(0f, -0.09f, 0.86f), new Vector3(0.03f, 0.05f, 0.14f), new Vector2(1f, 0.2f), Steel, new Vector3(180f, 0f, 0f))
+            .Tube(new Vector3(0f, 0f, 1.12f), 0.045f, 0f, 0.28f, Steel, new Vector3(90f, 0f, 0f), 4)
+            .Tube(new Vector3(0f, 0f, 0.96f), 0.042f, 0.042f, 0.05f, PropMesh.Glow(look.Glow), new Vector3(90f, 0f, 0f), 6));
+
+        private static PropMesh Gun(Look look, float length, float bore) => new PropMesh()
+            .Box(new Vector3(0f, 0.045f, 0.12f), new Vector3(0.075f, 0.12f, 0.34f), Dark)
+            .Box(new Vector3(0f, -0.045f, -0.01f), new Vector3(0.05f, 0.13f, 0.06f), Dark, new Vector3(14f, 0f, 0f))
+            .Box(new Vector3(0f, 0.05f, -0.13f), new Vector3(0.05f, 0.08f, 0.18f), Steel)
+            .Tube(new Vector3(0f, 0.055f, 0.28f + length * 0.5f), bore, bore, length, Steel, new Vector3(90f, 0f, 0f), 6)
+            .Tube(new Vector3(0f, 0.055f, 0.29f + length), bore * 1.5f, bore * 1.5f, 0.06f, PropMesh.Glow(look.Glow), new Vector3(90f, 0f, 0f), 6)
+            .Box(new Vector3(0f, 0.112f, 0.13f), new Vector3(0.024f, 0.02f, 0.26f), PropMesh.Glow(look.Glow));
+
+        private static void Blaster(Transform body, Look look) => Give(body, "jointItemR", "Blaster", Gun(look, 0.22f, 0.028f), size: 1.15f);
+
+        private static void Rifle(Transform body, Look look) => Give(body, "jointItemR", "Rifle", Gun(look, 0.72f, 0.02f)
+            .Tube(new Vector3(0f, 0.15f, 0.12f), 0.026f, 0.034f, 0.24f, Dark, new Vector3(90f, 0f, 0f), 6), size: 1.1f);
+
+        private static void Sprayer(Transform body, Look look)
+        {
+            Give(body, "jointItemR", "Sprayer", Gun(look, 0.14f, 0.045f).Ball(new Vector3(0f, 0.17f, 0.1f), 0.075f, PropMesh.Glow(look.Glow, 0.7f), 6), size: 1.1f);
+            Give(body, "Chest", "Tank", new PropMesh().Tube(new Vector3(0f, 0.14f, -0.22f), 0.11f, 0.11f, 0.34f, PropMesh.Glow(look.Glow, 0.55f))
+                .Tube(new Vector3(0f, 0.33f, -0.22f), 0.12f, 0.07f, 0.06f, Dark).Tube(new Vector3(0f, -0.05f, -0.22f), 0.08f, 0.12f, 0.06f, Dark));
+        }
+
+        private static void Bombs(Transform body, Look look)
+        {
+            Give(body, "jointItemR", "HeldBomb", new PropMesh().Ball(new Vector3(0f, 0f, 0.06f), 0.12f, Dark).Ring(new Vector3(0f, 0f, 0.06f), 0.122f, 0.03f, PropMesh.Glow(look.Glow), sides: 10));
+            Give(body, "Chest", "BombRack", new PropMesh().Box(new Vector3(0f, 0.12f, -0.2f), new Vector3(0.44f, 0.36f, 0.1f), Dark)
+                .Ball(new Vector3(-0.12f, 0.2f, -0.29f), 0.09f, Steel, 6).Ball(new Vector3(0.12f, 0.2f, -0.29f), 0.09f, Steel, 6).Ball(new Vector3(0f, 0.04f, -0.29f), 0.09f, PropMesh.Glow(look.Glow, 0.8f), 6));
+        }
+
+        private static void Cannon(Transform body, Look look) => Give(body, "jointItemR", "Cannon", Gun(look, 0.42f, 0.075f)
+            .Ring(new Vector3(0f, 0.055f, 0.45f), 0.1f, 0.03f, PropMesh.Glow(look.Glow), new Vector3(90f, 0f, 0f), 10), size: 1.15f);
+
+        private static void HaloAndBells(Transform body, Look look)
+        {
+            var halo = new PropMesh().Ring(new Vector3(0f, 0.16f, -0.16f), 0.3f, 0.025f, PropMesh.Glow(look.Glow), new Vector3(90f, 0f, 0f), 24);
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * 45f;
+                Vector3 way = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
+                halo.Tube(new Vector3(0f, 0.16f, -0.16f) + way * 0.37f, 0.02f, 0f, 0.1f, PropMesh.Glow(look.Glow), new Vector3(0f, 0f, angle), 4);
+            }
+            Give(body, "Head", "Halo", halo);
+            var bells = new PropMesh();
+            foreach (float x in new[] { -0.24f, -0.12f, 0.12f, 0.24f })
+            {
+                bells.Tube(new Vector3(x, -0.12f, 0.12f), 0.055f, 0.028f, 0.09f, PropMesh.Matt(look.Glow * 0.75f), sides: 8).Ball(new Vector3(x, -0.175f, 0.12f), 0.018f, Dark, 5)
+                    .Tube(new Vector3(x, -0.03f, 0.12f), 0.006f, 0.006f, 0.1f, Dark, sides: 4);
+            }
+            Give(body, "Hips", "Bells", bells.Box(new Vector3(0f, 0.02f, 0.11f), new Vector3(0.56f, 0.04f, 0.03f), Dark));
+            Give(body, "jointItemR", "Striker", new PropMesh().Tube(new Vector3(0f, 0f, 0.3f), 0.018f, 0.018f, 1f, Wood, new Vector3(90f, 0f, 0f), 6)
+                .Ball(new Vector3(0f, 0f, 0.82f), 0.07f, PropMesh.Glow(look.Glow, 0.8f), 7));
+        }
+
+        private static void Rods(Transform body, Look look)
+        {
+            var rods = new PropMesh().Ring(new Vector3(0f, 0.2f, -0.2f), 0.2f, 0.035f, Dark, new Vector3(90f, 0f, 0f), 14);
+            foreach (float angle in new[] { -72f, -36f, 0f, 36f, 72f })
+            {
+                Vector3 way = Quaternion.Euler(0f, 0f, angle) * Vector3.up, from = new Vector3(0f, 0.2f, -0.2f);
+                rods.Tube(from + way * 0.36f, 0.018f, 0.012f, 0.34f, Steel, new Vector3(0f, 0f, angle), 5).Ball(from + way * 0.55f, 0.04f, PropMesh.Glow(look.Glow), 6);
+            }
+            Give(body, "Chest", "Rods", rods);
+            Give(body, "jointItemR", "StormStaff", new PropMesh().Tube(new Vector3(0f, 0f, 0.25f), 0.02f, 0.02f, 1.3f, Dark, new Vector3(90f, 0f, 0f), 6)
+                .Tube(new Vector3(0.06f, 0f, 0.95f), 0.02f, 0.01f, 0.2f, Steel, new Vector3(90f, 0f, 0f), 5).Tube(new Vector3(-0.06f, 0f, 0.95f), 0.02f, 0.01f, 0.2f, Steel, new Vector3(90f, 0f, 0f), 5)
+                .Ball(new Vector3(0f, 0f, 0.98f), 0.05f, PropMesh.Glow(look.Glow), 7));
+        }
+
+        private static void Strings(Transform body, Look look)
+        {
+            foreach (string hand in new[] { "jointItemR", "jointItemL" })
+            {
+                var cross = new PropMesh().Box(Vector3.zero, new Vector3(0.05f, 0.03f, 0.42f), Wood).Box(new Vector3(0f, 0f, 0.06f), new Vector3(0.36f, 0.03f, 0.05f), Wood);
+                foreach (Vector3 end in new[] { new Vector3(0f, 0f, 0.2f), new Vector3(0f, 0f, -0.2f), new Vector3(0.17f, 0f, 0.06f), new Vector3(-0.17f, 0f, 0.06f) })
+                {
+                    cross.Box(end + Vector3.down * 0.22f, new Vector3(0.008f, 0.44f, 0.008f), PropMesh.Glow(look.Glow)).Ball(end + Vector3.down * 0.45f, 0.022f, PropMesh.Glow(look.Glow), 5);
+                }
+                Give(body, hand, "Cross", cross);
+            }
+        }
+    }
+}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using ShadowStrike.Core;
@@ -65,9 +65,11 @@ namespace ShadowStrike.Editor
             Material ringMat = CreateUnlitMaterial("Mat_TargetRing.mat", new Color(1f, 0.2f, 0.24f, 0.9f), transparent: true);
             Material laserMat = CreateUnlitMaterial("Mat_LaserBeam.mat", new Color(1f, 0.12f, 0.15f, 1f), transparent: false);
             Material projectileMat = CreateUnlitMaterial("Mat_Projectile.mat", new Color(1f, 0.35f, 0.12f, 1f), transparent: false);
-            Material shadowMat = CreateUnlitMaterial("Mat_BlobShadow.mat", new Color(0f, 0f, 0f, 0.35f), transparent: true);
+            Material shadowMat = CreateUnlitMaterial("Mat_BlobShadow.mat", new Color(0f, 0f, 0f, 0.6f), transparent: true);
+            shadowMat.SetTexture("_BaseMap", SoftSpot());
 
             CreatePaletteMeshes();
+            CharacterModelBuilder.Begin();
             if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters()) ShadowStrikeAnimationBuilder.EnsureAllControllersAndMaterials();
 
             GuardSettings sentinelSettings = CreateOrUpdateGuardSettings("SentinelSettings.asset", isGunner: false, isBoss: false);
@@ -227,6 +229,23 @@ namespace ShadowStrike.Editor
 
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        /// <summary>A white spot that fades out toward its rim: shadows under feet and pools of light.</summary>
+        internal static Texture2D SoftSpot()
+        {
+            const int Size = 64;
+            var picture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float away = new Vector2(x - Size * 0.5f + 0.5f, y - Size * 0.5f + 0.5f).magnitude / (Size * 0.5f);
+                    float light = Mathf.Clamp01(1f - away);
+                    picture.SetPixel(x, y, new Color(1f, 1f, 1f, light * light * (3f - 2f * light)));
+                }
+            }
+            return CharacterModelBuilder.SavePicture(picture, $"{ArtRoot}/Tex_SoftSpot.png", true, 64);
         }
 
         private static void CreatePaletteMeshes()
@@ -461,7 +480,7 @@ namespace ShadowStrike.Editor
             Animator playerAnimator = null;
             if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters())
             {
-                playerAnimator = ShadowStrikeAnimationBuilder.AttachBlinkCharacter(visualRoot.transform, BlinkCharacterRole.Player, sharedMat);
+                playerAnimator = ShadowStrikeAnimationBuilder.AttachCharacter(visualRoot.transform, CharacterRole.Player);
             }
             else
             {
@@ -490,7 +509,7 @@ namespace ShadowStrike.Editor
         private static void BuildSentinelPrefab(string prefabName, Material sharedMat, Material coneMat, Material ringMat, Material shadowMat, GuardSettings settings, bool isBoss)
         {
             string objName = isBoss ? "Guard_Boss_Sentinel" : "Guard_Sentinel";
-            BlinkCharacterRole role = isBoss ? BlinkCharacterRole.BossSentinel : BlinkCharacterRole.Sentinel;
+            CharacterRole role = isBoss ? CharacterRole.Shogun : CharacterRole.Warden;
             GameObject root = CreateGuardShell(objName, sharedMat, coneMat, ringMat, shadowMat, settings,
                 "Mesh_SentinelBody.asset", role, isBoss: isBoss, out GameObject visualRoot, out Animator guardAnimator, out VisionConeVisual cone, out GameObject targetRing);
 
@@ -562,7 +581,7 @@ namespace ShadowStrike.Editor
             bool isHunter = false)
         {
             string objName = isBoss ? "Guard_Boss" : isHunter ? "Guard_Hunter" : "Guard_Gunner";
-            BlinkCharacterRole role = isBoss ? BlinkCharacterRole.BossGunner : BlinkCharacterRole.Gunner;
+            CharacterRole role = isBoss ? CharacterRole.CannonBoss : isHunter ? CharacterRole.Hunter : CharacterRole.Gunner;
             GameObject root = CreateGuardShell(objName, sharedMat, coneMat, ringMat, shadowMat, settings,
                 "Mesh_GunnerBody.asset", role, isBoss, out GameObject visualRoot, out Animator guardAnimator, out VisionConeVisual cone, out GameObject targetRing);
 
@@ -704,32 +723,32 @@ namespace ShadowStrike.Editor
 
             KindWeapon("TwinWeapon.asset", 11, 6f); // the Crescent Twins' blades, for the endless arenas
 
-            BuildSpecialGuard<GunnerGuard>("Guard_Sniper", sniper, rifle, projectile, new Color(0.55f, 0.35f, 1f), sharedMat, ringMat, shadowMat);
-            BuildSpecialGuard<GunnerGuard>("Guard_Lookout", lookout, pellet, projectile, new Color(1f, 0.4f, 0.75f), sharedMat, ringMat, shadowMat);
-            BuildSpecialGuard<GunnerGuard>("Guard_Spitter", spitter, dart, dartPrefab, new Color(0.3f, 0.9f, 0.25f), sharedMat, ringMat, shadowMat);
-            BuildSpecialGuard<BomberGuard>("Guard_Bomber", bomber, null, null, new Color(0.95f, 0.45f, 0.05f), sharedMat, ringMat, shadowMat,
+            BuildSpecialGuard<GunnerGuard>("Guard_Sniper", CharacterRole.Sniper, sniper, rifle, projectile, new Color(0.55f, 0.35f, 1f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<GunnerGuard>("Guard_Lookout", CharacterRole.Lookout, lookout, pellet, projectile, new Color(1f, 0.4f, 0.75f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<GunnerGuard>("Guard_Spitter", CharacterRole.Spitter, spitter, dart, dartPrefab, new Color(0.3f, 0.9f, 0.25f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<BomberGuard>("Guard_Bomber", CharacterRole.Bomber, bomber, null, null, new Color(0.95f, 0.45f, 0.05f), sharedMat, ringMat, shadowMat,
                 so => so.FindProperty("bombMaterial").objectReferenceValue = bombMat);
-            BuildSpecialGuard<LungeGuard>("Guard_Ninja", ninja, null, null, new Color(0.15f, 0.85f, 0.85f), sharedMat, ringMat, shadowMat);
+            BuildSpecialGuard<LungeGuard>("Guard_Ninja", CharacterRole.Ninja, ninja, null, null, new Color(0.15f, 0.85f, 0.85f), sharedMat, ringMat, shadowMat);
         }
 
         // The cone colour is repeated on a marker above the head, so each kind reads at a glance.
-        private static void BuildSpecialGuard<T>(string name, GuardSettings settings, WeaponSettings weapon, Projectile projectile,
+        private static void BuildSpecialGuard<T>(string name, CharacterRole role, GuardSettings settings, WeaponSettings weapon, Projectile projectile,
             Color colour, Material sharedMat, Material ringMat, Material shadowMat, Action<SerializedObject> extra = null)
             where T : GuardBase
         {
             Material coneMat = CreateUnlitMaterial($"Mat_Cone_{name}.mat", new Color(colour.r, colour.g, colour.b, 0.32f), transparent: true);
             Material markerMat = CreateUnlitMaterial($"Mat_Marker_{name}.mat", colour, transparent: false);
             GameObject root = CreateGuardShell(name, sharedMat, coneMat, ringMat, shadowMat, settings,
-                "Mesh_GunnerBody.asset", BlinkCharacterRole.Gunner, false, out GameObject visualRoot, out Animator guardAnimator,
+                "Mesh_GunnerBody.asset", role, false, out GameObject visualRoot, out Animator guardAnimator,
                 out VisionConeVisual cone, out GameObject targetRing);
 
             GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
             marker.name = "KindMarker";
             Object.DestroyImmediate(marker.GetComponent<Collider>());
             marker.transform.SetParent(visualRoot.transform, false);
-            marker.transform.localPosition = new Vector3(0f, 2.15f, 0f);
+            marker.transform.localPosition = new Vector3(0f, 2.25f, 0f);
             marker.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
-            marker.transform.localScale = Vector3.one * 0.22f;
+            marker.transform.localScale = Vector3.one * 0.16f;
             MeshRenderer markerRenderer = marker.GetComponent<MeshRenderer>();
             markerRenderer.sharedMaterial = markerMat;
             markerRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -827,6 +846,8 @@ namespace ShadowStrike.Editor
             return renderer;
         }
 
+        private const string SpiderPath = "Assets/_Game/ArtSource/SpiderBot.fbx";
+
         private static void BuildTurretPrefab(Material sharedMat, Projectile projectile)
         {
             GuardSettings settings = CreateOrUpdateGuardSettings("TurretSettings.asset", isGunner: true, isBoss: false);
@@ -835,7 +856,6 @@ namespace ShadowStrike.Editor
             EditorUtility.SetDirty(settings);
             WeaponSettings weapon = KindWeapon("TurretWeapon.asset", 15, 7f);
             Material coneMat = CreateUnlitMaterial("Mat_Cone_Turret.mat", new Color(0.3f, 0.55f, 1f, 0.3f), transparent: true);
-            Material lensMat = CreateUnlitMaterial("Mat_TurretLens.mat", new Color(0.3f, 0.55f, 1f, 1f), transparent: false);
 
             GameObject root = new GameObject("Turret");
             root.tag = GameTagsAndLayers.TagHazard;
@@ -845,9 +865,16 @@ namespace ShadowStrike.Editor
             sensorSo.FindProperty("obstacleLayerMask").intValue = 1 << LayerMask.NameToLayer(GameTagsAndLayers.LayerObstacle);
             sensorSo.ApplyModifiedPropertiesWithoutUndo();
 
-            CreateMeshPart("Post", root.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat, new Vector3(0f, 0.7f, -0.1f), new Vector3(0.18f, 1.4f, 0.18f));
-            CreateMeshPart("Head", root.transform, LoadMesh("Mesh_WeaponSteel.asset"), sharedMat, new Vector3(0f, 1.55f, 0.1f), new Vector3(0.45f, 0.35f, 0.6f));
-            CreateMeshPart("Lens", root.transform, LoadMesh("Mesh_Visor.asset"), lensMat, new Vector3(0f, 1.55f, 0.42f), new Vector3(0.22f, 0.22f, 0.08f));
+            // Its legs and body stay where they stand; the head and its eye turn with the sweep.
+            var eye = new Color(0.3f, 0.6f, 1f);
+            Color? Paint(string material) => material.StartsWith("Light") ? PropMesh.Matt("#4E5A78") : material.StartsWith("Dark") ? PropMesh.Matt("#1C2132") : PropMesh.Glow(eye);
+            Bounds size = new PropMesh().Model(SpiderPath, Matrix4x4.identity, (part, material, uv) => Color.white).Bounds;
+            float scale = 1.45f / Mathf.Max(size.size.x, size.size.z);
+            Matrix4x4 at = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-new Vector3(size.center.x, size.min.y, size.center.z));
+            GameObject stand = PropMesh.Place("Stand", root.transform, new PropMesh()
+                .Model(SpiderPath, at, (part, material, uv) => part == "Head" ? null : Paint(material)).Save("Prop_SpiderBody"), Vector3.zero, Quaternion.identity, Vector3.one);
+            PropMesh.Place("Head", root.transform, new PropMesh()
+                .Model(SpiderPath, at, (part, material, uv) => part == "Head" ? Paint(material) : null).Save("Prop_SpiderHead"), Vector3.zero, Quaternion.identity, Vector3.one);
             GameObject muzzle = new GameObject("Muzzle");
             muzzle.transform.SetParent(root.transform, false);
             muzzle.transform.localPosition = new Vector3(0f, 1f, 0.5f);
@@ -866,6 +893,7 @@ namespace ShadowStrike.Editor
             so.FindProperty("weapon").objectReferenceValue = weapon;
             so.FindProperty("muzzle").objectReferenceValue = muzzle.transform;
             so.FindProperty("telegraphMaterial").objectReferenceValue = _telegraphMat;
+            so.FindProperty("stand").objectReferenceValue = stand.transform;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/Turret.prefab");
@@ -880,7 +908,7 @@ namespace ShadowStrike.Editor
             Material shadowMat,
             GuardSettings settings,
             string bodyMeshName,
-            BlinkCharacterRole role,
+            CharacterRole role,
             bool isBoss,
             out GameObject visualRoot,
             out Animator guardAnimator,
@@ -903,13 +931,13 @@ namespace ShadowStrike.Editor
 
             visualRoot = new GameObject("VisualRoot");
             visualRoot.transform.SetParent(root.transform, false);
-            float bodyScale = isBoss ? 1.22f : 1.0f;
+            float bodyScale = 1f; // a role's own size is part of its look
             visualRoot.transform.localScale = Vector3.one * bodyScale;
 
             guardAnimator = null;
             if (ShadowStrikeAnimationBuilder.CanBuildBlinkCharacters())
             {
-                guardAnimator = ShadowStrikeAnimationBuilder.AttachBlinkCharacter(visualRoot.transform, role, sharedMat);
+                guardAnimator = ShadowStrikeAnimationBuilder.AttachCharacter(visualRoot.transform, role);
             }
             else
             {

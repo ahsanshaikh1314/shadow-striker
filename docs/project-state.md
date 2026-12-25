@@ -21,7 +21,8 @@ Start here. Last updated 2026-12-25.
 
 Do not reverse these without being asked.
 
-- Campaign comes first, but **every feature must also work in endless mode** (see `CLAUDE.md`).
+- **The campaign is on hold and may be removed (2026-12-25).** Work on and test endless only. Leave the campaign as it is; do not delete it until the owner decides. (Before that, the campaign came first.)
+- Endless pays coins, for skins (2026-12-25): 1 for each 20 m and 15 for each boss.
 - Joystick movement; kills are automatic. No instant-death guards or lasers. Lasers damage; later ones also raise the alarm.
 - Two-hit enemies react: knocked back, briefly untouchable, aware of the attacker.
 - **Only the guard that sees a body is alerted.** No alarm, nobody else is called.

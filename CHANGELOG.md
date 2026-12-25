@@ -4,6 +4,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **New characters:** the player is a cyber ninja; every enemy and boss has a body, colours and weapon of its own, made from the team's model packs and moved by the same animations as before. The turret is a spider machine that keeps its legs still and turns its head.
 - **Endless, fewer and stronger upgrades:** a level about half as often (3 in zone 1, then 2 or 3 a zone), each worth twice as much; most cards and relics hit much harder; a mastery opens with three cards; bosses have less health and damage and enemies grow more slowly.
 - **Endless phase 6, records and finish:** a records page (furthest run, best with each weapon, fastest kill of each boss) opened from the weapon choice; a summary at the end of a run with what felled you, how it compares with your records, your build and where damage came from; a red flash when hurt and sounds for boss warnings and victories.
 - **Endless phase 5, wider builds:** two new schools, Venom (poison) and Spirit (afterimages, a crow, a shadow that strikes with you); six fusion cards for pairs you already hold; four other ways to dash, offered at shrines; and champions that each carry a trait.

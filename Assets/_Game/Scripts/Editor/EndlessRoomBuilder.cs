@@ -415,7 +415,7 @@ namespace ShadowStrike.Editor
 
         private static BossGuard Shogun(Arena fight)
         {
-            IronShogun boss = MakeBoss<IronShogun>(fight, "Guard_Boss_Sentinel", "IronShogun", fight.North(6f), 550, 120, 1.12f, new Color(1f, 0.5f, 0.15f));
+            IronShogun boss = MakeBoss<IronShogun>(fight, "Guard_Boss_Sentinel", "IronShogun", CharacterRole.Shogun, fight.North(6f), 550, 120, new Color(1f, 0.5f, 0.15f));
             Set(boss, "pillars", fight.Crates);
             return boss;
         }
@@ -427,8 +427,8 @@ namespace ShadowStrike.Editor
             var pair = new CrescentTwin[2];
             for (int i = 0; i < 2; i++)
             {
-                pair[i] = MakeBoss<CrescentTwin>(fight, "Guard_Boss", i == 0 ? "TwinDancer" : "TwinThrower",
-                    fight.North(5f, i == 0 ? -3f : 3f), 290, 60, 0.85f, i == 0 ? new Color(0.95f, 0.3f, 0.5f) : new Color(0.55f, 0.45f, 1f));
+                pair[i] = MakeBoss<CrescentTwin>(fight, "Guard_Boss", i == 0 ? "TwinDancer" : "TwinThrower", i == 0 ? CharacterRole.CrimsonTwin : CharacterRole.AzureTwin,
+                    fight.North(5f, i == 0 ? -3f : 3f), 290, 60, i == 0 ? new Color(1f, 0.25f, 0.3f) : new Color(0.3f, 0.6f, 1f));
                 Set(pair[i], "bladePrefab", blade);
                 Set(pair[i], "blades", blades);
             }
@@ -461,7 +461,7 @@ namespace ShadowStrike.Editor
                 Set(ringer, "clip", ShadowStrikeAudioBuilder.Bell());
                 bells.Add(ringer);
             }
-            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", fight.North(2f), 700, 140, 1.05f, new Color(0.8f, 0.55f, 1f));
+            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", CharacterRole.Abbess, fight.North(2f), 700, 140, new Color(0.8f, 0.55f, 1f));
             Set(boss, "bells", bells.ToArray());
             return boss;
         }
@@ -477,7 +477,7 @@ namespace ShadowStrike.Editor
                 PlanGeometry.Primitive("Plate", PrimitiveType.Cylinder, spot, pad, new Vector3(0f, 0.03f, 0f), new Vector3(1.8f, 0.01f, 1.8f));
                 pads.Add(spot);
             }
-            StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", pads[0].position, 560, 130, 1f, new Color(0.35f, 0.75f, 1f));
+            StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", CharacterRole.StormCaller, pads[0].position, 560, 130, new Color(0.35f, 0.75f, 1f));
             Set(boss, "pads", pads.ToArray());
             return boss;
         }
@@ -485,7 +485,7 @@ namespace ShadowStrike.Editor
         private static BossGuard Puppet(Arena fight)
         {
             var violet = new Color(0.9f, 0.3f, 0.9f);
-            Puppeteer boss = MakeBoss<Puppeteer>(fight, "Guard_Boss", "Puppeteer", fight.North(5f), 560, 130, 1f, violet);
+            Puppeteer boss = MakeBoss<Puppeteer>(fight, "Guard_Boss", "Puppeteer", CharacterRole.Puppeteer, fight.North(5f), 560, 130, violet);
             Material bomb = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_Bomb.mat");
 
             // Made just as the real one is, so that nothing but the footprints tells them apart. They and the guns
@@ -493,7 +493,7 @@ namespace ShadowStrike.Editor
             var copies = new PuppetCopy[5];
             for (int i = 0; i < copies.Length; i++)
             {
-                PuppetCopy copy = MakeGuard<PuppetCopy>(fight, "Guard_Boss", $"Copy_{i + 1}", fight.North(5f), 1f, violet);
+                PuppetCopy copy = MakeGuard<PuppetCopy>(fight, "Guard_Boss", $"Copy_{i + 1}", CharacterRole.Puppeteer, fight.North(5f), violet);
                 SerializedObject so = new SerializedObject(copy);
                 so.FindProperty("isBoss").boolValue = false;
                 so.ApplyModifiedPropertiesWithoutUndo();
@@ -518,8 +518,8 @@ namespace ShadowStrike.Editor
             return boss;
         }
 
-        // A campaign boss's prefab, with its script exchanged for an endless one, a size and a marker of its own.
-        private static T MakeGuard<T>(Arena fight, string prefab, string name, Vector3 position, float size, Color marker) where T : GuardBase
+        // A campaign boss's prefab, with its script exchanged for an endless one, and a body and marker of its own.
+        private static T MakeGuard<T>(Arena fight, string prefab, string name, CharacterRole role, Vector3 position, Color marker) where T : GuardBase
         {
             GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab(prefab), fight.Root.transform);
             PrefabUtility.UnpackPrefabInstance(obj, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
@@ -531,18 +531,21 @@ namespace ShadowStrike.Editor
             Object.DestroyImmediate(campaign);
 
             Transform visual = obj.transform.Find("VisualRoot");
-            visual.localScale *= size;
+            Object.DestroyImmediate(visual.Find("CharacterModel").gameObject);
+            SerializedObject body = new SerializedObject(guard);
+            body.FindProperty("animator").objectReferenceValue = ShadowStrikeAnimationBuilder.AttachCharacter(visual, role);
+            body.ApplyModifiedPropertiesWithoutUndo();
             PlanGeometry.Primitive("KindMarker", PrimitiveType.Cube, visual,
                 ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_BossMarker_{ColorUtility.ToHtmlStringRGB(marker)}.mat", marker, transparent: false),
-                new Vector3(0f, 2.3f, 0f), Vector3.one * 0.3f, new Vector3(45f, 0f, 45f));
+                new Vector3(0f, CharacterLooks.TopOf(role) + 0.35f, 0f), Vector3.one * 0.24f, new Vector3(45f, 0f, 45f));
             foreach (Transform part in visual.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = obj.layer;
             return guard;
         }
 
-        private static T MakeBoss<T>(Arena fight, string prefab, string name, Vector3 position, int health, int experience, float size, Color marker)
+        private static T MakeBoss<T>(Arena fight, string prefab, string name, CharacterRole role, Vector3 position, int health, int experience, Color marker)
             where T : BossGuard
         {
-            T boss = MakeGuard<T>(fight, prefab, name, position, size, marker);
+            T boss = MakeGuard<T>(fight, prefab, name, role, position, marker);
             SerializedObject so = new SerializedObject(boss);
             so.FindProperty("center").objectReferenceValue = fight.Center;
             so.FindProperty("health").intValue = health;
