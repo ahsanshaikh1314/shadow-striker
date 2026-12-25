@@ -215,7 +215,11 @@ namespace ShadowStrike.Editor
             PlanGeometry geometry = ctx.Geometry;
             geometry.Nav(plan);
             geometry.Floors(plan);
-            foreach (LevelPlan.Wall wall in plan.Walls) geometry.Wall(wall);
+            foreach (LevelPlan.Wall wall in plan.Walls)
+            {
+                geometry.Wall(wall);
+                if (wall.Glass) geometry.Pane(plan, wall);
+            }
             foreach (LevelPlan.LockedDoorway doorway in plan.LockedDoors) BuildLockedDoor(ctx, doorway);
             foreach (LevelPlan.Box box in plan.Boxes) geometry.Crate(box);
             foreach (LevelPlan.Guard guard in plan.Guards) SpawnPlannedGuard(guard, plan, ctx);

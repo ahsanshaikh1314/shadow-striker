@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ShadowStrike.Guards;
 using ShadowStrike.Level;
 using ShadowStrike.Player;
@@ -310,6 +310,7 @@ namespace ShadowStrike.Core
 
         public void LoadMainMenu()
         {
+            GameEvents.RaiseLeaving(); // while everything still stands
             Time.timeScale = 1f;
             string menuName = levelRegistry != null ? levelRegistry.MainMenuSceneName : "MainMenu";
             SceneManager.LoadScene(menuName);

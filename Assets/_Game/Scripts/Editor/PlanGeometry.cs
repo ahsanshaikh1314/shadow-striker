@@ -39,7 +39,7 @@ namespace ShadowStrike.Editor
             Moves = moves;
             SharedMat = AssetDatabase.LoadAssetAtPath<Material>($"{ShadowStrikeAssetBuilder.MaterialsRoot}/Mat_ShadowStrike_Shared.mat");
             GroundMat = StageKit.Ground("Mat_Ground", new Color(0.17f, 0.2f, 0.27f), new Color(0.22f, 0.24f, 0.29f), new Color(0.12f, 0.17f, 0.18f));
-            GlassMat = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Glass.mat", new Color(0.55f, 0.85f, 1f, 0.28f), transparent: true);
+            GlassMat = StageKit.Glass();
             _wallMesh = PartMesh("Mesh_Wall");
             _staticLaser = Prefab("Laser_Static");
             _sweeper = Prefab("Laser_Oscillating");
@@ -75,6 +75,32 @@ namespace ShadowStrike.Editor
             }
         }
 
+        /// <summary>
+        /// A window standing in a wall's place. It stops at the face of whatever wall it meets, so that no two
+        /// surfaces share a plane.
+        /// </summary>
+        public GameObject Pane(LevelPlan plan, LevelPlan.Wall wall)
+        {
+            bool across = wall.X1 - wall.X0 >= wall.Z1 - wall.Z0;
+            float from = across ? wall.X0 : wall.Z0, to = across ? wall.X1 : wall.Z1, line = across ? (wall.Z0 + wall.Z1) * 0.5f : (wall.X0 + wall.X1) * 0.5f;
+            bool Meets(float along)
+            {
+                float x = across ? along : line, z = across ? line : along;
+                return plan.Walls.Exists(w => w != wall && x > w.X0 - 0.05f && x < w.X1 + 0.05f && z > w.Z0 - 0.05f && z < w.Z1 + 0.05f);
+            }
+            if (Meets(from)) from += LevelPlan.WallThickness;
+            if (Meets(to)) to -= LevelPlan.WallThickness;
+            float length = Mathf.Max(0.3f, to - from), middle = (from + to) * 0.5f;
+
+            var root = new GameObject("Pane");
+            root.transform.SetParent(Shell, false);
+            root.transform.position = across ? new Vector3(middle, 0f, line) : new Vector3(line, 0f, middle);
+            Quaternion turn = Quaternion.Euler(0f, across ? 0f : 90f, 0f);
+            PropMesh.Place("Frame", root.transform, StageKit.GlassFrame(length, wall.Height), Vector3.zero, turn, Vector3.one, SharedMat);
+            PropMesh.Place("Sheet", root.transform, StageKit.GlassSheet(length, wall.Height), Vector3.zero, turn, Vector3.one, GlassMat);
+            return root;
+        }
+
         public GameObject Wall(LevelPlan.Wall wall)
         {
             var size = new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0);
@@ -89,6 +115,7 @@ namespace ShadowStrike.Editor
                 box.size = new Vector3(1f, scale, 1f);
                 box.center = new Vector3(0f, (scale - 1f) * 0.5f, 0f);
             }
+            if (wall.Glass) block.GetComponent<MeshRenderer>().enabled = false; // the block only stops things; a Pane is seen
             return block;
         }
 
@@ -267,10 +294,10 @@ namespace ShadowStrike.Editor
             GameObject root = new GameObject("ThunderPlate");
             root.transform.SetParent(Things, false);
             root.transform.position = new Vector3(area.X, 0f, area.Z);
-            GameObject plate = Primitive("Glow", PrimitiveType.Cube, root.transform, glow, new Vector3(0f, 0.03f, 0f), new Vector3(area.SizeX - 0.16f, 0.04f, area.SizeZ - 0.16f));
+            GameObject plate = Primitive("Glow", PrimitiveType.Cube, root.transform, glow, new Vector3(0f, 0.03f, 0f), new Vector3(area.SizeX - 0.03f, 0.04f, area.SizeZ - 0.03f));
             GameObject bolt = Primitive("Bolt", PrimitiveType.Cube, root.transform, flash, new Vector3(0f, BoltHeight * 0.5f, 0f), new Vector3(0.3f, BoltHeight, 0.3f));
             bolt.SetActive(false);
-            PropMesh.Place("Border", root.transform, StageKit.Border(), Vector3.zero, Quaternion.identity, new Vector3(area.SizeX - 0.1f, 1f, area.SizeZ - 0.1f), SharedMat);
+            PropMesh.Place("Border", root.transform, StageKit.Border(), Vector3.zero, Quaternion.identity, new Vector3(area.SizeX, 1f, area.SizeZ), SharedMat);
 
             SerializedObject so = new SerializedObject(root.AddComponent<ThunderPlate>());
             so.FindProperty("size").vector2Value = new Vector2(area.SizeX, area.SizeZ);

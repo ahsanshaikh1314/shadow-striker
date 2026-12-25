@@ -37,6 +37,18 @@ namespace ShadowStrike.Endless
             _rng = rng;
         }
 
+        /// <summary>The themes dealt so far, by zone.</summary>
+        public IReadOnlyList<int> Themes => _themes;
+
+        /// <summary>Takes up a run that was put by: its zones, and the room it was left in.</summary>
+        public void Restore(IEnumerable<int> themes, int room, RoomCard card)
+        {
+            _themes.Clear();
+            _themes.AddRange(themes);
+            _latest[room % RoomsPerZone] = card;
+            _lastShape = card.Shape;
+        }
+
         /// <summary>Zones count from 1, rooms from 0.</summary>
         public static int ZoneOf(int room) => Math.Max(0, room) / RoomsPerZone + 1;
 

@@ -6,6 +6,7 @@ Start here. Last updated 2026-12-25.
 
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
 - **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. The owner then played it: it works, looks and feel aside, but upgrades came too thick. Levels are now half as frequent and stronger, with bosses and enemy growth eased to match ([endless.md](endless.md)); those numbers have not been played. Left to do: balance from play.
+- **Second round of owner notes, built** (2026-12-25): windows instead of flickering glass, proper projectiles and a bow, a tighter electric floor, detailed menu characters, saved runs with CONTINUE, and a Nightmare that climbs rank by rank ([endless.md](endless.md)). Checked by script and pictures; the owner has not played it.
 - **Visual and UI overhaul: built** (2026-12-25; made for endless, though the campaign shares the pieces). Characters, rooms, blended ground, steam vents and invisibility, bloom, the Bloodlines-style UI (rebuilt once at the owner's request, now in Ibarra Real Nova), a 3D main menu, skins, coins from endless, UI sounds, slashes, smoke, sparks and hit flashes. The owner approved characters, rooms and ground from pictures; the UI and effects came after that and he has not seen them move. How it is made: [asset-generation.md](asset-generation.md).
 - The main menu leads with endless (PLAY). The campaign is behind a smaller button that opens its level list; the old PLAY button is gone.
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
@@ -34,7 +35,7 @@ Do not reverse these without being asked.
 - Ordinary guards' sight is deliberately short (80% of the original range, 90% of the angle). Bosses kept theirs.
 - The Ninja cannot be hurt mid-dash. Wardens attack by advancing and out-reach the player.
 - Coins count the moment they are picked up.
-- **Endless is its own game, a roguelike.** Every run starts from zero: only records are kept, no permanent upgrades. It gets a dash button (the campaign does not), health bars with damage numbers, and runs of 10-12 minutes.
+- **Endless is its own game, a roguelike.** Every run starts from zero: only records are kept, no permanent upgrades. A run left unfinished can be taken up again (asked 2026-12-25); it is gone once it ends. It gets a dash button (the campaign does not), health bars with damage numbers, and runs of 10-12 minutes.
 
 ## How the owner likes to work
 

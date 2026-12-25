@@ -37,11 +37,15 @@ namespace ShadowStrike.Editor
             { CharacterRole.Ninja, new Look { Model = "cyber-ninja", Glow = Red, Edge = Red * 0.5f, Paint = (c, g) => g > 0.15f ? Red * Grey(c) : Lift(Tint(c, Hex("#C99AA0")), 0.6f, 0.01f), Arm = Katanas } },
             { CharacterRole.Warden, Robot("Paperman", Amber, "#3B3B49", "#C9C2B2", 1.06f, Halberd) },
             { CharacterRole.Gunner, Robot("Robert", Red, "#3A3745", "#D0C6CC", 1f, Blaster) },
-            { CharacterRole.Hunter, Robot("Robert", Orange, "#4A3A30", "#D8C2A8", 1f, Blaster) },
+            { CharacterRole.Hunter, Robot("Robert", Orange, "#4A3A30", "#D8C2A8", 1f, Bow) },
             { CharacterRole.Lookout, Robot("Robert", Pink, "#44364F", "#DCC8E0", 0.94f, Blaster) },
             { CharacterRole.Sniper, Robot("Catherine", Violet, "#3A3656", "#B9B0DA", 1.04f, Rifle) },
             { CharacterRole.Spitter, Robot("Catherine", Green, "#324636", "#BFD6B2", 1f, Sprayer) },
             { CharacterRole.Bomber, Robot("Engie", Orange, "#57504A", "#CDC3B6", 1.04f, Bombs, Wiry) },
+
+            { CharacterRole.Reaver, new Look { Model = "cyber-samurai", Size = 1.2f, Glow = Color.white, Edge = Red * 0.7f, Paint = (c, g) => g > 0.15f ? Color.white * Grey(c) : Lift(Tint(c, Hex("#A8303C")), 0.75f, 0.01f), Arm = Katanas } },
+            { CharacterRole.Gatling, Robot("Paperman", Gold, "#46181C", "#B87A50", 1.22f, Cannon) },
+            { CharacterRole.Demolisher, Robot("Engie", Color.white, "#1E1C24", "#8A2A20", 1.28f, Bombs, Wiry) },
 
             { CharacterRole.Shogun, new Look { Model = "samurai-mech", Triangles = Hero, Size = 1.45f, Glow = Gold, Edge = Orange * 0.45f, Paint = (c, g) => Lift(c, 1.15f, 0.01f) } },
             { CharacterRole.CannonBoss, Boss("Paperman", Gold, "#2C2B36", "#A89C80", 1.5f, Cannon) },
@@ -63,6 +67,14 @@ namespace ShadowStrike.Editor
             look.Arm(animator.transform, look);
             animator.transform.localScale = Vector3.one * look.Size;
             return animator;
+        }
+
+        /// <summary>Gives a statue standing in the menu its whole mesh and close-up material.</summary>
+        public static void CloseUp(SkinnedMeshRenderer body, CharacterRole role)
+        {
+            Look look = Looks[role];
+            body.sharedMesh = CharacterModelBuilder.WholeMesh(look.Model);
+            body.sharedMaterial = CharacterModelBuilder.Showcase(look.Model, role.ToString(), look.Paint, look.Glow, look.Edge);
         }
 
         // ------------------------------------------------------------------------------------ colours
@@ -154,6 +166,22 @@ namespace ShadowStrike.Editor
             .Box(new Vector3(0f, 0.112f, 0.13f), new Vector3(0.024f, 0.02f, 0.26f), PropMesh.Glow(look.Glow));
 
         private static void Blaster(Transform body, Look look) => Give(body, "jointItemR", "Blaster", Gun(look, 0.22f, 0.028f), size: 1.15f);
+
+        // Held upright in the left hand, its limbs sweeping back to a string of light.
+        private static void Bow(Transform body, Look look)
+        {
+            var bow = new PropMesh().Box(Vector3.zero, new Vector3(0.05f, 0.16f, 0.06f), Dark);
+            foreach (float up in new[] { -1f, 1f })
+            {
+                bow.Box(new Vector3(0f, up * 0.21f, -0.035f), new Vector3(0.032f, 0.29f, 0.045f), Wood, new Vector3(up * -15f, 0f, 0f))
+                    .Box(new Vector3(0f, up * 0.45f, -0.145f), new Vector3(0.026f, 0.26f, 0.034f), Steel, new Vector3(up * -33f, 0f, 0f))
+                    .Box(new Vector3(0f, up * 0.56f, -0.215f), new Vector3(0.036f, 0.05f, 0.036f), PropMesh.Glow(look.Glow));
+            }
+            Give(body, "jointItemL", "Bow", bow.Box(new Vector3(0f, 0f, -0.215f), new Vector3(0.008f, 1.12f, 0.008f), PropMesh.Glow(look.Glow)), size: 1.1f);
+            Give(body, "Chest", "Quiver", new PropMesh().Tube(new Vector3(0.1f, 0.12f, -0.2f), 0.07f, 0.075f, 0.44f, Dark, new Vector3(0f, 0f, -24f), 8)
+                .Ball(new Vector3(0.19f, 0.36f, -0.2f), 0.035f, PropMesh.Glow(look.Glow), 5).Ball(new Vector3(0.23f, 0.33f, -0.18f), 0.03f, PropMesh.Glow(look.Glow), 5)
+                .Ball(new Vector3(0.17f, 0.38f, -0.23f), 0.03f, PropMesh.Glow(look.Glow), 5));
+        }
 
         private static void Rifle(Transform body, Look look) => Give(body, "jointItemR", "Rifle", Gun(look, 0.72f, 0.02f)
             .Tube(new Vector3(0f, 0.15f, 0.12f), 0.026f, 0.034f, 0.24f, Dark, new Vector3(90f, 0f, 0f), 6), size: 1.1f);

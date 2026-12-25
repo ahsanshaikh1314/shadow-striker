@@ -76,6 +76,21 @@ def read_glb(path):
             acc(p["indices"]).reshape(-1, 3).astype(int), picture)
 
 
+def menu_pictures(name):
+    """The model's own pictures, at full size and untouched, for the close look the main menu gives the player's skins."""
+    d = open(os.path.join(ROOT, "Possible Assets", MODELS[name]["file"]), "rb").read()
+    n = struct.unpack("<I", d[12:16])[0]
+    j, b = json.loads(d[20:20 + n]), d[28 + n:]
+    material = j["materials"][0]
+    for what, texture in (("color", material["pbrMetallicRoughness"]["baseColorTexture"]), ("normal", material["normalTexture"]),
+                          ("orm", material["pbrMetallicRoughness"]["metallicRoughnessTexture"])):
+        image = j["images"][j["textures"][texture["index"]]["source"]]
+        view = j["bufferViews"][image["bufferView"]]
+        start = view.get("byteOffset", 0)
+        kind = "png" if image["mimeType"] == "image/png" else "jpg"
+        open(os.path.join(OUT, f"{name}_menu_{what}.{kind}"), "wb").write(b[start:start + view["byteLength"]])
+
+
 # ------------------------------------------------------------------------------------------- the skeleton
 
 def bones(m):
@@ -284,6 +299,10 @@ def without_crumbs(P, F):
 
 def main():
     args = sys.argv[1:]
+    if "--menu" in args:
+        for name in ("cyber-ninja", "stylized-ninja", "cyber-samurai"):
+            menu_pictures(name)
+        return
     sheet = args[args.index("--sheet") + 1] if "--sheet" in args else None
     chosen = [a for a in args if a in MODELS] or list(MODELS)
     S = 380

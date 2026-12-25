@@ -51,6 +51,7 @@ namespace ShadowStrike.Editor
             {
                 models[i] = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab($"Skin_{i + 1}"), turntable);
                 models[i].GetComponent<Animator>().runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/_Game/Animations/MenuAnimator.controller");
+                CharacterLooks.CloseUp(models[i].GetComponentInChildren<SkinnedMeshRenderer>(), CharacterRole.Player + i);
                 models[i].SetActive(i == 0);
             }
 

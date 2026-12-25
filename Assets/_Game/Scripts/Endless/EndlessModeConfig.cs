@@ -10,6 +10,7 @@ namespace ShadowStrike.Endless
         public Material rooms;  // walls, crates and gates
         public Material ground; // floors
         public Material accent; // lanterns and trims
+        public Material outside; // the land round the rooms
         public Color light = Color.white;
         public Color background = Color.black;
     }

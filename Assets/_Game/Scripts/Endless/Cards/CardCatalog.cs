@@ -85,6 +85,16 @@ namespace ShadowStrike.Endless
         /// <summary>The schools a build can be made of, each with a mastery.</summary>
         public static readonly CardSchool[] Masters = { CardSchool.Shadow, CardSchool.Blade, CardSchool.Storm, CardSchool.Venom, CardSchool.Spirit };
 
+        /// <summary>The card of a name, or null.</summary>
+        public static CardInfo Find(string name)
+        {
+            foreach (CardInfo[] set in new[] { All, DashForms, Relics })
+            {
+                foreach (CardInfo card in set) if (card.Name == name) return card;
+            }
+            return null;
+        }
+
         public static string NameOf(CardSchool school) => school.ToString().ToUpperInvariant();
 
         public static Color ColourOf(CardSchool school)

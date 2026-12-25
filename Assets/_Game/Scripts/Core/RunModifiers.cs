@@ -53,6 +53,13 @@ namespace ShadowStrike.Core
         public float GuardPatrolSpeedMultiplier;
         public float GuardFireIntervalMultiplier;
 
+        // What endless mode's Nightmare adds on top, rank by rank
+        public int ExtraShots;          // bullets or arrows in a volley
+        public int ExtraBombs;          // bombs in a throw
+        public int ExtraLunges;         // dashes chained one after another
+        public float ProjectileSpeedMultiplier;
+        public float WindUpMultiplier;  // how long a shooter takes to aim
+
         private RunModifiers() => ResetToNeutral();
 
         public float EffectiveMoveSpeedMultiplier => Mathf.Max(0.5f, MoveSpeedMultiplier + LiveSpeed);
@@ -101,6 +108,9 @@ namespace ShadowStrike.Core
             EnemyDamageMultiplier = 1f;
             GuardPatrolSpeedMultiplier = 1f;
             GuardFireIntervalMultiplier = 1f;
+            ExtraShots = ExtraBombs = ExtraLunges = 0;
+            ProjectileSpeedMultiplier = 1f;
+            WindUpMultiplier = 1f;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

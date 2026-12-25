@@ -12,7 +12,7 @@ namespace ShadowStrike.Editor
     {
         Player, StylizedNinja, WhiteSamurai,
         Warden, Gunner, Hunter, Lookout, Sniper, Spitter, Bomber, Ninja,
-        Shogun, CannonBoss, CrimsonTwin, AzureTwin, Abbess, StormCaller, Puppeteer
+        Shogun, CannonBoss, CrimsonTwin, AzureTwin, Abbess, StormCaller, Puppeteer, Reaver, Gatling, Demolisher
     }
 
     /// <summary>

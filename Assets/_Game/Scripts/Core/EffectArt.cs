@@ -12,6 +12,8 @@ namespace ShadowStrike.Core
         public Material[] slashes = new Material[0];
         public Material smoke;
         public Material spark;
+        public Mesh bomb;
+        public Material prop; // what made things such as the bomb are coloured by
 
         private static EffectArt _asset;
 

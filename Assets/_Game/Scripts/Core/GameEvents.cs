@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ShadowStrike.Guards;
 using UnityEngine;
 
@@ -28,6 +28,7 @@ namespace ShadowStrike.Core
         public static event Action<int> OnCoinsChanged;
         public static event Action OnStealthKill;
         public static event Action OnAlarmRaised;
+        public static event Action OnLeaving; // the player is on the way out to the menu
         public static event Action OnAbilitiesChanged;
         public static event Action<GuardBase, int, bool> OnGuardDamaged; // guard, damage, struck unaware
         public static event Action<GuardBase, bool> OnGuardDefeated;     // guard, struck unaware; follows OnGuardKilled
@@ -50,6 +51,7 @@ namespace ShadowStrike.Core
             OnCoinsChanged = null;
             OnStealthKill = null;
             OnAlarmRaised = null;
+            OnLeaving = null;
             OnAbilitiesChanged = null;
             OnGuardDamaged = null;
             OnGuardDefeated = null;
@@ -69,6 +71,7 @@ namespace ShadowStrike.Core
         public static void RaisePlayerHealed() => OnPlayerHealed?.Invoke();
         public static void RaiseCoinsChanged(int balance) => OnCoinsChanged?.Invoke(balance);
         public static void RaiseStealthKill() => OnStealthKill?.Invoke();
+        public static void RaiseLeaving() => OnLeaving?.Invoke();
         public static void RaiseAlarmRaised() => OnAlarmRaised?.Invoke();
         public static void RaiseAbilitiesChanged() => OnAbilitiesChanged?.Invoke();
         public static void RaiseGuardDamaged(GuardBase guard, int damage, bool ambush) => OnGuardDamaged?.Invoke(guard, damage, ambush);

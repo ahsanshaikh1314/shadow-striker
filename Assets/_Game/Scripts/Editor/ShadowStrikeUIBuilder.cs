@@ -174,9 +174,9 @@ namespace ShadowStrike.Editor
             RectTransform zone = Stretch("JoystickZone", safe);
             zone.anchorMax = new Vector2(1f, 0.34f);
             zone.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.001f);
-            Image plate = Icon("JoystickBackground", zone, UiKit.Circle, new Color(0.05f, 0.045f, 0.055f, 0.34f), Vector2.zero, 240f);
-            Icon("Rim", plate.transform, UiKit.Shape("ui_thin_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.93f), new Color(0.95f, 0.92f, 0.86f, 0.4f), Vector2.zero, 240f);
-            Image handle = Icon("JoystickHandle", plate.transform, UiKit.Circle, new Color(0.95f, 0.92f, 0.86f, 0.78f), Vector2.zero, 92f);
+            Image plate = Icon("JoystickBackground", zone, UiKit.Circle, new Color(0.05f, 0.045f, 0.055f, 0.24f), Vector2.zero, 240f);
+            Icon("Rim", plate.transform, UiKit.Shape("ui_thin_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.93f), new Color(0.95f, 0.92f, 0.86f, 0.28f), Vector2.zero, 240f);
+            Image handle = Icon("JoystickHandle", plate.transform, UiKit.Circle, new Color(0.95f, 0.92f, 0.86f, 0.55f), Vector2.zero, 92f);
             VirtualJoystick joystick = zone.gameObject.AddComponent<VirtualJoystick>();
             Set(joystick, "background", plate.rectTransform);
             Set(joystick, "handle", handle.rectTransform);
@@ -211,8 +211,13 @@ namespace ShadowStrike.Editor
 
             // Endless mode leads; the campaign waits behind a smaller button while its future is open.
             Button endless = Chief("EndlessButton", main, null, Bottom, new Vector2(0f, 300f), new Vector2(900f, 214f));
-            Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
+            TMP_Text endlessLabel = Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
             TMP_Text endlessDetail = Words("Detail", endless.transform, string.Empty, 30f, UITheme.Gold, Center, new Vector2(0f, -62f), new Vector2(700f, 40f), spacing: 4f);
+
+            // Beside it while a run is put by; the controller shares the width between the two.
+            Button newRun = Plain("NewRunButton", main, null, Bottom, new Vector2(325f, 300f), new Vector2(250f, 214f));
+            TMP_Text newRunLabel = Words("Label", newRun.transform, "NEW\nRUN", 38f, UITheme.Text, Center, Vector2.zero, new Vector2(230f, 130f), spacing: 4f);
+            newRun.gameObject.SetActive(false);
 
             Button Small(string name, string label, Sprite icon, int place)
             {
@@ -252,6 +257,9 @@ namespace ShadowStrike.Editor
             Set(controller, "openLevelSelectButton", levels);
             Set(controller, "endlessButton", endless);
             Set(controller, "endlessDetailLabel", endlessDetail);
+            Set(controller, "endlessLabel", endlessLabel);
+            Set(controller, "newRunButton", newRun);
+            Set(controller, "newRunLabel", newRunLabel);
             Set(controller, "settingsButton", settings);
             Set(controller, "settingsPanel", settingsPage.gameObject);
             Set(controller, "settingsBack", settingsBack);

@@ -111,6 +111,8 @@ namespace ShadowStrike.Endless
             Run.Player.GetComponent<PlayerAbilities>()?.FillMeter();
         }
 
+        public override int Kept => _kills;
+        public override void Resume(int kept) => _kills = kept;
         public override int StatusKey => _kills + 1;
         public override string Status => $"SOULS {_kills}/{Every}";
     }

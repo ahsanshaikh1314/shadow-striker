@@ -20,16 +20,21 @@ All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind
 | Kind (plan letter) | Sight | Behaviour |
 |---|---|---|
 | Warden `S` (class `SentinelGuard`) | 6.4 m, 31.5° | Meter fills (0.5/s, up to 3x close), then shouts. Chases at 3.2 m/s; halberd reach 2.6 m, 0.45 s wind-up, 30 damage, steps into the blow |
-| Gunner `G` | 6.4 m, 31.5° | 0.45 s aim (locks for the last 0.15), a bullet a second, 25 damage, turns at 90°/s |
-| Hunter `H` | 5.6 m, 31.5° | A Gunner that chases at 2.2 m/s, roams 8 s after losing you, then goes home |
+| Gunner `G` | 6.4 m, 31.5° | 0.45 s aim (locks for the last 0.15), a bullet a second (9 m/s), 25 damage, turns at 90°/s |
+| Hunter `H` | 5.6 m, 31.5° | An archer (arrows, 11 m/s) that chases at 2.2 m/s, roams 8 s after losing you, then goes home |
 | Sniper `N` | 10.4 m, 9° | 1.35 s aim line, locks 0.35 s, 60 damage; sweeps ±35° |
 | Lookout `W` | 3.6 m, 63° | Three pellets, 20 each |
 | Spitter `P` | 6.4 m, 27° | Dart: 10, then 6/s for 4 s; poison never takes the last point |
 | Bomber `M` | 6.4 m, 40.5° | Lobbed bomb, 1.8 m circle, 1.2 s fuse, 40 damage; hurts guards too |
 | Ninja `J` (`LungeGuard`) | 4.8 m, 45° | Stalks at 3.4 m/s, dashes 5 m leading your movement, 35 damage. Untouchable mid-dash, open from any side while recovering, remembers you for 4 s within 7 m |
+| Reaver (Nightmare 1+) | 6.4 m, 31.5° | A Ninja that dashes twice running |
+| Gatling (Nightmare 2+) | 6.4 m, 27° | Five bullets in a fan, 16 each |
+| Demolisher (Nightmare 3+) | 6.4 m, 27° | Three bombs in a row |
 | Warden boss `SB` | 8.5 m, 40° | A Warden that stays in its room |
 | Gunner boss `B` | 8.5 m, 40° | Three-bullet fan (30), chases at 1.8 m/s inside its room |
 | Turret `turret` | 6.5 m, 22° | Sweeps ±45°, fires after 0.6 s, 15 damage, cannot be killed; some have a floor switch that turns them off for good |
+
+Each weapon has a shot of its own (`ShadowStrikeAssetBuilder.BuildProjectilePrefab`): bullet, rifle tracer, arrow, dart, turret bolt, spinning blade. A `Projectile` sweeps the ground it covers each frame, so speed cannot carry it through anyone.
 
 ## Endless
 

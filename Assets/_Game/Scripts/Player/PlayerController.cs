@@ -370,6 +370,14 @@ namespace ShadowStrike.Player
             GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
         }
 
+        /// <summary>Sets health as it was when a run was put by.</summary>
+        public void RestoreHealth(int health, int max)
+        {
+            maxHP = Mathf.Max(1, max);
+            _currentHP = Mathf.Clamp(health, 1, maxHP);
+            GameEvents.RaisePlayerHPChanged(_currentHP, maxHP);
+        }
+
         public void TeleportTo(Vector3 worldPos)
         {
             _rb.position = worldPos;

@@ -245,11 +245,62 @@ namespace ShadowStrike.Endless
             return room;
         }
 
-        private void SpawnNextChunk()
+        /// <summary>Notes down where a room that is standing lies, for a run to be taken up there.</summary>
+        public bool Describe(int index, RunSave save)
         {
+            EndlessChunkInstance room = _activeChunks.Find(r => r.ChunkIndex == index);
+            if (room == null || _deck == null) return false;
+            save.room = index;
+            save.roomId = room.Definition.chunkId;
+            save.mirrored = room.IsMirrored;
+            save.entranceX = room.Entrance.x;
+            save.shift = room.Entrance.z + TotalOriginShiftZ;
+            save.themes = new List<int>(_deck.Themes).ToArray();
+            return true;
+        }
+
+        /// <summary>Puts the player just inside the door of the room a run was taken up in.</summary>
+        public void StandAtDoor(RunSave save)
+        {
+            player.TeleportTo(new Vector3(save.entranceX, player.transform.position.y, 1.5f));
+            cameraFollow?.SnapToTarget();
+        }
+
+        /// <summary>
+        /// Lays the world out again from the room a run was left in, and puts the player inside its door.
+        /// False if that room is no longer in the game.
+        /// </summary>
+        public bool Resume(RunSave save)
+        {
+            RoomCard saved = _cards.Find(c => c.Id == save.roomId);
+            if (saved == null || player == null) return false;
+
+            for (int i = _activeChunks.Count - 1; i >= 0; i--) ReturnChunkToPool(_activeChunks[i]);
+            _activeChunks.Clear();
+            CurrentRoom = null;
+            _deck = new RoomDeck(_cards, _rng);
+            _deck.Restore(save.themes, save.room, saved);
+            _nextChunkIndex = save.room;
+            _nextEntrance = new Vector3(save.entranceX, 0f, 0f);
+            TotalOriginShiftZ = save.shift;
+            GroundPattern.SetShift(TotalOriginShiftZ);
+
+            SpawnNextChunk(saved, save.mirrored);
+            for (int i = 0; i < 2; i++) SpawnNextChunk();
+            for (int i = 0; i < 2; i++) while (_activeChunks[i].PlaceNext()) { }
+
+            StandAtDoor(save);
+            TrackRoom(player.transform.position.z);
+            foreach (EndlessChunkInstance room in _activeChunks) room.UpdateVisionCulling(player.transform.position.z, config.visionCullDistanceZ);
+            return true;
+        }
+
+        private void SpawnNextChunk(RoomCard card = null, bool mirrored = false)
+        {
+            bool first = _activeChunks.Count == 0; // nothing behind it, so its back is walled off
             int index = _nextChunkIndex++;
             int zone = config.ZoneOf(index);
-            RoomCard card = _deck.Next(index, _nextEntrance.x, out bool mirrored);
+            if (card == null) card = _deck.Next(index, _nextEntrance.x, out mirrored);
             int theme = _deck.ThemeOf(zone);
 
             EndlessChunkDefinition def = _byId[card.Id];
@@ -258,6 +309,7 @@ namespace ShadowStrike.Endless
             room.Activate(new RoomPlacement
             {
                 Index = index,
+                First = first,
                 Position = new Vector3(_nextEntrance.x - (mirrored ? -card.In : card.In), 0f, _nextEntrance.z),
                 Mirrored = mirrored,
                 Zone = zone,

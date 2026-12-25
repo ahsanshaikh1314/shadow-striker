@@ -32,8 +32,8 @@ namespace ShadowStrike.Endless
                 }
                 else if (turn % 3 == 0)
                 {
-                    yield return Charge();
-                    if (SecondHalf && !IsOpen) yield return Charge();
+                    int charges = (SecondHalf ? 2 : 1) + (Rank >= 2 ? 1 : 0);
+                    for (int i = 0; i < charges && !IsOpen; i++) yield return Charge();
                 }
                 else
                 {
@@ -46,7 +46,8 @@ namespace ShadowStrike.Endless
         private IEnumerator Cleaves()
         {
             yield return Approach(2.3f, 3f, 3f);
-            for (int blow = 0; blow < 3; blow++)
+            int blows = 3 + Mathf.Min(2, Rank);
+            for (int blow = 0; blow < blows; blow++)
             {
                 yield return Turn(Target, 220f, 0.25f);
                 FloorShape shape = FloorShape.Wedge(transform.position, transform.forward, CleaveRadius, CleaveHalfAngle);
@@ -56,7 +57,7 @@ namespace ShadowStrike.Endless
                 PlayAnimation("Strike");
                 CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, new Color(1f, 0.55f, 0.25f, 1f), CleaveRadius);
                 Strikes(shape, CleaveDamage);
-                if (blow < 2) yield return Approach(2f, 6f, 0.2f);
+                if (blow < blows - 1) yield return Approach(2f, 6f, 0.2f);
             }
         }
 
@@ -95,7 +96,7 @@ namespace ShadowStrike.Endless
 
         private IEnumerator Slam()
         {
-            FloorShape shape = FloorShape.Disc(Target, SlamRadius);
+            FloorShape shape = FloorShape.Disc(Target, SlamRadius + 0.3f * Mathf.Min(3, Rank));
             Warn(0, shape);
             yield return Wait(0.9f);
             ClearMarks();

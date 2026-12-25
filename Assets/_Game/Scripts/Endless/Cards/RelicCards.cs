@@ -91,6 +91,13 @@ namespace ShadowStrike.Endless
 
         public override string Text(int rank) => "Cheat death once a zone";
         public override void Gained() => _zone = Run.Zone;
+        public override int Kept => _used ? 1 : 0;
+
+        public override void Resume(int kept)
+        {
+            _zone = Run.Zone;
+            _used = kept != 0;
+        }
 
         public override void RoomEntered()
         {

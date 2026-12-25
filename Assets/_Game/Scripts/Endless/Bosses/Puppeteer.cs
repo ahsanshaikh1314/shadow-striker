@@ -95,7 +95,10 @@ namespace ShadowStrike.Endless
             PlayAnimation("Fire");
             Bomb.Throw(hands[Random.Range(0, hands.Count)], Target, MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
             yield return Wait(0.45f);
-            if (SecondHalf) Bomb.Throw(hands[Random.Range(0, hands.Count)], SpotNear(Target, 1.5f, 3f), MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
+            for (int i = 0; i < (SecondHalf ? 1 : 0) + Mathf.Min(2, Rank); i++)
+            {
+                Bomb.Throw(hands[Random.Range(0, hands.Count)], SpotNear(Target, 1.5f, 3f), MineRadius, MineFuse, MineDamage, telegraphMaterial, mineMaterial);
+            }
             yield return Wait(0.35f);
         }
 

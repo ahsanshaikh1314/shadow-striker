@@ -29,6 +29,10 @@ namespace ShadowStrike.UI
         [SerializeField] private Button openLevelSelectButton;
         [SerializeField] private Button endlessButton;
         [SerializeField] private TMP_Text endlessDetailLabel;
+        [SerializeField] private TMP_Text endlessLabel;
+        [Tooltip("Shown beside the play button while a run is put by.")]
+        [SerializeField] private Button newRunButton;
+        [SerializeField] private TMP_Text newRunLabel;
         [Header("Pages of their own")]
         [SerializeField] private Button settingsButton;
         [SerializeField] private GameObject settingsPanel;
@@ -48,7 +52,10 @@ namespace ShadowStrike.UI
         [SerializeField] private Transform levelButtonContainer;
         [SerializeField] private LevelCard levelCardTemplate;
 
+        private const float FullWidth = 900f, BesideWidth = 636f, Gap = 14f;
+
         private float _resetConfirmTimer;
+        private float _newRunTimer; // a second tap within it gives the saved run up
 
         private void Awake()
         {
@@ -58,6 +65,7 @@ namespace ShadowStrike.UI
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
             if (openLevelSelectButton != null) openLevelSelectButton.onClick.AddListener(ShowLevelSelect);
             if (endlessButton != null) endlessButton.onClick.AddListener(OnEndlessClicked);
+            if (newRunButton != null) newRunButton.onClick.AddListener(OnNewRunClicked);
             if (backToMainButton != null) backToMainButton.onClick.AddListener(ShowMain);
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
             Wire(settingsButton, settingsBack, settingsPanel);
@@ -83,6 +91,11 @@ namespace ShadowStrike.UI
 
         private void Update()
         {
+            if (_newRunTimer > 0f)
+            {
+                _newRunTimer -= Time.unscaledDeltaTime;
+                if (_newRunTimer <= 0f) ShowNewRun(false);
+            }
             if (_resetConfirmTimer > 0f)
             {
                 _resetConfirmTimer -= Time.unscaledDeltaTime;
@@ -121,12 +134,7 @@ namespace ShadowStrike.UI
 
             if (coinsLabel != null) coinsLabel.text = Wallet.Balance.ToString();
             if (starsLabel != null) starsLabel.text = $"{stars}/{TotalLevels * 3}";
-            if (endlessDetailLabel != null)
-            {
-                endlessDetailLabel.text = EndlessProgress.BestDistance > 0
-                    ? $"BEST  {EndlessProgress.BestDistance:N0} m"
-                    : string.Empty;
-            }
+            ShowPlay(RunSave.Load());
             if (playDetailLabel != null)
             {
                 playDetailLabel.text = levelRegistry != null && levelRegistry.TryGetLevel(CurrentLevel, out LevelEntry entry)
@@ -137,7 +145,64 @@ namespace ShadowStrike.UI
 
         private void OnPlayClicked() => LoadLevelNumber(CurrentLevel);
 
-        private void OnEndlessClicked() => SceneManager.LoadScene(EndlessSceneName);
+        // With a run put by, the big button takes it up again and a small one beside it starts afresh.
+        private void ShowPlay(RunSave save)
+        {
+            if (endlessDetailLabel != null)
+            {
+                int themes = EndlessZones.Themes.Length;
+                endlessDetailLabel.text = save != null
+                    ? $"{(save.zone > themes ? $"NIGHTMARE {save.zone - themes}" : $"ZONE {save.zone}")}  -  {save.distance:N0} m"
+                    : EndlessProgress.BestDistance > 0 ? $"BEST  {EndlessProgress.BestDistance:N0} m" : string.Empty;
+            }
+            if (endlessLabel != null)
+            {
+                endlessLabel.text = save != null ? "CONTINUE" : "PLAY";
+                endlessLabel.fontSize = save != null ? 62f : 92f;
+                endlessLabel.characterSpacing = save != null ? 8f : 24f;
+            }
+            if (endlessButton != null)
+            {
+                var rect = (RectTransform)endlessButton.transform;
+                rect.sizeDelta = new Vector2(save != null ? BesideWidth : FullWidth, rect.sizeDelta.y);
+                rect.anchoredPosition = new Vector2(save != null ? (BesideWidth - FullWidth) * 0.5f : 0f, rect.anchoredPosition.y);
+            }
+            if (newRunButton != null)
+            {
+                newRunButton.gameObject.SetActive(save != null);
+                var rect = (RectTransform)newRunButton.transform;
+                rect.sizeDelta = new Vector2(FullWidth - BesideWidth - Gap, rect.sizeDelta.y);
+                rect.anchoredPosition = new Vector2((BesideWidth + Gap) * 0.5f, rect.anchoredPosition.y);
+            }
+            _newRunTimer = 0f;
+            ShowNewRun(false);
+        }
+
+        private void ShowNewRun(bool confirming)
+        {
+            if (newRunLabel == null) return;
+            newRunLabel.text = confirming ? "TAP\nAGAIN" : "NEW\nRUN";
+            newRunLabel.color = confirming ? UITheme.Crimson : UITheme.Text;
+        }
+
+        private void OnEndlessClicked()
+        {
+            RunSave.Resume = RunSave.Exists;
+            SceneManager.LoadScene(EndlessSceneName);
+        }
+
+        // Giving up a run takes two taps.
+        private void OnNewRunClicked()
+        {
+            if (_newRunTimer <= 0f)
+            {
+                _newRunTimer = ResetConfirmSeconds;
+                ShowNewRun(true);
+                return;
+            }
+            RunSave.Clear();
+            OnEndlessClicked();
+        }
 
         // Wiping progress takes two taps.
         private void OnResetProgressClicked()
@@ -153,6 +218,7 @@ namespace ShadowStrike.UI
             SetResetLabel(false);
             LevelProgress.ResetProgress();
             EndlessProgress.Reset();
+            RunSave.Clear();
             GetComponent<SuperShopController>()?.Refresh();
             GetComponent<SkinShopController>()?.Wear();
             RefreshSummary();

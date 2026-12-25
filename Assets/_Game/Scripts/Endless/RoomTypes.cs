@@ -117,6 +117,9 @@ namespace ShadowStrike.Endless
         /// <summary>From here on the zones come round again in any order, with an elite in every room.</summary>
         public static bool IsNightmare(int zone) => zone > Themes.Length;
 
+        /// <summary>0 before Nightmare, then 1 for the first nightmare zone and one more for each after.</summary>
+        public static int NightmareRank(int zone) => Math.Max(0, zone - Themes.Length);
+
         /// <summary>Everyone met so far: guards who join in a zone stay for the rest of the run.</summary>
         public static List<GuardKind> KindsIn(int zone)
         {

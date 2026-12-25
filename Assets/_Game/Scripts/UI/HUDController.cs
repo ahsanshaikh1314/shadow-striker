@@ -86,6 +86,16 @@ namespace ShadowStrike.UI
             HideAllOverlays();
         }
 
+        /// <summary>The one on screen.</summary>
+        public static HUDController Current { get; private set; }
+
+        /// <summary>Renames the pause screen's way out.</summary>
+        public void NamePauseMenu(string label)
+        {
+            TMPro.TMP_Text text = pauseMenuButton != null ? pauseMenuButton.GetComponentInChildren<TMPro.TMP_Text>() : null;
+            if (text != null) text.text = label;
+        }
+
         private void Start()
         {
             _abilities = FindAnyObjectByType<PlayerAbilities>();
@@ -135,6 +145,7 @@ namespace ShadowStrike.UI
 
         private void OnEnable()
         {
+            Current = this;
             GameEvents.OnAbilitiesChanged += RefreshAbilities;
             GameEvents.OnPlayerHPChanged += HandleHPChanged;
             GameEvents.OnPlayerHiddenChanged += HandleHiddenChanged;

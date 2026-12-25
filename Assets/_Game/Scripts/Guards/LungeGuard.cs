@@ -1,4 +1,4 @@
-﻿using ShadowStrike.Core;
+using ShadowStrike.Core;
 using UnityEngine;
 
 namespace ShadowStrike.Guards
@@ -31,6 +31,9 @@ namespace ShadowStrike.Guards
         private bool _hasHit;
         private AttackTelegraph _lane;
         private Rigidbody _playerBody;
+        private int _chain; // further dashes still to come
+
+        private int Chain => settings.extraDashes + RunModifiers.Active.ExtraLunges;
 
         public override bool IsShielded => _phase == Phase.Dash;
         protected override bool IsBusy => _phase != Phase.Watch;
@@ -89,6 +92,7 @@ namespace ShadowStrike.Guards
                         _phase = Phase.WindUp;
                         _timer = settings.dashWindUp;
                         _direction = Flat(offset);
+                        _chain = Chain;
                         return;
                     }
                     _repathTimer -= deltaTime;
@@ -127,6 +131,15 @@ namespace ShadowStrike.Guards
                     if (_remaining <= 0.01f)
                     {
                         if (_lane != null) _lane.Hide();
+                        if (_chain > 0 && sees)
+                        {
+                            // Straight round for another, with a shorter warning.
+                            _chain--;
+                            _phase = Phase.WindUp;
+                            _timer = Mathf.Max(LockTime + 0.12f, settings.dashWindUp * 0.55f);
+                            _direction = Flat(Predicted() - transform.position);
+                            break;
+                        }
                         _phase = Phase.Recover;
                         _timer = settings.dashRecovery;
                     }

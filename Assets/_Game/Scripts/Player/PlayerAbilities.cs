@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
@@ -88,6 +88,12 @@ namespace ShadowStrike.Player
 
         /// <summary>Readies the super at once.</summary>
         public void FillMeter() => SetMeter(MeterFull);
+
+        public void Restore(int charges, int meter)
+        {
+            Charges = Mathf.Clamp(charges, 0, MaxCharges);
+            SetMeter(meter);
+        }
 
         /// <summary>Shows where the stone would land. The drag gives the direction and how far.</summary>
         public void Aim(Vector2 drag)

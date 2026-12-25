@@ -160,6 +160,44 @@ namespace ShadowStrike.Endless
             EndlessEvents.RaiseStreakChanged(0, 1f);
         }
 
+        /// <summary>False until the run has begun in earnest.</summary>
+        public bool HasChosenWeapon => !_weaponDue && _open != Question.Weapon;
+
+        public void Store(RunSave save)
+        {
+            save.level = RunLevel;
+            save.xp = CurrentXP;
+            save.kills = TotalKills;
+            save.bosses = BossesDefeated;
+            save.rerolls = _rerolls;
+            save.rareNext = _rareNext || (_open == Question.Cards && _handKind == HandKind.Rare);
+            save.schoolNext = _open == Question.Cards && _handSchool != null ? (int)_handSchool.Value : _schoolNext != null ? (int)_schoolNext.Value : -1;
+
+            // A hand on the table has not been answered, so it is owed still.
+            var owed = new List<int>();
+            if (_open == Question.Cards) owed.Add((int)(_handKind == HandKind.Rare ? HandKind.Level : _handKind));
+            foreach (HandKind kind in _pending) owed.Add((int)kind);
+            save.pending = owed.ToArray();
+        }
+
+        /// <summary>Takes up a run that was put by. Call after ResetState and before its rooms are laid.</summary>
+        public void Restore(RunSave save)
+        {
+            _weaponDue = false;
+            _zone = save.zone;
+            _room = save.room;
+            RunLevel = save.level;
+            CurrentXP = save.xp;
+            XPToNextLevel = config.XpToLevelUp(RunLevel);
+            TotalKills = save.kills;
+            BossesDefeated = save.bosses;
+            _rerolls = save.rerolls;
+            _rareNext = save.rareNext;
+            _schoolNext = save.schoolNext >= 0 ? (CardSchool?)save.schoolNext : null;
+            foreach (int kind in save.pending) _pending.Enqueue((HandKind)kind);
+            EndlessEvents.RaiseXPChanged(CurrentXP, XPToNextLevel, RunLevel);
+        }
+
         public void GrantXP(int amount)
         {
             if (amount <= 0)

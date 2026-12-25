@@ -441,7 +441,9 @@ namespace ShadowStrike.Editor
             {
                 (GuardKind.Sentinel, "Guard_Sentinel", 7), (GuardKind.Gunner, "Guard_Gunner", 6), (GuardKind.Lookout, "Guard_Lookout", 4),
                 (GuardKind.Hunter, "Guard_Hunter", 4), (GuardKind.Spitter, "Guard_Spitter", 3), (GuardKind.Bomber, "Guard_Bomber", 2),
-                (GuardKind.Sniper, "Guard_Sniper", 2), (GuardKind.Ninja, "Guard_Ninja", 3)
+                (GuardKind.Sniper, "Guard_Sniper", 2), (GuardKind.Ninja, "Guard_Ninja", 3),
+                // Nightmare's own are made when first needed.
+                (GuardKind.Reaver, "Guard_Reaver", 0), (GuardKind.Gatling, "Guard_Gatling", 0), (GuardKind.Demolisher, "Guard_Demolisher", 0)
             };
             SerializedObject so = new SerializedObject(pool);
             SerializedProperty kinds = so.FindProperty("kinds");

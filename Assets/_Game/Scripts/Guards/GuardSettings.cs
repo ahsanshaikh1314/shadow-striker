@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace ShadowStrike.Guards
 {
@@ -67,6 +67,10 @@ namespace ShadowStrike.Guards
         [Min(0.5f)] public float bombRadius = 1.8f;
         [Min(0.2f)] public float bombFuse = 1.2f;
         [Min(0)] public int bombDamage = 40;
+        [Min(1)] public int bombsPerThrow = 1;
+
+        [Tooltip("Further dashes a Ninja chains on straight after its first.")]
+        [Min(0)] public int extraDashes;
 
         [Header("Volley")]
         [Min(1)] public int bulletsPerShot = 1;

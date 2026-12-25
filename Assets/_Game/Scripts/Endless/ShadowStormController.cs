@@ -275,6 +275,21 @@ namespace ShadowStrike.Endless
             ResetStage();
         }
 
+        public void Store(RunSave save)
+        {
+            save.stormClock = _zoneClock;
+            save.stormStage = (int)Stage;
+        }
+
+        /// <summary>Takes up a run that was put by: as fierce as it had grown, but starting from behind again.</summary>
+        public void Restore(RunSave save)
+        {
+            _zoneClock = save.stormClock;
+            Stage = (StormStage)save.stormStage;
+            _surgeTimer = config.surgeInterval;
+            _boltTimer = 2f;
+        }
+
         private void ResetStage()
         {
             _zoneClock = 0f;

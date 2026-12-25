@@ -24,6 +24,8 @@ namespace ShadowStrike.Endless
 
         private readonly Stack<IEnumerator> _steps = new Stack<IEnumerator>();
         private readonly List<AttackTelegraph> _marks = new List<AttackTelegraph>();
+        private readonly List<AttackTelegraph> _hexMarks = new List<AttackTelegraph>(); // Nightmare's, apart from the boss's own
+        private IEnumerator _hex;
         private float _openLeft;
 
         public override int KindHealth => health;
@@ -37,6 +39,8 @@ namespace ShadowStrike.Endless
         protected Vector3 Target { get; private set; }
         /// <summary>Below half health, and from the start in Nightmare: known attacks come back changed.</summary>
         protected bool SecondHalf => (Arena != null && Arena.Nightmare) || HitsLeft * 2 <= FullHealth;
+        /// <summary>How deep in Nightmare the fight is: every known attack grows with it.</summary>
+        protected int Rank => Arena != null && Arena.Room != null ? EndlessZones.NightmareRank(Arena.Room.Zone) : 0;
         protected static int Walls => LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
 
         // A boss always knows where you are, so its sight would only paint the floor its warnings are drawn on.
@@ -60,6 +64,7 @@ namespace ShadowStrike.Endless
 
         public virtual void BeginFight(BossArenaController arena)
         {
+            EndHex();
             Arena = arena;
             Fighting = true;
             Target = Player != null ? Flat(Player.transform.position) : center.position;
@@ -74,7 +79,96 @@ namespace ShadowStrike.Endless
             if (Sensor.Decoy != null && Sensor.PlayerTransform != null) Target = Flat(Sensor.PlayerTransform.position);
             else if (!Player.IsHidden && !Player.IsDead) Target = Flat(Player.transform.position);
             Tick();
-            if (!IsOpen) Step();
+            if (IsOpen) return;
+            Step();
+            if (Rank > 0) (_hex ??= Hex()).MoveNext();
+        }
+
+        // ------------------------------------------------------------------------------------ Nightmare's own
+
+        private const float HexRadius = 1.35f;
+        private const float HexWarning = 1f;
+        private const int HexDamage = 11;
+        private const float HexRingSpeed = 6.5f;
+        private const float HexRingWidth = 0.8f;
+        private const float HexRingEnd = 13f;
+        private const float HexGap = 80f; // degrees left open in the ring
+
+        // Laid over whatever the boss itself is doing: ground that bursts under the player, then under where
+        // they are heading, and from the third rank a ring with one way through.
+        private IEnumerator Hex()
+        {
+            while (true)
+            {
+                for (float left = Mathf.Max(2.6f, 5.6f - Rank); left > 0f; left -= Delta) yield return null;
+
+                int blasts = Mathf.Min(3, Rank);
+                Vector3 last = Target;
+                for (int i = 0; i < blasts; i++)
+                {
+                    Vector3 heading = Flat(Target - last);
+                    last = Target;
+                    FloorShape disc = FloorShape.Disc(Target + Vector3.ClampMagnitude(heading * 5f, 2.5f), HexRadius);
+                    Hexed(i, disc);
+                    for (float left = 0.35f; left > 0f; left -= Delta) yield return null;
+                    StartCoroutine(Burst(i, disc));
+                }
+
+                if (Rank < 3) continue;
+                for (float left = 1.2f; left > 0f; left -= Delta) yield return null;
+                Vector3 from = Flat(transform.position);
+                Vector3 toPlayer = Target - from;
+                float gap = Mathf.Atan2(toPlayer.x, toPlayer.z) * Mathf.Rad2Deg + (Random.value < 0.5f ? 90f : -90f);
+                bool struck = false;
+                for (float radius = 0.5f; radius < HexRingEnd; radius += HexRingSpeed * Delta)
+                {
+                    Vector3 opposite = Quaternion.Euler(0f, gap + 180f, 0f) * Vector3.forward;
+                    Hexed(blasts, FloorShape.Band(from, opposite, Mathf.Max(0f, radius - HexRingWidth * 0.5f), radius + HexRingWidth * 0.5f, 180f - HexGap * 0.5f, null));
+                    if (!struck && Player != null && !Player.IsDead)
+                    {
+                        Vector3 offset = Flat(Player.transform.position) - from;
+                        if (Mathf.Abs(offset.magnitude - radius) <= HexRingWidth * 0.5f
+                            && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg, gap)) > HexGap * 0.5f
+                            && !Physics.Linecast(from + Vector3.up, Player.transform.position + Vector3.up, Walls, QueryTriggerInteraction.Ignore))
+                        {
+                            struck = true;
+                            Harm(HexDamage);
+                        }
+                    }
+                    yield return null;
+                }
+                _hexMarks[blasts].Hide();
+            }
+        }
+
+        // Each burst counts down by itself, so that the next can already be marked.
+        private IEnumerator Burst(int number, FloorShape disc)
+        {
+            for (float left = HexWarning; left > 0f; left -= Delta)
+            {
+                yield return null;
+                while (GameManager.Instance != null && !GameManager.Instance.IsInputActive) yield return null;
+            }
+            _hexMarks[number].Hide();
+            if (!Fighting || CurrentState == GuardState.Dead) yield break;
+            CharacterVfxHelper.SpawnSmokePuff(disc.Origin, new Color(1f, 0.2f, 0.25f, 1f), 12, HexRadius * 0.7f);
+            Strikes(disc, HexDamage, wallsShelter: false);
+        }
+
+        private void Hexed(int number, FloorShape shape)
+        {
+            if (telegraphMaterial == null) return;
+            while (_hexMarks.Count <= number) _hexMarks.Add(AttackTelegraph.Create($"{name}_Hex{_hexMarks.Count}", telegraphMaterial));
+            if (!_hexMarks[number].IsShown) EndlessEvents.RaiseBossWarning();
+            shape.Draw(_hexMarks[number]);
+        }
+
+        // Kept through the boss being hit or opened: only the end of the fight clears it.
+        private void EndHex()
+        {
+            StopAllCoroutines();
+            _hex = null;
+            foreach (AttackTelegraph mark in _hexMarks) if (mark != null) mark.Hide();
         }
 
         // An opening is counted whatever else is going on, the gaps between strikes included.
@@ -118,6 +212,7 @@ namespace ShadowStrike.Endless
         /// <summary>Leaves the boss helpless where it stands, open from any side.</summary>
         protected void Open(float seconds)
         {
+            EndHex(); // an opening is a breathing space
             _openLeft = seconds;
             ShowGoldRing(true);
             ClearMarks();
@@ -143,6 +238,7 @@ namespace ShadowStrike.Endless
 
         protected override void CompleteKill()
         {
+            EndHex();
             Fighting = false;
             _openLeft = 0f;
             Restart();
@@ -151,6 +247,7 @@ namespace ShadowStrike.Endless
 
         protected override void OnResetGuard()
         {
+            EndHex();
             Fighting = false;
             _openLeft = 0f;
             Restart();
@@ -160,6 +257,7 @@ namespace ShadowStrike.Endless
         protected override void OnDisable()
         {
             base.OnDisable();
+            EndHex();
             ClearMarks();
         }
 
@@ -167,6 +265,7 @@ namespace ShadowStrike.Endless
         {
             base.ShiftOrigin(delta);
             Target += delta;
+            EndHex();
             Restart(); // an attack half made is given up rather than moved
         }
 

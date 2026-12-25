@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Player;
 using UnityEngine;
@@ -7,8 +7,9 @@ using UnityEngine.SceneManagement;
 namespace ShadowStrike.Guards
 {
     /// <summary>
-    /// Straight-line ranged projectile fired by Gunner guards. Pooled per-prefab to avoid
-    /// runtime Instantiate/Destroy GC spikes; returned to pool on Obstacle hit, Player hit, or lifetime expiry.
+    /// A shot flying in a straight line: a bullet, arrow, dart, bolt or thrown blade, by its prefab's look. Pooled
+    /// per prefab; it goes back on hitting a wall or the player, or when its time is up. It sweeps the ground it
+    /// covers each frame, so that no speed carries it through anyone.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public class Projectile : MonoBehaviour
@@ -23,6 +24,16 @@ namespace ShadowStrike.Guards
         [SerializeField] private float fallbackSpeed = 3.5f;
         [SerializeField] private int fallbackDamage = 25;
         [SerializeField] private float fallbackMaxLifetime = 4f;
+
+        [Header("Look")]
+        [SerializeField] private Color tint = new Color(1f, 0.6f, 0.2f, 1f); // of its sparks
+        [SerializeField] private Transform visual;
+        [Tooltip("Degrees a second round the upright, for something thrown.")]
+        [SerializeField] private float spin;
+
+        private const float HitRadius = 0.2f;
+        private static readonly RaycastHit[] _swept = new RaycastHit[8];
+        private TrailRenderer[] _trails = new TrailRenderer[0];
 
         private Vector3 _moveDirection = Vector3.forward;
         private float _speed;
@@ -116,6 +127,8 @@ namespace ShadowStrike.Guards
                 ActiveProjectiles.Add(instance);
             }
             instance.Initialize(direction, settings);
+            instance.ClearTrails(); // or the last flight would be joined to this one
+            CharacterVfxHelper.SpawnSparks(position, direction, instance.tint, 5, 0.55f);
             return instance;
         }
 
@@ -139,6 +152,7 @@ namespace ShadowStrike.Guards
                 if (ActiveProjectiles[i] != null)
                 {
                     ActiveProjectiles[i].transform.position += delta;
+                    ActiveProjectiles[i].ClearTrails();
                 }
             }
         }
@@ -152,8 +166,14 @@ namespace ShadowStrike.Guards
             return instance;
         }
 
+        private void ClearTrails()
+        {
+            foreach (TrailRenderer trail in _trails) trail.Clear();
+        }
+
         private void Awake()
         {
+            _trails = GetComponentsInChildren<TrailRenderer>(true);
             Rigidbody rb = GetComponent<Rigidbody>();
             rb.isKinematic = true;
             rb.useGravity = false;
@@ -198,11 +218,15 @@ namespace ShadowStrike.Guards
                 return;
             }
 
-            transform.position += _moveDirection * (_speed * Time.deltaTime);
+            Vector3 from = transform.position;
+            float step = _speed * Time.deltaTime;
+            if (visual != null && spin != 0f) visual.Rotate(0f, spin * Time.deltaTime, 0f, Space.World);
+            if (Sweep(from, step)) return;
+            transform.position = from + _moveDirection * step;
 
             if (_isReflected && _guardLayerMask != 0)
             {
-                int hitCount = Physics.OverlapSphereNonAlloc(transform.position, 0.45f, _reflectHits, _guardLayerMask, QueryTriggerInteraction.Collide);
+                int hitCount = Physics.OverlapCapsuleNonAlloc(from, transform.position, 0.45f, _reflectHits, _guardLayerMask, QueryTriggerInteraction.Collide);
                 for (int i = 0; i < hitCount; i++)
                 {
                     GuardBase guard = _reflectHits[i].GetComponentInParent<GuardBase>();
@@ -222,9 +246,24 @@ namespace ShadowStrike.Guards
             }
         }
 
-        private void OnTriggerEnter(Collider other)
+        // Looks along the way about to be covered; true if the shot ended on it.
+        private bool Sweep(Vector3 from, float distance)
         {
-            if (GameManager.Instance != null && !GameManager.Instance.IsInputActive)
+            int mask = obstacleLayerMask.value | LayerMask.GetMask(GameTagsAndLayers.LayerPlayer);
+            int count = Physics.SphereCastNonAlloc(from, HitRadius, _moveDirection, _swept, distance, mask, QueryTriggerInteraction.Ignore);
+            int nearest = -1;
+            for (int i = 0; i < count; i++) if (nearest < 0 || _swept[i].distance < _swept[nearest].distance) nearest = i;
+            if (nearest < 0 || _swept[nearest].distance <= 0f) return false;
+            transform.position = from + _moveDirection * _swept[nearest].distance;
+            Hit(_swept[nearest].collider);
+            return !_isActiveInPool;
+        }
+
+        private void OnTriggerEnter(Collider other) => Hit(other);
+
+        private void Hit(Collider other)
+        {
+            if ((_isPooledInstance && !_isActiveInPool) || (GameManager.Instance != null && !GameManager.Instance.IsInputActive))
             {
                 return;
             }
@@ -232,6 +271,7 @@ namespace ShadowStrike.Guards
             int otherLayerBit = 1 << other.gameObject.layer;
             if ((obstacleLayerMask.value & otherLayerBit) != 0)
             {
+                CharacterVfxHelper.SpawnSparks(transform.position, -_moveDirection, tint, 6, 0.7f);
                 Despawn();
                 return;
             }
@@ -294,7 +334,7 @@ namespace ShadowStrike.Guards
 
         private void ApplySettings(WeaponSettings settings)
         {
-            _speed = settings != null ? settings.projectileSpeed : fallbackSpeed;
+            _speed = (settings != null ? settings.projectileSpeed : fallbackSpeed) * RunModifiers.Active.ProjectileSpeedMultiplier;
             _damage = settings != null ? settings.damage : fallbackDamage;
             _poisonPerSecond = settings != null ? settings.poisonPerSecond : 0f;
             _poisonSeconds = settings != null ? settings.poisonSeconds : 0f;
