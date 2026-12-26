@@ -18,7 +18,7 @@ Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/
 
 ## UI
 
-`UiKit` cuts the pieces out of the Bloodlines pack (framed buttons with pressed and disabled faces, pointed bars redrawn to size, rings that fill, square icon frames, check boxes, frames) and icons out of the Modern GDR sheet, all into `Art/UI/`, and has a function for each kind of widget. `ShadowStrikeUIBuilder` lays out `GameHUD`, the main menu and the records page; `EndlessHudBuilder` endless mode's HUD, cards and summary. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
+`UiKit` cuts the pieces out of the Bloodlines pack (framed buttons with pressed and disabled faces, pointed bars redrawn to size, rings that fill, square icon frames, check boxes, frames) and icons out of the Modern GDR sheet, all into `Art/UI/`, and has a function for each kind of widget. `ShadowStrikeUIBuilder` lays out `GameHUD` (with the pause menu's settings), the main menu, its settings, records and buff tree pages; `EndlessHudBuilder` endless mode's HUD, cards and summary. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
 
 - **Style:** one framed red button to a screen, everything else grey; numbers and icons before words; in a run only thin lines and bare numbers, with one soft shade along the top edge instead of plates. Cards say what they do in six words or fewer.
 - The font is Ibarra Real Nova SemiBold (`GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it. The owner has ruled out the pack's gothic font and Jost.
@@ -65,7 +65,11 @@ Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **
 
 The ground is three seamless pictures (`Tools/Ground/ground.py`): `Ground.png` (how light paving, gravel and earth are, with no sun painted on, and a noise), `GroundNormals.png` and `GroundRelief.png` (which way each surface and the water lean; imported as data, not colour). `Shadow Strike/Ground` mixes them in patches by place in the world, lights them, sinks the joints a little and floods some into puddles, so it has no tiles and runs on from room to room. Poison pools use `Shadow Strike/Liquid`. Each zone has three ground colours (`Mat_Zone_n_Ground`). When endless moves the world back, `GroundPattern` tells the shader, or the ground would jump; the sizes in the shader must keep fitting into 120 m.
 
-Bloom is a volume in the endless scene (`Art/Glow.asset`, made by `GlowProfile`) at a quarter of the screen's size; the menu's GLOW button switches all post-processing off (`GlowSetting`). Things that should spill light need a colour above 1. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
+Bloom is a volume in the endless scene (`Art/Glow.asset`, made by `GlowProfile`) at a quarter of the screen's size; the Glow setting switches all post-processing off (`GlowSetting`). Things that should spill light need a colour above 1. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
+
+## Skins
+
+`CharacterRole.Player`, `StylizedNinja` and `WhiteSamurai` are the three skins (Cyber Ninja, Kunoichi, White Samurai). The second is now the Catherine robot in black, pearl and teal; its role keeps the old name, and the `stylized-ninja` model is no longer used. Only statue models have `_menu_*` pictures, so robots skip the menu's close-up. `rig.py` cuts the held swords off the statues, sparing red and silver armour, and keeps small loose parts the cut never touched. The hand grip is the middle of each model's own hand (`CharacterModelBuilder.Fist`).
 
 ## Primitive Fallback
 

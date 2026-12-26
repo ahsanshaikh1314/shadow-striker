@@ -1,6 +1,6 @@
 # Endless mode
 
-Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **All six phases are built** (storm, growth, levels, rooms, zones, dash, weapons, cards, five bosses, relics, Venom and Spirit, fusions, dash forms, champion traits, records and run summary). None of it has been balanced from play.
+Its own game: a roguelike where every run starts from zero and only records are kept. The full plan and its phases are in [endless-plan.md](endless-plan.md). **All six phases are built** (storm, growth, levels, rooms, zones, dash, weapons, cards, five bosses, relics, Venom and Spirit, fusions, dash forms, champion traits, records and run summary). The owner has played it and sent several rounds of notes; numbers have not been balanced by long play.
 
 ## A run
 
@@ -56,13 +56,14 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 | Boss, health | Attacks | How it opens | Second half (under 50%) |
 |---|---|---|---|
-| Iron Shogun, 550 | three cleaves; every third turn a charge whose lane follows you, then locks | charge into a pillar: 2.5 s | charges twice; slams a player hiding behind a pillar |
-| Crescent Twins, 290 each | one vanishes and dashes, one throws five blades or whirls rings of them (marked faintly); every third dash they cross | a dash that misses: 1.5 s | the one left takes up both, faster |
-| Bell Abbess, 525 | sound rings with three gaps, stopped by bells and pillars; calls two Gunners | cannot be hurt until three bells ring: 5 s | rings in pairs; bells ring 14 s instead of 24 |
-| Storm Caller, 560 | blinks between five pads; bolts that follow, or turning beams | grounds himself after three blinks: 3 s | four beams, five bolts, charged floor |
-| Puppeteer, 560 | four copies that also throw, a flying hook every other round, threads from all of them every third; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 2.6 s | five copies, swaps and hooks every round, two bombs at once, two turrets |
+| Iron Shogun, 550 | three cleaves; lines that split the floor in a fan; every third turn a charge whose lane follows you, then locks | charge into a pillar: 1.5 s | charges twice, five lines, slams a player hiding behind a pillar |
+| Crescent Twins, 290 each | one vanishes and dashes, one throws five blades and every third time whirls them all round (marked faintly); every third dash they cross | a dash that misses: 1 s | the one left takes up both, faster |
+| Bell Abbess, 525 | sound rings with three gaps, stopped by bells and pillars; every 9 s tolls fall on where you stand; calls two Gunners | cannot be hurt until three bells ring: 3 s | rings in pairs; bells ring 14 s instead of 24 |
+| Storm Caller, 560 | blinks between five pads; in turn, bolts that follow, turning beams (lightning is the only warning) and a ring of bolts with one gap | grounds himself after three blinks: 1.8 s | four beams, five bolts, charged floor |
+| Puppeteer, 560 | four copies that also throw, a flying hook every other round, every third round a thread from each of them; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 1.6 s | five copies, swaps and hooks every round, two bombs at once, two turrets |
 
-- **Shared rules** (`BossGuard`): struck from behind it is thrown clear and its attack is dropped. While open (gold ring) it stays put and can be struck from any side, 0.55 s apart. It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
+- **Health:** the number in the table is what the boss is built with; endless multiplies it by 2.5 (`bossHealthScale`) and by the growth per room.
+- **Shared rules** (`BossGuard`): a hit does not stop a boss or restart its attack; it cannot be hurt again for 1.6 s (`GuardSeconds`, shorter with Twin Fangs). While open (gold ring) it stands helpless and can be struck from any side, 0.9 s apart. Bosses keep `BodyRadius` clear of walls (the Shogun 0.8 m). It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
 - **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
 - **Aiming:** `Square` turns a boss all the way round to you and `AimLane` lets a lane follow before it holds. A plain `Turn` is timed and can stop short of anyone behind.
 - **Harm inside a step** can end the fight there and then (the Thorns card strikes back). Do it last, or check `Fighting` after it.
@@ -101,7 +102,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 **Dash forms** (from shrines, one held at a time): *Smoke Step* (leaves smoke), *Blade Step* (cuts everyone you pass for 130%), *Twin Step* (one more dash in store), *Phase Step* (through inner walls and glass, never outer walls or sealed gates).
 
-**Cards** (`Endless/Cards/`): 38, and 6 fusions, listed in `CardCatalog`. Three ranks unless marked.
+**Cards** (`Endless/Cards/`): 53, and 11 fusions, listed in `CardCatalog`. Three ranks unless marked. The table and fusions below are the first set; the second set follows them.
 
 | School | Common | Rare | Epic | Mastery |
 |---|---|---|---|---|
@@ -114,6 +115,17 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 | **Supers** | | | Whirlwind, Flurry (1): either replaces Shadow Dash, which every run starts with | |
 
 **Fusions** (one rank, in the deck once both cards are held): *Blood Fog* (Smoke Shroud + Venom Edge: smoke poisons), *Ghost Bolt* (Vanish + Static Blade: reappearing strikes everyone within 4 m for 200%), *Mirror* (Afterimage + Counter: a guard going for the decoy is struck for triple), *Thunder Rush* (Thunder Step + Flow: quick strikes bring the dash back sooner), *Plague Crow* (Plague + Crow: killing the marked guard poisons the room), *Red Harvest* (Cleave + Blood Oath: hits heal, the spare becomes a shield).
+
+**The synergy set** (`SynergyCards.cs`, never played yet):
+
+| Build | Cards | Fusions |
+|---|---|---|
+| Dash | Spare Step (Body, +1 dash a rank, 2), Momentum (Blade, each dash adds damage, stacks 4), Killing Step (Shadow, kills recharge the dash) | *Storm Dancer* (Thunder Step + Spare Step), *Blade Cyclone* (Momentum + Killing Step) |
+| Chime | Resonance (Spirit, the chime hurts), Storm Bell (Storm, it calls bolts) | *War Bell* (Resonance + Echo Chime) |
+| Grit | Last Stand (damage when hurt), Thorns (being hit hurts those near), Bulwark (shield each room), all Body | *Undying* (Last Stand + Blood Oath) |
+| Others | Lucky Edge and Glass Cannon (Blade), Wind Runner (Body, speed adds damage), Predator (Shadow, ambush kills stack until hit), Virulence (Venom, more on the poisoned), Lightning Rod (Storm, kills call a bolt), Grave Ward (Spirit, kills leave a decoy) | *Venom Trail* (Venom Edge + Quick Feet) |
+
+**Buff tree** (`UI/CodexPage`, the menu's BUFFS): a tab for each school and one for supers, dash forms and relics. `CardLog` keeps which cards were ever offered or taken; only those are named. It is cleared by Reset progress.
 
 **Hands** (`CardDeck`): three cards per level. An open mastery is always among them; otherwise one card at least comes from a school you use, there is a rare or better every second hand at the latest, and a boss's hand has no common cards. A mastery opens with **three different cards** of its school. New cards can be asked for once a zone (kept up to three); skipping heals 20. Cards wait until nobody has been after the player for 0.6 s, and ignore taps for the first third of a second. When every card is at its top rank, levels heal instead.
 
@@ -135,10 +147,17 @@ It holds the room (and whether mirrored), the zones dealt, the storm's stage, he
 
 ## Records and the run summary
 
-
 - **Records** (`EndlessProgress`, the only thing kept between runs): furthest distance and zone, most kills and bosses, best distance with each weapon, fastest kill of each boss. The page (`RecordsPage`) opens from the main menu and the weapon choice; the reset in the menu's settings clears them.
 - **Summary** (`RunSummaryPage`, filled by `EndlessRunManager`): the distance counts up beside the best, then zone, kills, bosses and coins land one by one, over the retry panel.
 - **Sources of harm:** wrap anything that hurts in `using (DamageTag.As("NAME"))`, or the summary says THE DARK felled you.
+
+## Front strikes (trial)
+
+With the setting on (`Preferences.FrontStrike`, off by default), any guard or boss in endless can be struck from any side (`GuardBase.IsPlayerInBackArcAndRange`). Ambush damage still needs a guard that has not noticed you. The owner is comparing the two.
+
+## Looks of a run
+
+Below and round every room is lower ground with rocks, pines, grass and stone lanterns (`StageKit.Outskirts`, one mesh a room, coloured by `ZoneLook.outside`). Walls marked for glass become framed windows. Each weapon has its own projectile.
 
 ## How it stays out of the campaign
 

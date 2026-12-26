@@ -4,7 +4,7 @@ Unity 6 mobile 3D stealth-assassin game; URP, Android Portrait, IL2CPP/ARM64, ta
 
 ## Start Here
 
-Read [`docs/project-state.md`](docs/project-state.md) for where the work stands, the owner's design decisions and open items. Keep it and `CHANGELOG.md` current when something significant changes.
+Read [`docs/project-state.md`](docs/project-state.md) for where the work stands, the owner's design decisions and open items. Keep it and `CHANGELOG.md` current when something significant changes. [`docs/handoff.md`](docs/handoff.md) says where things are and how to build, check and use git here.
 
 - Commit and push only when asked.
 - Never batch-build or test on this folder while the editor may be open: use a scratch copy ([`docs/verification.md`](docs/verification.md)).

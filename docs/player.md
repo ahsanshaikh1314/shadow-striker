@@ -14,7 +14,15 @@
 
 - **Heal button:** +35 health for 50 coins, doubling with each use in one attempt. Hidden in endless.
 - **Coins:** the wallet starts at 50. Clearing a level pays 15, each other star 10, once each. A floor coin pays 5 the moment it is picked up, once ever. The 15 levels hold 665 in all. An endless run pays 1 for every 20 m and 15 for each boss when it ends (`EndlessRunManager.CoinsFor`).
-- **Skins** (`SkinShop`, main menu, looks only, in both modes): Cyber Ninja (free), Red Sash (250), White Samurai (500). `PlayerSkin` swaps the model before anything else on the player wakes.
+- **Skins** (`SkinShop`, main menu, looks only, in both modes): Cyber Ninja (free), Kunoichi (250), White Samurai (500). `PlayerSkin` swaps the model before anything else on the player wakes.
 - **Swords** (`PlayerSwords`): each weapon is its own forged-steel model (`CharacterLooks`); LIGHT BLADES (200, on the skins page, both modes) swaps them for the glowing ones.
 - **Stars:** boss killed; every guard killed; never spotted and never hurt.
 - **Saves:** `LevelProgress.EnsureSaveVersion` clears progress once when the level set changes (currently version 2). "Reset progress" also clears supers and the endless record.
+
+## Screen and controls
+
+The joystick floats under the left thumb (it rests bottom left). Dash (largest, bottom corner), super and, on top, chime are stacked up the right edge (`ShadowStrikeUIBuilder`, `EndlessHudBuilder`). In the menu, dragging anywhere off a button spins the character (`MenuStage`). The player idles with arms low, and each sword is aimed from that pose so that it points forward, down and out (`CharacterLooks.Holds`).
+
+## Settings (`Core/Preferences`, menu and pause)
+
+Music and effects volumes (music ignores the listener's volume, effects are it), vibration, screen shake, Glow (post-processing), 60 frames, Floor shine (glints on stone and water; the shader reads `_GroundShine`, and the relief stays either way) and Front strikes (see [endless.md](endless.md)).
