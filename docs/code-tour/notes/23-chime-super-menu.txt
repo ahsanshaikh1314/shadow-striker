@@ -1,7 +1,3 @@
-@@ Core/RunModifiers.cs
-## SuperType
-The three kinds of super: Shadow Dash, Whirlwind and Shadow Flurry.
-
 @@ Core/GameEvents.cs
 ## GameEvents
 - RaiseBossBackstab: Announces that your blade has struck a boss from behind (which charges the super).
@@ -38,16 +34,7 @@ The **front-door builder** (editor only): it makes `MainMenu.unity` and lists th
 ## Puppeteer
 - Dazed: With copies out, a stun freezes all of them together and shows no ring, so you can't tell which is real. It also lets go of anyone it is dragging.
 
-@@ Guards/GuardBase.cs
-## GuardBase
-- BossFight: Is any boss fighting right now?
-- InBossFight: True for a boss whose fight is on.
-- IsBehind: Is that spot in the guard's back arc?
-- IsSuperProof: Would a super find nothing to hit (guard already reeling, or shielded)?
-- DropGuard: Called as a super strikes; only bosses have a guard to drop.
-- EndStagger: Ends the moment a guard can't be hit after a blow.
-
-@@ Guards/GuardStatus.cs
+@@ Guards/GuardBase.Status.cs
 ## GuardBase
 - IsDazed: Is this guard held still by a chime stun?
 - Daze: What a chime stun does: an ordinary guard is stunned.
@@ -56,3 +43,22 @@ The **front-door builder** (editor only): it makes `MainMenu.unity` and lists th
 @@ Player/PlayerAbilities.cs
 ## PlayerAbilities
 - HandleBossBackstab: A strike on a boss from behind adds a third of the super (not the super's own blows).
+
+@@ Core/SuperType.cs
+## SuperType
+The three kinds of super: Shadow Dash, Whirlwind and Shadow Flurry.
+
+@@ Guards/GuardBase.Errands.cs
+## GuardBase
+- BossFight: Is any boss fighting right now?
+- InBossFight: True for a boss whose fight is on.
+
+@@ Guards/GuardBase.Strikes.cs
+## GuardBase
+- IsBehind: Is that spot in the guard's back arc?
+
+@@ Guards/GuardBase.Damage.cs
+## GuardBase
+- IsSuperProof: Would a super find nothing to hit (guard already reeling, or shielded)?
+- DropGuard: Called as a super strikes; only bosses have a guard to drop.
+- EndStagger: Ends the moment a guard can't be hit after a blow.

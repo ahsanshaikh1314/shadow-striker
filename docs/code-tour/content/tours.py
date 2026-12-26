@@ -8,11 +8,11 @@ TOURS = PLAY + WORLD
 
 # Keys are folder paths under Assets/_Game/Scripts, in the order shown.
 FOLDERS = {
-    "Core": {"title": "Core: the heart", "about": "Shared services that everything uses: the referee ([[GameManager]]), the loudspeaker ([[GameEvents]]), sound, effects, settings and the sheet of rule changes ([[RunModifiers]]). If this were a school, Core would be the office, the bell system and the rule book."},
+    "Core": {"title": "Core: the heart", "about": "Shared services that everything uses: the referee ([[GameManager]]), the loudspeaker ([[GameEvents]]), sound, effects, settings, path-finding and the sheet of rule changes ([[RunModifiers]]). If this were a school, Core would be the office, the bell system and the rule book."},
     "Player": {"title": "Player: your ninja", "about": "Everything about *you*: walking, health, hiding, the dash, the chime and super, your skin and swords, and the camera that follows you."},
     "Guards": {"title": "Guards: the enemies", "about": "The shared guard brain ([[GuardBase]]) and every enemy type, their eyes, their shots and bombs, the alarm, and the warning shapes painted on the floor."},
     "Hazards": {"title": "Hazards: traps and hiding", "about": "Things in a room that can hurt or help you: lasers, turrets and their switches, poison, lightning plates and steam vents to hide in."},
-    "Level": {"title": "Level: coins, skins and paths", "about": "The coin wallet, the skins shop, whether you have done the tutorial, and the path-finding grid."},
+    "Progress": {"title": "Progress: what you keep", "about": "What is saved between runs: the coin wallet, the skins shop and whether you have done the tutorial."},
     "Endless": {"title": "Endless: the roguelike", "about": "The main game being worked on: building rooms forever, the chasing storm, XP, saving, records and the on-screen display."},
     "Endless/Cards": {"title": "Endless/Cards: upgrades", "about": "Every upgrade card, one small class each, plus the card dealer and catalog. A great folder to start reading real code: each card is tiny."},
     "Endless/Bosses": {"title": "Endless/Bosses: the five bosses", "about": "The boss template ([[BossGuard]]), each boss's attack routine, the floor warning shapes and the boss-fight organiser's helpers."},

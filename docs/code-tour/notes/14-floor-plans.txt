@@ -3,11 +3,11 @@
 ## EndlessRooms
 **Every endless room, written as text.** Lines like `room hall -3 3 0 16` (a rectangle), `door`, `box`, `hide`, `slot walk ...` (a guard spot). The builder turns this text into real rooms.
 ~ Like a comic-book script that the artists turn into pictures.
-- Load: Reads each text blueprint into a [[LevelPlan]].
+- Load: Reads each text blueprint into a [[FloorPlan]].
 
-@@ Editor/LevelPlan.cs
+@@ Editor/FloorPlan.cs
 @ Understands the room blueprint language and works out walls.
-## LevelPlan
+## FloorPlan
 A **floor plan in memory** and the reader of the blueprint language. You list rectangles, doors and things; it **works out the walls** wherever two sides differ (with gaps for doors). It uses no Unity code, so a small checking program can use it too.
 ~ Like an architect who reads your notes and draws the walls in for you.
 * Rooms: the rectangles.
@@ -36,32 +36,32 @@ A **floor plan in memory** and the reader of the blueprint language. You list re
 - GlassSlotAt: Answers: is this side a window that only appears in some zones? If so, it gives its name.
 - IsWayInOrOut: Answers: is this the porch entrance or the exit gate? Those must stay open, with no wall across them.
 
-## LevelPlan.Room
+## FloorPlan.Room
 A rectangle: name and edges.
-## LevelPlan.Door
+## FloorPlan.Door
 An opening between two rooms: where and how wide (and key colour).
-## LevelPlan.Wall
+## FloorPlan.Wall
 A finished wall piece.
-## LevelPlan.Box
+## FloorPlan.Box
 A crate.
-## LevelPlan.Item
+## FloorPlan.Item
 A point with an optional colour (hide spot, key, coin...).
-## LevelPlan.Turret
+## FloorPlan.Turret
 A sentry gun.
-## LevelPlan.Laser
+## FloorPlan.Laser
 A beam.
-## LevelPlan.Area
+## FloorPlan.Area
 A rectangle area (poison pool, lightning plate).
-## LevelPlan.Lane
+## FloorPlan.Lane
 One side of a fork.
-## LevelPlan.HazardSlot
+## FloorPlan.HazardSlot
 An optional danger for endless zones.
-## LevelPlan.Guard
+## FloorPlan.Guard
 A guard placed in a plan, and its patrol.
 
-@@ Editor/LevelValidator.cs
+@@ Editor/FloorPlanValidator.cs
 @ Catches mistakes in blueprints before building.
-## LevelValidator
+## FloorPlanValidator
 The **spell-checker for floor plans**: overlapping rooms, too-narrow doors, patrols walking through walls, unreachable things, and guards that can see your starting point.
 ~ Like a teacher marking your map before you build it.
 - Check: Runs every check and returns a list of problems.

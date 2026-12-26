@@ -36,11 +36,11 @@ The **game screen manager** (both modes): health bar (with poison and damage tra
 - OnDisable: Stops listening when switched off.
 - BindButtons: Says what each on-screen button does: super, pause, resume, settings, the card list and more.
 - Bind: Connects one button to its job, if the button exists.
-- HandleLevelStarted: Clears the pause and death screens, and shows the card list button in a run.
+- HandleRunStarted: Clears the pause and death screens, and shows the card list button in a run.
 - HandleHPChanged: Updates the health number when your health changes.
 - HandleHiddenChanged: Shows or hides the "hidden" badge.
 - HandlePausedChanged: Shows or hides the pause menu, closing the settings and card pages with it.
-- HandleLevelFailed: When you fall, shows the death panel once the animation has played.
+- HandleRunFailed: When you fall, shows the death panel once the animation has played.
 - ShowPanelRoutine: Waits a moment (even if the game is paused), then shows the panel.
 - HideAllOverlays: Closes the pause and death panels.
 

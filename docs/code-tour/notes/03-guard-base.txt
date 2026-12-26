@@ -7,6 +7,7 @@ The four moods a guard can be in: **Patrol** (calm), **Suspicious** (heard or sa
 The **shared brain of every guard and boss**. All enemy kinds (Warden, Gunner, Ninja...) are *children* of this class: they get all of this for free and only add their own attack.
 It handles walking a patrol, turning, noticing fallen friends, running errands (investigating a noise, hunting, searching, going home), checking whether you can take it down, taking hits, being knocked back, and falling.
 It is marked `abstract`: you can't make a "plain GuardBase", only a specific kind of guard.
+It is long, so it is written across several files (C# calls this `partial`): the frame-by-frame brain is here, and animation, movement, errands, strikes, damage and lingering effects each have their own file.
 ~ Like the basic "how to be a guard" training every guard gets before learning their special weapon.
 * settings: the numbers for this kind of guard ([[GuardSettings]]).
 * All: the list of every guard currently in the level.
@@ -23,35 +24,11 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
 - IsArmoured: Answers: is it an armoured guard (bigger, and worth more)?
 - KindHealth: How much health this *kind* starts with in endless mode.
 - XpValue: How much XP (experience) you earn for beating it.
-- IsUnaware: True if it is calmly patrolling with no idea anyone is there.
-- IsAlerted: Answers: is it hunting you because the alarm was raised?
-- IsStaggered: Is it still recovering from a hit (untouchable)?
-- IsStunned: Answers: is it dazed and helpless, so it can be hit from any side?
 - HasBody: Is it down but still lying where others can find it?
-- IsSearching: Answers: is it looking around for whoever hit it?
-- IsInvestigating: Answers: has it gone to check out a noise?
-- IsIdle: Answers: is it back to its normal job?
-- KeepLooking: Makes a guard that went to check a noise stay there longer (used by the tutorial).
-- IsInvulnerable: Can nothing hurt it right now? (Just hit, shielded, or boss guarding.)
-- IsGuarding: A hook for bosses: "I can't be hit again yet". Normal guards say no.
-- IsShielded: A hook for "not even poison gets through". Normal guards say no.
 - IsBusy: A hook for "I'm in the middle of an attack, don't send me on errands".
-- PatrolMoveSpeed: How fast it walks its round (with endless-mode speed-ups).
-- TurnSpeedDegPerSec: How quickly it can turn round, in degrees each second.
-- WaypointPauseDuration: How long it waits at each stop of its patrol.
-- WaypointReachThreshold: How close counts as having arrived at a spot.
-- KillRange: How close you must be to take it down (cards can increase it).
-- BackArcDotThreshold: How far *behind* it you must be (see the back-arc maths in IsPlayerInBackArcAndRange).
-- KillWindUpDuration: The split second between your strike starting and landing.
-- LookTurnSpeed: How quickly it turns while looking around.
-- LookPauseDuration: How long it stares each way while looking around.
 - Awake: One-time setup: grabs its eyes ([[VisionSensor]]), flash effect, body, waypoints and starting spot.
 - OnEnable: When it appears, adds itself to the list of all guards.
 - OnDisable: When it disappears, removes itself from that list.
-- LateUpdate: Animation bookkeeping: measures how far it *actually* moved and turned this frame and makes the legs, head and chest match.
-- Shuffle: When turning on the spot, takes small side-steps so the feet don't slide.
-- Lead: Turns the head first, then the chest, before the legs follow, so turns look alive.
-- Step: Chooses walk animation direction and speed so feet don't skate, with smooth changes of direction.
 - Start: Finds the player, signs up for restarts and resets.
 - Update: **The main brain, run every frame:**
   1. Dead, or menu open? Do nothing.
@@ -63,75 +40,18 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
   7. Otherwise look for fallen friends.
   8. Run the current errand, or my normal behaviour (each kind's own `UpdateGuardBehavior`).
   9. Keep apart from other guards and let the player nudge past.
-- YieldToPlayer: If you lean into a guard, it shifts sideways a bit, so a doorway is never permanently blocked.
-- TryShove: Tries to move a small step; refuses if it would go into a wall or (for a standing guard) too far from its post.
-- KeepApart: Guards that are hunting push gently away from each other instead of walking into one heap.
 - UpdateGuardBehavior: **The blank each kind fills in**: "what I do when nothing special is happening" (patrol, aim, shoot...).
-- OnErrand: A hook that runs while the guard is busy searching or hunting (kinds can add to it).
 - HoldsPose: A hook for "I'm in a swing or shout pose, don't play walking".
-- CanBeAutoKilled: Each kind answers: "may I be taken down right now?".
 - OnResetGuard: A hook so each kind can reset its own things.
-- IsOpenFromAnySide: A hook for "you may hit me from the front right now".
-- HoldsPosition: Does this one refuse to leave its post? Bosses do.
-- Alert: "Join the hunt!" Switches to the alerted errand and shows the "!". Returns false for those that never leave their post.
-- Distract: A noise! An unsuspecting guard walks over to investigate for some seconds. Bosses never do.
-- ReturnToPost: Walks home along the floor plan (never through walls). In endless, if there's no way home, wherever it is becomes its new home.
-- SearchFor: "Go there, look around in all directions, then go home."
-- Search: The doing part of searching: walk to the spot, then look 0°, right, left and behind.
-- RunErrand: Carries out the current errand (hunt, investigate, search, return). If it can see you, it leaves the errand aside and attacks as normal.
-- PlanPathTo: Asks the [[NavGrid]] for a route around walls to a destination.
-- PlanRandomPath: Picks a random reachable spot nearby to wander to.
-- FollowPath: Walks along the route, one point at a time. Returns false when there's nowhere left to go.
-- SpotTaken: Is the spot already crowded with other guards? If so, stop beside them (and be slow to start again, so they don't jitter).
-- InCrowd: Checks whether another guard is close by and nearer to the spot than me.
-- FlatDistance: Distance between two points, ignoring height.
-- Facing: A number from 0 (facing away) to 1 (facing it), so a guard turns around before walking instead of gliding backwards.
-- AnyoneAware: Is *any* guard suspicious, searching or alarmed? (Used to decide if a takedown was truly unnoticed.)
-- TakeHit: **What a blow does:** nothing if invulnerable; a champion's shield absorbs the first one; otherwise take health. At zero it falls; else it survives and reacts.
-- Survive: A guard that lives through a hit is either stunned (if you have "extra strikes" from a card) or knocked back.
-- Sap: Slow or follow-up damage (poison, second cuts): no stagger and no waiting, but shields still count.
-- Fall: Finishes the takedown, and counts it as *stealthy* if nobody was on to you (which charges your super).
-- Jolt: Damage that isn't your blade (cleave, lightning): it holds the guard up briefly instead of throwing it.
-- Stun: Leaves it helpless in place, open from any side, for a while.
-- Hurt: Removes health (boss "execute" is stricter), flashes, throws sparks and announces the damage.
-- SetHealth: Endless mode gives each guard health points for the room it is in.
-- KnockBack: Thrown clear after surviving: untouchable for a moment, then turns on you.
-- Steady: Can't be hurt again for a moment, but stays where it is (bosses use this).
-- Flinch: Plays the "ouch" animation, without playing it twice.
-- KnockbackPoint: Finds where to be thrown to: straight back if possible, otherwise the direction that gets furthest away from you without hitting a wall.
-- React: The knock-back flight: slide to the landing spot while spinning to face the attacker.
-- ComeRound: Recovers: clears its senses, resumes and immediately looks around.
-- Resume: After recovering: join the alarm if there is one, else search where the hit came from.
-- Hunt: Sends a newly arrived guard straight to the trouble.
 - ShowGoldRing: Shows or hides the golden ring (champions, and open bosses).
-- LookForBodies: Every fifth of a second, checks whether it can see a fallen comrade it hasn't noticed before, and if so goes to look.
-- Notices: A body is noticed within 3 m all round, or a bit beyond the normal vision cone, if no wall hides it.
-- OnStaggered: A hook for kinds to cancel their attack when hit.
 - ShiftOrigin: Moves all remembered positions when endless mode shifts the world.
 - RebindSpawnPose: Gives the guard a new home position and (optionally) a new patrol route.
 - Station: Endless re-uses guards: places one at a new post, with a new patrol and look-around directions.
 - SetRank: Makes it ordinary, armoured or a champion (bigger, with a gold ring).
-- ForceConsumeByStorm: The storm swallows a guard: it vanishes without giving a kill.
-- ForceInstantBackstabKill: A hit from a distance (super, bomb, reflected shot): strikes with a given strength, counted as ambush if unaware.
-- HitAtOnce: A blow with no wind-up, for example when a wide swing catches a second guard.
 - SetVisionCulled: Switches its eyes off (and its cone) when far from the action, to save the phone's effort.
 - ResetState: Rewinds everything: health, mood, position, senses, animations and the list of bodies it has seen.
-- UpdatePatrol: The patrol loop: walk to the next waypoint, pause, look around, repeat. Standing guards just look around.
 - NotifySpotted: The first time it notices you: show "!" and announce it.
 - HideAlertMark: Hides the "!" above its head.
-- UpdateLookAround: Turns through its list of look directions, pausing at each.
-- RotateTowardPosition: Turns it towards a spot at its usual turning speed.
-- RotateTowardPosition: Turns it towards a spot at the speed you choose.
-- IsPlayerInBackArcAndRange: **Can you strike?** You must be close enough (a little more if you are hidden), with no wall or glass between. In **Normal** mode any side will do. In **Hard** mode you must be behind the guard (the maths "dot product" says which side you are on), unless you are hidden and it is unhurt, it is stunned, or a boss is open or a card allows it.
-- EvaluateAutoKill: If you are in a position to strike, shows the red ring and starts the strike; you never press a button. Just after a strike there is a short pause before the next one can start.
-- BeginKillWindUp: Starts your strike: notes if it was an ambush, works out the damage (your weapon and cards decide) and plays the animation.
-- LandStrike: The blade lands: damage is applied, then your weapon and cards add their extra effects, and a short pause starts before your next strike. A hit on a boss from behind charges your super.
-- ResetDyingState: Cancels a takedown that was under way.
-- CompleteKill: The guard goes down: collision off, eyes off, smoke and sparks, fall animation, lights go out, and two announcements ("a guard fell").
-- SetTargetRingActive: Shows or hides the red "you can strike" ring.
-- MoveTowardPoint: One step toward a patrol point, turning smoothly and saying when it has arrived.
-- RotateToward: Smooth turning; slow "look around" turns ease in and out, fighting turns are full speed.
-- AdvanceWaypoint: Moves on to the next patrol point (looping back to the first).
 - CollectWaypointsFromContainerIfEmpty: If no patrol points were listed, gathers them from a container object.
 - ResolvePlayer: Finds the player in the scene by its "Player" label.
 
@@ -151,13 +71,13 @@ This is a `ScriptableObject`: a box of data saved as a file that many guards can
 * backArcDotThreshold: how strictly "behind" you must be.
 * healthPoints: health in endless mode's first room.
 
-@@ Guards/GuardStatus.cs
+@@ Guards/GuardBase.Status.cs
 @ Poison, slows, decoys and champion traits stuck on a guard.
 ## EliteTrait
 The special power a champion has: none, Swift, Shielded, Volatile (explodes), Stormbound (calls lightning), Captain (speeds up friends) or Regenerating.
 
 ## GuardBase
-This second part of [[GuardBase]] handles things that *linger* on a guard: poison, slowing, chasing a decoy and champion traits.
+This part of [[GuardBase]] handles things that *linger* on a guard: poison, slowing, chasing a decoy and champion traits.
 - IsPoisoned: Answers: is poison still hurting it?
 - SetTrait: Gives it a champion trait (Shielded also gives it a one-use shield).
 - Poison: Puts poison on it: a total amount spread over some seconds. A weaker dose never replaces a stronger one that is still working.
@@ -170,3 +90,109 @@ This second part of [[GuardBase]] handles things that *linger* on a guard: poiso
 - SpendShield: If it has a shield, uses it up to block this hit (with a blue puff).
 - Burst: A Volatile champion leaves a bomb behind when it falls.
 - ClearStatus: Wipes poison, slowness and decoys, so a reused guard starts clean.
+
+@@ Guards/GuardBase.Errands.cs
+@ Alerts, noises, searching and spotting fallen friends.
+## GuardBase
+This part of [[GuardBase]] is what a guard does when something is up: hunt, investigate, search, go home.
+- IsUnaware: True if it is calmly patrolling with no idea anyone is there.
+- IsAlerted: Answers: is it hunting you because the alarm was raised?
+- IsSearching: Answers: is it looking around for whoever hit it?
+- IsInvestigating: Answers: has it gone to check out a noise?
+- IsIdle: Answers: is it back to its normal job?
+- KeepLooking: Makes a guard that went to check a noise stay there longer (used by the tutorial).
+- OnErrand: A hook that runs while the guard is busy searching or hunting (kinds can add to it).
+- HoldsPosition: Does this one refuse to leave its post? Bosses do.
+- Alert: "Join the hunt!" Switches to the alerted errand and shows the "!". Returns false for those that never leave their post.
+- Distract: A noise! An unsuspecting guard walks over to investigate for some seconds. Bosses never do.
+- ReturnToPost: Walks home along the floor plan (never through walls). In endless, if there's no way home, wherever it is becomes its new home.
+- SearchFor: "Go there, look around in all directions, then go home."
+- Search: The doing part of searching: walk to the spot, then look 0°, right, left and behind.
+- RunErrand: Carries out the current errand (hunt, investigate, search, return). If it can see you, it leaves the errand aside and attacks as normal.
+- AnyoneAware: Is *any* guard suspicious, searching or alarmed? (Used to decide if a takedown was truly unnoticed.)
+- Hunt: Sends a newly arrived guard straight to the trouble.
+- LookForBodies: Every fifth of a second, checks whether it can see a fallen comrade it hasn't noticed before, and if so goes to look.
+- Notices: A body is noticed within 3 m all round, or a bit beyond the normal vision cone, if no wall hides it.
+
+@@ Guards/GuardBase.Damage.cs
+@ Taking hits, surviving them and falling.
+## GuardBase
+This part of [[GuardBase]] is what happens when a blow lands.
+- IsStaggered: Is it still recovering from a hit (untouchable)?
+- IsStunned: Answers: is it dazed and helpless, so it can be hit from any side?
+- IsInvulnerable: Can nothing hurt it right now? (Just hit, shielded, or boss guarding.)
+- IsGuarding: A hook for bosses: "I can't be hit again yet". Normal guards say no.
+- IsShielded: A hook for "not even poison gets through". Normal guards say no.
+- TakeHit: **What a blow does:** nothing if invulnerable; a champion's shield absorbs the first one; otherwise take health. At zero it falls; else it survives and reacts.
+- Survive: A guard that lives through a hit is either stunned (if you have "extra strikes" from a card) or knocked back.
+- Sap: Slow or follow-up damage (poison, second cuts): no stagger and no waiting, but shields still count.
+- Fall: Finishes the takedown, and counts it as *stealthy* if nobody was on to you (which charges your super).
+- Jolt: Damage that isn't your blade (cleave, lightning): it holds the guard up briefly instead of throwing it.
+- Stun: Leaves it helpless in place, open from any side, for a while.
+- Hurt: Removes health (boss "execute" is stricter), flashes, throws sparks and announces the damage.
+- SetHealth: Endless mode gives each guard health points for the room it is in.
+- KnockBack: Thrown clear after surviving: untouchable for a moment, then turns on you.
+- Steady: Can't be hurt again for a moment, but stays where it is (bosses use this).
+- KnockbackPoint: Finds where to be thrown to: straight back if possible, otherwise the direction that gets furthest away from you without hitting a wall.
+- React: The knock-back flight: slide to the landing spot while spinning to face the attacker.
+- ComeRound: Recovers: clears its senses, resumes and immediately looks around.
+- Resume: After recovering: join the alarm if there is one, else search where the hit came from.
+- OnStaggered: A hook for kinds to cancel their attack when hit.
+- ForceConsumeByStorm: The storm swallows a guard: it vanishes without giving a kill.
+- CompleteKill: The guard goes down: collision off, eyes off, smoke and sparks, fall animation, lights go out, and two announcements ("a guard fell").
+
+@@ Guards/GuardBase.Movement.cs
+@ Turning, walking, patrolling and finding paths.
+## GuardBase
+This part of [[GuardBase]] gets a guard from place to place without walking through walls or each other.
+- PatrolMoveSpeed: How fast it walks its round (with endless-mode speed-ups).
+- TurnSpeedDegPerSec: How quickly it can turn round, in degrees each second.
+- WaypointPauseDuration: How long it waits at each stop of its patrol.
+- WaypointReachThreshold: How close counts as having arrived at a spot.
+- LookTurnSpeed: How quickly it turns while looking around.
+- LookPauseDuration: How long it stares each way while looking around.
+- YieldToPlayer: If you lean into a guard, it shifts sideways a bit, so a doorway is never permanently blocked.
+- TryShove: Tries to move a small step; refuses if it would go into a wall or (for a standing guard) too far from its post.
+- KeepApart: Guards that are hunting push gently away from each other instead of walking into one heap.
+- PlanPathTo: Asks the [[NavGrid]] for a route around walls to a destination.
+- PlanRandomPath: Picks a random reachable spot nearby to wander to.
+- FollowPath: Walks along the route, one point at a time. Returns false when there's nowhere left to go.
+- SpotTaken: Is the spot already crowded with other guards? If so, stop beside them (and be slow to start again, so they don't jitter).
+- InCrowd: Checks whether another guard is close by and nearer to the spot than me.
+- FlatDistance: Distance between two points, ignoring height.
+- Facing: A number from 0 (facing away) to 1 (facing it), so a guard turns around before walking instead of gliding backwards.
+- UpdatePatrol: The patrol loop: walk to the next waypoint, pause, look around, repeat. Standing guards just look around.
+- UpdateLookAround: Turns through its list of look directions, pausing at each.
+- RotateTowardPosition: Turns it towards a spot at its usual turning speed.
+- RotateTowardPosition: Turns it towards a spot at the speed you choose.
+- MoveTowardPoint: One step toward a patrol point, turning smoothly and saying when it has arrived.
+- RotateToward: Smooth turning; slow "look around" turns ease in and out, fighting turns are full speed.
+- AdvanceWaypoint: Moves on to the next patrol point (looping back to the first).
+
+@@ Guards/GuardBase.Strikes.cs
+@ Whether you can strike a guard, and the blow itself.
+## GuardBase
+This part of [[GuardBase]] checks every frame whether you can take the guard down, and carries out the strike.
+- KillRange: How close you must be to take it down (cards can increase it).
+- BackArcDotThreshold: How far *behind* it you must be (see the back-arc maths in IsPlayerInBackArcAndRange).
+- KillWindUpDuration: The split second between your strike starting and landing.
+- CanBeAutoKilled: Each kind answers: "may I be taken down right now?".
+- IsOpenFromAnySide: A hook for "you may hit me from the front right now".
+- ForceInstantBackstabKill: A hit from a distance (super, bomb, reflected shot): strikes with a given strength, counted as ambush if unaware.
+- HitAtOnce: A blow with no wind-up, for example when a wide swing catches a second guard.
+- IsPlayerInBackArcAndRange: **Can you strike?** You must be close enough (a little more if you are hidden), with no wall or glass between. In **Normal** mode any side will do. In **Hard** mode you must be behind the guard (the maths "dot product" says which side you are on), unless you are hidden and it is unhurt, it is stunned, or a boss is open or a card allows it.
+- EvaluateAutoKill: If you are in a position to strike, shows the red ring and starts the strike; you never press a button. Just after a strike there is a short pause before the next one can start.
+- BeginKillWindUp: Starts your strike: notes if it was an ambush, works out the damage (your weapon and cards decide) and plays the animation.
+- LandStrike: The blade lands: damage is applied, then your weapon and cards add their extra effects, and a short pause starts before your next strike. A hit on a boss from behind charges your super.
+- ResetDyingState: Cancels a takedown that was under way.
+- SetTargetRingActive: Shows or hides the red "you can strike" ring.
+
+@@ Guards/GuardBase.Animation.cs
+@ How a guard moves its body: legs, head and chest.
+## GuardBase
+This part of [[GuardBase]] makes the character model match what the guard is really doing.
+- LateUpdate: Animation bookkeeping: measures how far it *actually* moved and turned this frame and makes the legs, head and chest match.
+- Shuffle: When turning on the spot, takes small side-steps so the feet don't slide.
+- Lead: Turns the head first, then the chest, before the legs follow, so turns look alive.
+- Step: Chooses walk animation direction and speed so feet don't skate, with smooth changes of direction.
+- Flinch: Plays the "ouch" animation, without playing it twice.

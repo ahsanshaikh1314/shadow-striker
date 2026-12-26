@@ -71,6 +71,7 @@ function pageHome() {
       h("a", { class: "btn", href: "#/map" }, "Open the mind map")));
   const paths = [
     ["#/tours", "\uD83E\uDDED", "Follow a guided tour", `${TOURS.length} animated walk-throughs with quizzes: moving, sneaking, cards, bosses and more.`],
+    ["#/change", "\uD83D\uDD27", "How do I change\u2026?", `${HOW.recipes.length} step-by-step recipes (speed, damage, the storm\u2026) and every number you can tune.`],
     ["#/map", "\uD83C\uDF33", "Explore the mind map", "A tree you open branch by branch: game mechanisms on one side, code folders on the other."],
     ["#/web", "\uD83D\uDD78\uFE0F", "See who uses whom", "How the folders and classes connect to each other."],
     ["#/events", "\uD83D\uDCE3", "The loudspeaker", "Every announcement: who shouts it and who is listening."],
@@ -473,7 +474,7 @@ function pageGlossary() {
   const paint = () => {
     const q = filter.value.trim().toLowerCase();
     box.replaceChildren(...DATA.glossary.filter(([term, alts, def]) => !q || (term + " " + alts.join(" ") + " " + def).toLowerCase().includes(q))
-      .map(([term, alts, def]) => h("div", { class: "card" }, h("h3", { class: "no-gloss" }, term.replace(/^=/, "")), h("p", { class: "no-gloss" }, def), alts.length ? h("p", { class: "muted small no-gloss" }, "Also: " + alts.map(a => a.replace(/^=/, "")).join(", ")) : null)));
+      .map(([term, alts, def]) => h("div", { class: "card" }, h("h3", { class: "no-gloss" }, term.replace(/^=(?=\w)/, "")), h("p", { class: "no-gloss" }, def), alts.length ? h("p", { class: "muted small no-gloss" }, "Also: " + alts.map(a => a.replace(/^=(?=\w)/, "")).join(", ")) : null)));
   };
   filter.addEventListener("input", paint);
   paint();

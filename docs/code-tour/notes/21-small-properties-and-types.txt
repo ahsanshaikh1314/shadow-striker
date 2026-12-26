@@ -1,8 +1,5 @@
-@@ Core/GameManager.cs
-## GameManager
-
-@@ Editor/LevelPlan.cs
-## LevelPlan
+@@ Editor/FloorPlan.cs
+## FloorPlan
 - IsEndless: Is this plan an endless room? (It has a name.)
 
 @@ Editor/UiKit.cs
@@ -53,10 +50,6 @@ One live arc: its line, ends, time left and width.
 ## XpOrbs.Orb
 One XP orb: its ball, speed, age and worth.
 
-@@ Guards/GuardBase.cs
-## GuardBase.Errand
-The special job a guard may be on: none, **alerted** (hunting), **investigate** (a noise), **search** (where it was hit or saw a body) or **returning** home.
-
 @@ Guards/HunterGuard.cs
 ## HunterGuard.Mode
 Posted, chasing, searching or roaming.
@@ -87,6 +80,10 @@ The Ninja's five stages: watch, stalk, wind-up, dash, recover.
 ## TutorialDirector.Step
 The tutorial's lessons in order: intro, move, strike, steam, chime, dash, super, cards.
 
-@@ Editor/ShadowStrikeAssetBuilder.cs
-## ShadowStrikeAssetBuilder.ShotLook
+@@ Guards/GuardBase.Errands.cs
+## GuardBase.Errand
+The special job a guard may be on: none, **alerted** (hunting), **investigate** (a noise), **search** (where it was hit or saw a body) or **returning** home.
+
+@@ Editor/ProjectileBuilder.cs
+## ProjectileBuilder.ShotLook
 The shot shapes: bullet, rifle tracer, arrow, dart, bolt or blade.

@@ -7,17 +7,22 @@ function mapTree() {
     href: n.tour ? "#/tour/" + n.tour : n.go ? (n.go[0] === "t" ? typeHref(n.go[1]) : memberHref(n.go[1])) : null,
     sym: n.tour ? "\u25B6" : "", kids: n.kids ? () => n.kids.map((k, i) => topic(k, id + "." + i)) : null });
   const memberNode = mi => ({ id: "m" + mi, label: memberTitle(mi), color: folderColor(memberFolder(mi)), href: memberHref(mi), done: isRead(mi), note: firstLine(M[mi].note) });
-  const typeNode = ti => ({ id: "t" + ti, label: T[ti].n, color: folderColor(typeFolder(ti)), href: typeHref(ti), sym: "", note: firstLine(T[ti].about),
-    kids: T[ti].members.length ? () => T[ti].members.map(memberNode) : null });
+  // under a file, a class split over several files shows only that file's part (and needs its own id there)
+  const typeNode = (ti, fi) => {
+    const split = T[ti].more !== undefined && fi !== undefined, mine = split ? T[ti].members.filter(mi => M[mi].f === fi) : T[ti].members;
+    return { id: "t" + ti + (split ? "@" + fi : ""), label: T[ti].n, color: folderColor(typeFolder(ti)), href: typeHref(ti), sym: "", note: firstLine(T[ti].about),
+      kids: mine.length ? () => mine.map(memberNode) : null };
+  };
   const folderNode = (d, di) => ({ id: "d" + di, label: d.k, color: folderColor(di), href: "#/d/" + di, note: firstLine(d.about),
     kids: () => d.files.map(fi => {
       const tops = F[fi].types.filter(ti => T[ti].in === undefined && T[ti].f === fi);
-      if (tops.length === 1 && !F[fi].types.some(ti => T[ti].f !== fi)) return typeNode(tops[0]);
-      return { id: "f" + fi, label: fileName(fi), color: folderColor(di), href: "#/f/" + fi, note: firstLine(F[fi].about), kids: () => F[fi].types.map(typeNode) };
+      if (tops.length === 1 && T[tops[0]].more === undefined && !F[fi].types.some(ti => T[ti].f !== fi)) return typeNode(tops[0]);
+      return { id: "f" + fi, label: fileName(fi), color: folderColor(di), href: "#/f/" + fi, note: firstLine(F[fi].about), kids: () => F[fi].types.map(ti => typeNode(ti, fi)) };
     }) });
   return { id: "root", label: "Shadow Strike", cls: "root", color: "#fff", kids: () => [
     { id: "plays", label: "How the game works", color: "var(--accent)", kids: () => DATA.mech.map((n, i) => topic(n, "plays." + i)) },
     { id: "code", label: "The code folders", color: "var(--gold)", kids: () => D.map(folderNode) },
+    { id: "change", label: "How do I change\u2026?", color: "var(--good)", href: "#/change", note: "Recipes for changing the game", kids: () => HOW.groups.map(g => ({ id: "change." + g.id, label: g.title, color: "var(--good)", kids: () => HOW.recipes.filter(r => r.group === g.id).map(r => ({ id: "change." + r.id, label: r.title, color: "var(--good)", href: recipeHref(r.id), sym: "", note: r.want })) })) },
     { id: "events", label: "The loudspeaker", color: "var(--teal)", href: "#/events", note: "Every announcement in the game" }
   ] };
 }

@@ -1,4 +1,4 @@
-@@ Level/NavGrid.cs
+@@ Core/NavGrid.cs
 @ A grid map so guards can find a way round walls.
 ## NavGrid
 A **chessboard map of the floor** that guards use to find their way. It splits the area into 0.5 m squares, marks squares touching walls or windows as blocked, then finds the shortest route with a method called **A\*** ("A star").
@@ -19,7 +19,7 @@ A **chessboard map of the floor** that guards use to find their way. It splits t
 - NearestWalkable: The closest free square to a point (within 1.5 m).
 - Search: **The A\* search:** keep a list of squares to try, always take the one that looks cheapest (steps so far plus a guess of steps left), spread to its 8 neighbours without cutting corners, until the goal is reached.
 
-@@ Level/SkinShop.cs
+@@ Progress/SkinShop.cs
 @ Buying and wearing skins and light blades.
 ## SkinShop
 The **costume shop**: three skins and the glowing "light blades", bought with coins. Looks only.
@@ -31,7 +31,7 @@ The **costume shop**: three skins and the glowing "light blades", bought with co
 - BuyOrWear: Puts on a skin, buying it first if you need to and can afford it.
 - Reset: Forgets all skin purchases.
 
-@@ Level/TutorialProgress.cs
+@@ Progress/TutorialProgress.cs
 @ Remembers whether you've done the tutorial.
 ## TutorialProgress
 Remembers if the player has **seen the tutorial**.
@@ -39,7 +39,7 @@ Remembers if the player has **seen the tutorial**.
 - MarkDone: Remembers that the tutorial has been finished.
 - Reset: Forgets it, so the tutorial plays again.
 
-@@ Level/Wallet.cs
+@@ Progress/Wallet.cs
 @ Your coins.
 ## Wallet
 Your **coin purse** (starts with 50), saved on the device.

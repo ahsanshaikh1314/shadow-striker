@@ -111,6 +111,16 @@ internal static class Program
                     };
                     types[id] = ti;
                 }
+                else if (Path.GetFileNameWithoutExtension(rel) == sym.Name)
+                {
+                    // A class split over files is at home in the one named after it (GuardBase.cs, not GuardBase.Animation.cs).
+                    ti.partialFiles.Add(ti.file);
+                    ti.file = rel;
+                    ti.line = LineOf(decl);
+                    ti.endLine = EndLineOf(decl);
+                    var here = Doc(decl);
+                    if (!string.IsNullOrEmpty(here)) ti.doc = here;
+                }
                 else ti.partialFiles.Add(rel);
                 fileTypes.Add(id);
 

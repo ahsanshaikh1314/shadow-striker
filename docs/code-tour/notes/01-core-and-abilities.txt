@@ -13,7 +13,7 @@ It never watches the game itself. It just listens for announcements on [[GameEve
 - HandlePlayerSpotted: Runs when the game announces that a guard has seen you, and plays the short warning jingle.
 - HandlePlayerHealed: Runs when the game announces that you got health back, and plays the healing sound.
 - HandlePlayerHit: Runs when the game announces that you were hurt, and plays the "ouch" sound.
-- HandleLevelFailed: Runs when the game announces that you lost, and plays the defeat sound.
+- HandleRunFailed: Runs when the game announces that you lost, and plays the defeat sound.
 - PlaySfx: Plays one short sound, as long as both the speaker and the sound file exist.
 
 @@ Core/CharacterVfxHelper.cs
@@ -72,8 +72,8 @@ This is why, for example, the sound, camera shake, score and screen can all reac
 - RaisePlayerHit: Announces "the player just took this much damage".
 - RaisePlayerHiddenChanged: Announces "the player just became hidden" or "stopped being hidden".
 - RaiseGuardKilled: Announces "a guard was taken down" (and whether it was a boss).
-- RaiseLevelStarted: Shouts "a scene has begun (or begun again)!" so every script that signed up to hear it can react.
-- RaiseLevelFailed: Announces "the player is down".
+- RaiseRunStarted: Shouts "a scene has begun (or begun again)!" so every script that signed up to hear it can react.
+- RaiseRunFailed: Announces "the player is down".
 - RaiseGamePausedChanged: Announces "the game was paused" or "un-paused".
 - RaisePlayerSpotted: Shouts "someone has seen the player!" so sounds and other scripts can react.
 - RaisePlayerHealed: Shouts "the player just got health back" so the healing sound and effects can react.
@@ -124,11 +124,11 @@ The **referee** of a scene. It knows whether the game is playing, paused or over
 - SetTargetFrameRate: Saves a new frame-rate choice and applies it straight away.
 - ApplyPerformanceSettings: Actually tells Unity how many frames a second to draw.
 - RegisterResettable: "Add me to your rewind list." Guards, lasers, hiding spots and others call this.
-- TriggerFail: If the game is still on, marks it as lost and announces it.
+- FailRun: If the game is still on, marks it as lost and announces it.
 - PauseGame: If you are playing, freezes game time, marks the game as paused and announces it, so the pause menu can appear.
 - SetModalSuspended: Freezes or unfreezes time for a pop-up (endless mode's card choice), without showing the pause menu.
 - ResumeGame: If the game is paused, starts time again and announces it, so the pause menu can go away.
-- RestartLevel: Rewinds in place: clears shots and bombs, calms the alarm and asks everything on the rewind list to reset.
+- RestartRun: Rewinds in place: clears shots and bombs, calms the alarm and asks everything on the rewind list to reset.
 - LoadMainMenu: Announces "leaving" (so things can save), then loads the menu.
 - CollectSceneResettables: Looks through the whole scene for anything that can rewind itself and puts it on the list.
 

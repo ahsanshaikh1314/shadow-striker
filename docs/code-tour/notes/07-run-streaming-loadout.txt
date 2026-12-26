@@ -33,7 +33,7 @@ The **conductor of an endless run**. It starts the run (or continues a saved one
 - HandleDraftOpened: A card menu: stop your movement, freeze the game, play a sound.
 - HandleDraftAnswered: Passes your pick to progression; unfreezes when nothing more is asked.
 - CoinsFor: Works out the coins a run earned: one for every 20 metres, plus 15 for every boss.
-- HandleLevelFailed: **Game over:** deletes the save, pays your coins, saves your records (Hard runs also have their own best distance) and shows the summary.
+- HandleRunFailed: **Game over:** deletes the save, pays your coins, saves your records (Hard runs also have their own best distance) and shows the summary.
 
 @@ Endless/EndlessWorldStreamer.cs
 @ Builds the endless corridor of rooms as you go.

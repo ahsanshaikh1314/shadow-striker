@@ -4,6 +4,7 @@
     python docs/code-tour/build.py              analyse the code, check the notes, write the page
     python docs/code-tour/build.py --check      only report what is missing, wrong or out of date
     python docs/code-tour/build.py --accept     the explanations have been brought up to date
+    python docs/code-tour/build.py --try-recipes   apply every recipe to a copy of the code and compile it
     python docs/code-tour/build.py --analysis x.json   reuse an earlier analysis
 
 The code is read with the real C# compiler (Roslyn, shipped inside the .NET SDK), using the
@@ -34,17 +35,14 @@ ROOT = HERE.parent.parent
 OUT = HERE / "shadow-strike-code-tour.html"
 
 sys.path.insert(0, str(HERE / "content"))
+sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True  # no __pycache__ folders left in the repository
 SEEN = HERE / "notes" / "seen.json"
 
 # ------------------------------------------------------------------------------------ analysis
 
-def run_analyzer(work: Path) -> dict:
-    responses = glob.glob(str(ROOT / "Library/Bee/artifacts/*/Assembly-CSharp-Editor.rsp"))
-    if not responses:
-        sys.exit("No Unity compiler response file found. Open the project in Unity once, then run this again.")
-    rsp = max(responses, key=os.path.getmtime)
-
+def build_analyzer(work: Path):
+    """Compiles the analyser in `work`; returns (its program, the environment to run it in)."""
     listed = subprocess.run(["dotnet", "--list-sdks"], capture_output=True, text=True).stdout.split("\n")
     versions = [line.split(" ")[0] for line in listed if line.strip()]
     if not versions:
@@ -52,6 +50,7 @@ def run_analyzer(work: Path) -> dict:
     sdk = next((v for v in versions if v.startswith("8.")), versions[-1])
     framework = f"net{sdk.split('.')[0]}.0"
 
+    work.mkdir(parents=True, exist_ok=True)
     for name in ("Program.cs", "Analyzer.csproj"):
         shutil.copy(HERE / "analyzer" / name, work / name)
     (work / "global.json").write_text(json.dumps({"sdk": {"version": sdk, "rollForward": "disable"}}))
@@ -60,8 +59,16 @@ def run_analyzer(work: Path) -> dict:
                            cwd=work, env=env, capture_output=True, text=True)
     if built.returncode:
         sys.exit("The analyser did not build:\n" + built.stdout[-3000:])
+    return work / "out" / ("Analyzer.exe" if os.name == "nt" else "Analyzer"), env
+
+
+def run_analyzer(work: Path) -> dict:
+    responses = glob.glob(str(ROOT / "Library/Bee/artifacts/*/Assembly-CSharp-Editor.rsp"))
+    if not responses:
+        sys.exit("No Unity compiler response file found. Open the project in Unity once, then run this again.")
+    rsp = max(responses, key=os.path.getmtime)
+    exe, env = build_analyzer(work)
     out = work / "analysis.json"
-    exe = work / "out" / ("Analyzer.exe" if os.name == "nt" else "Analyzer")
     ran = subprocess.run([str(exe), str(ROOT), rsp, str(out)], capture_output=True, text=True, env=env)
     print(ran.stdout.strip())
     if ran.returncode:
@@ -373,7 +380,7 @@ def assemble(data, notes_result, content, glossary):
              "mods": t["modifiers"], "about": text, "analogy": type_analogy.get(t["id"], ""), "doc": t["doc"] or "",
              "base": t["baseName"] or "", "ifaces": t["interfaces"], "fields": fields,
              "events": [event_index[e["id"]] for e in t["events"] if e["id"] in event_index],
-             "members": [mi[x] for x in t["members"]],
+             "members": sorted((mi[x] for x in t["members"]), key=lambda i: data["members"][i]["file"] != t["file"]),
              "deps": [[ti[k], v] for k, v in t["deps"].items() if k in ti]}
         if t["baseId"] in ti:
             o["baseT"] = ti[t["baseId"]]
@@ -455,11 +462,17 @@ def assemble(data, notes_result, content, glossary):
     for line in content.HOME_NOTES:
         check_links(line, "home")
 
+    import challenge
+    import howto
+    import recipes
+    how, how_problems = howto.build(recipes, challenge.CHALLENGE, names, {f["p"]: i for i, f in enumerate(files)}, check_links)
+    broken.extend(how_problems)
+
     stats = {"files": len(files), "types": len(out_types), "members": len(out_members),
              "lines": sum(f["lines"] for f in files), "events": len(events)}
     return {"built": datetime.date.today().isoformat(), "stats": stats, "folders": folders, "files": files, "types": out_types,
             "members": out_members, "events": events, "tours": tours, "glossary": glossary, "mech": mechanisms,
-            "home": content.HOME_NOTES}, broken
+            "home": content.HOME_NOTES, "howto": how}, broken
 
 
 def parse_glossary():
@@ -477,7 +490,7 @@ def write_page(payload):
     web = HERE / "web"
     page = (web / "template.html").read_text(encoding="utf-8")
     css = (web / "style.css").read_text(encoding="utf-8")
-    js = "\n".join((web / name).read_text(encoding="utf-8") for name in ("core.js", "views.js", "map.js", "tour.js", "app.js"))
+    js = "\n".join((web / name).read_text(encoding="utf-8") for name in ("core.js", "views.js", "map.js", "tour.js", "howto.js", "app.js"))
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     page = page.replace("/*__CSS__*/", css).replace("/*__JS__*/", js.replace("</script", "<\\/script")).replace("__DATA__", blob)
     OUT.write_text(page, encoding="utf-8", newline="\n")
@@ -489,7 +502,13 @@ def main():
     ap.add_argument("--check", action="store_true", help="only check the notes")
     ap.add_argument("--analysis", help="reuse an earlier analysis.json")
     ap.add_argument("--accept", action="store_true", help="the explanations match the code as it is now")
+    ap.add_argument("--try-recipes", action="store_true", help="apply every recipe to a copy of the code and compile it")
     args = ap.parse_args()
+
+    if args.try_recipes:
+        import howto
+        import recipes
+        sys.exit(0 if howto.try_recipes(recipes, build_analyzer) else 1)
 
     if args.analysis:
         data = json.loads(Path(args.analysis).read_text(encoding="utf-8"))

@@ -68,15 +68,16 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line2
 #progressChip svg { width: 28px; height: 28px; }
 
 #layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
-#layout.no-side { grid-template-columns: 0 minmax(0, 1fr); }
+/* one column: a hidden panel leaves no grid item behind, so a second, empty column would take the page */
+#layout.no-side { grid-template-columns: minmax(0, 1fr); }
 #layout.no-side #side { display: none; }
-#side { position: sticky; top: 51px; height: calc(100vh - 51px); overflow: auto; border-right: 1px solid var(--line); padding: .6rem .4rem 4rem .6rem; font-size: .9rem; }
+#side { position: sticky; top: var(--top, 51px); height: calc(100vh - var(--top, 51px)); overflow: auto; border-right: 1px solid var(--line); padding: .6rem .4rem 4rem .6rem; font-size: .9rem; }
 #sideClose { display: none; }
 .narrow-only { display: none; }
 .megaphone { font-size: 1.6rem; text-align: center; margin: .5rem 0; }
 .side-head { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); padding: .2rem .4rem .5rem; }
 #main { padding: 1.4rem clamp(1rem, 3vw, 2.6rem) 5rem; outline: none; min-width: 0; }
-.page { animation: rise .35s ease both; max-width: 1180px; }
+.page { animation: rise .35s ease both; max-width: 1180px; margin-inline: auto; }
 .page.wide { max-width: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -97,11 +98,32 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line2
 .crumbs { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; font-size: .85rem; color: var(--muted); margin-bottom: .5rem; }
 .crumbs a:hover { color: var(--text); text-decoration: underline; }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.chip { display: inline-flex; align-items: center; gap: .4rem; padding: .16rem .6rem; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; font-size: .86rem; transition: transform .12s, border-color .12s; max-width: 100%; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; padding: .16rem .6rem; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; font-size: .86rem; transition: transform .12s, border-color .12s; max-width: 100%; overflow-wrap: anywhere; }
 a.chip:hover, button.chip:hover { border-color: var(--accent); transform: translateY(-1px); }
 .chip.mono { font-family: var(--mono); font-size: .8rem; }
 .badge { display: inline-block; font-size: .72rem; border: 1px solid var(--line2); border-radius: 6px; padding: 0 .4rem; color: var(--muted); vertical-align: middle; margin-right: .3rem; }
 .badge.warn { border-color: var(--gold); color: var(--gold); }
+.badge.ok { border-color: var(--good); color: var(--good); }
+
+/* "Change it": recipes, diffs, the path a change travels */
+.pipeline { display: flex; align-items: stretch; gap: .5rem; margin: 1rem 0; }
+.pipeline .card { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: .6rem; }
+.pipeline .pipe { align-self: center; flex: none; }
+.recipe-card h3 { margin-top: 0; }
+.way { margin: 1rem 0; }
+.way h3 { margin-top: 0; }
+ol.steps { padding-left: 1.3rem; }
+ol.steps > li { margin-bottom: .6rem; }
+ol.steps > li > p { margin: .2rem 0 .4rem; overflow-wrap: anywhere; }
+pre.src.diff { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: .5rem 0; }
+pre.src.diff .sign { display: inline-block; width: 1.2em; color: var(--muted); user-select: none; }
+pre.src.diff .ln.add { background: color-mix(in srgb, var(--good) 18%, transparent); }
+pre.src.diff .ln.del { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+pre.src.diff .ln.add .sign { color: var(--good); }
+pre.src.diff .ln.del .sign { color: var(--bad); }
+.watch { border-left: 4px solid var(--gold); margin: 1rem 0; }
+.watch li { margin-bottom: .35rem; }
+.score { position: sticky; top: var(--top, 51px); z-index: 5; background: var(--bg); padding: .4rem 0; font-weight: 600; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.15rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .9rem; }
 a.card, .card.click { display: block; cursor: pointer; transition: transform .16s, box-shadow .16s, border-color .16s; }
@@ -198,7 +220,7 @@ pre.src .ln::before { content: attr(data-n); display: inline-block; width: 3.6em
 .pager { display: flex; gap: .6rem; margin: 1.4rem 0 0; flex-wrap: wrap; align-items: center; }
 
 /* ---------------------------------------------------------------- drawer and search */
-#drawer { position: fixed; z-index: 40; top: 51px; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--bg); border-left: 1px solid var(--line2); box-shadow: var(--shadow); overflow: auto; animation: slide .25s ease both; }
+#drawer { position: fixed; z-index: 40; top: var(--top, 51px); right: 0; bottom: 0; width: min(560px, 100vw); background: var(--bg); border-left: 1px solid var(--line2); box-shadow: var(--shadow); overflow: auto; animation: slide .25s ease both; }
 @keyframes slide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 .drawer-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: .45rem .9rem; background: var(--bg); border-bottom: 1px solid var(--line); font-size: .86rem; z-index: 2; }
 #drawerBody { padding: 1rem 1.1rem 3rem; }
@@ -275,6 +297,8 @@ pre.src .ln::before { content: attr(data-n); display: inline-block; width: 3.6em
 @keyframes fill { to { width: 100%; } }
 .quiz .opt { display: block; width: 100%; text-align: left; margin: .35rem 0; border: 1px solid var(--line2); background: var(--surface); border-radius: 10px; padding: .45rem .75rem; }
 .quiz .opt:hover:not([disabled]) { border-color: var(--accent); }
+/* long names in code letters may break, rather than stick out of their box */
+.quiz code, .way p code, .watch code, .analogy code, .card p code { white-space: normal; overflow-wrap: anywhere; }
 .quiz .opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
 .quiz .opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
@@ -294,12 +318,23 @@ pre.src .ln::before { content: attr(data-n); display: inline-block; width: 3.6em
 .ev-list button.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 
 /* ---------------------------------------------------------------- narrow screens */
+/* the header: seven tabs need room, so the search button and the progress text shrink, then the tabs get their own row */
+.search-btn kbd { white-space: nowrap; flex: none; }
+@media (max-width: 1560px) {
+  .search-btn span { display: none; }
+  .search-btn::before { content: "Search"; }
+}
+@media (max-width: 1340px) {
+  #progressChip span { display: none; }
+}
+@media (max-width: 1200px) {
+  .tabs { order: 5; width: 100%; }
+  #top { flex-wrap: wrap; }
+}
 @media (max-width: 1050px) {
   .tour-shell { grid-template-columns: minmax(0, 1fr); }
   .narr { position: static; }
   .hero { grid-template-columns: 1fr; }
-  .tabs { order: 5; width: 100%; }
-  #top { flex-wrap: wrap; }
 }
 @media (max-width: 820px) {
   #layout { grid-template-columns: 1fr; }
@@ -308,7 +343,10 @@ pre.src .ln::before { content: attr(data-n); display: inline-block; width: 3.6em
   #layout.no-side #side { display: block; }
   .flowbox { grid-template-columns: 1fr; }
   .flowbox .pipe { display: none; }
-  .search-btn span, .search-btn kbd { display: none; }
+  .pipeline { flex-direction: column; }
+  code { white-space: normal; overflow-wrap: anywhere; }
+  .pipeline .pipe { display: none; }
+  .search-btn span, .search-btn kbd, .search-btn::before { display: none; }
   .search-btn::after { content: "\1F50D"; }
   #progressChip span { display: none; }
   #sideClose { display: inline-flex; }

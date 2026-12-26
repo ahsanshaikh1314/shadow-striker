@@ -132,20 +132,7 @@ function pageTour(id, stepArg) {
           next ? h("a", { class: "btn primary", href: "#/tour/" + next.id }, "Next tour: " + next.title + " \u2192") : null,
           h("a", { class: "btn", href: "#/tours" }, "All tours")));
     };
-    const blocks = tour.quiz.map((q, qi) => {
-      const why = h("p", { class: "muted small" });
-      const opts = q.options.map((o, oi) => h("button", { class: "opt" }, inline(o)));
-      opts.forEach((btn, oi) => btn.addEventListener("click", () => {
-        const ok = oi === q.answer;
-        opts[q.answer].classList.add("right");
-        if (!ok) btn.classList.add("wrong");
-        opts.forEach(b => b.disabled = true);
-        why.replaceChildren(ok ? "Yes! " : "Not quite. ", ...inline(q.why));
-        if (ok) right++;
-        if (++answered === total) finish();
-      }));
-      return h("div", { class: "quiz" }, h("h3", null, `${qi + 1}. `, inline(q.q)), opts, why);
-    });
+    const blocks = tour.quiz.map((q, qi) => quizBlock(q, qi + 1, ok => { if (ok) right++; if (++answered === total) finish(); }));
     narr.replaceChildren(h("p", { class: "step-n" }, "Quick check"), ...blocks, verdict,
       h("div", { class: "controls" }, h("button", { class: "btn", onclick: () => show(n - 1) }, "\u2190 Back"), h("button", { class: "btn", onclick: () => show(0) }, "Start again")));
     if (!total) finish();

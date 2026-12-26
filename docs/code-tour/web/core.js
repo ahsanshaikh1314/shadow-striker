@@ -126,9 +126,9 @@ const glossByWord = new Map();
 const exactWords = [], looseWords = [];
 for (const [term, alts, def] of DATA.glossary) {
   for (const raw of [term, ...alts]) {
-    const exact = raw.startsWith("="), word = exact ? raw.slice(1) : raw;
+    const exact = /^=\w/.test(raw), word = exact ? raw.slice(1) : raw;   // "=Word" is case-sensitive; "=>" is just "=>"
     if (!word) continue;
-    const entry = { term: term.replace(/^=/, ""), def };
+    const entry = { term: term.replace(/^=(?=\w)/, ""), def };
     glossByWord.set(exact ? word : word.toLowerCase(), entry);
     (exact ? exactWords : looseWords).push(word);
   }
