@@ -52,26 +52,28 @@ namespace ShadowStrike.Editor
             alarm.gameObject.SetActive(false);
 
             BuildJoystick(safe);
-            Vector2 aboveZone = new Vector2(1f, 0.34f);
+            Vector2 aboveZone = new Vector2(0f, 0.34f);
 
-            // The campaign's coins and healing, above the joystick zone on the thumb side
-            RectTransform purse = Area("Purse", safe, aboveZone, new Vector2(-24f, 158f), new Vector2(230f, 72f));
-            purse.pivot = new Vector2(1f, 0f);
-            Picture("Icon", purse, UiKit.Coin, UITheme.Gold, new Vector2(1f, 0.5f), Vector2.zero, Vector2.one * 52f);
-            TMP_Text coins = Words("CoinsLabel", purse, "50", 42f, UITheme.Gold, new Vector2(1f, 0.5f), new Vector2(-64f, 0f), new Vector2(150f, 56f), TextAlignmentOptions.Right);
-            Button heal = Plain("HealButton", safe, null, aboveZone, new Vector2(-24f, 24f), new Vector2(300f, 116f));
-            ((RectTransform)heal.transform).pivot = new Vector2(1f, 0f);
+            // The campaign's coins and healing, above the joystick zone on the left: the right side belongs to the abilities
+            RectTransform purse = Area("Purse", safe, aboveZone, new Vector2(24f, 158f), new Vector2(230f, 72f));
+            purse.pivot = Vector2.zero;
+            Picture("Icon", purse, UiKit.Coin, UITheme.Gold, new Vector2(0f, 0.5f), Vector2.zero, Vector2.one * 52f);
+            TMP_Text coins = Words("CoinsLabel", purse, "50", 42f, UITheme.Gold, new Vector2(0f, 0.5f), new Vector2(64f, 0f), new Vector2(150f, 56f), TextAlignmentOptions.Left);
+            Button heal = Plain("HealButton", safe, null, aboveZone, new Vector2(24f, 24f), new Vector2(300f, 116f));
+            ((RectTransform)heal.transform).pivot = Vector2.zero;
             Icon("Heart", heal.transform, UiKit.Heart, UITheme.Crimson, new Vector2(-92f, 0f), 54f);
             Words("Amount", heal.transform, "+35", 34f, UITheme.Text, Center, new Vector2(-32f, 0f), new Vector2(70f, 56f));
             Icon("Coin", heal.transform, UiKit.Coin, UITheme.Gold, new Vector2(34f, 0f), 38f);
             TMP_Text price = Words("PriceLabel", heal.transform, "50", 36f, UITheme.Text, Center, new Vector2(92f, 0f), new Vector2(76f, 56f));
 
-            // Abilities, in an arc round the right thumb's corner with the dash: pictures and rings, no words. The chime counts, the super's runes light up as it charges.
-            Button chime = Round("ChimeButton", safe, UiKit.Bell, new Color(0.5f, 0.86f, 1f, 0.55f), BottomCorner, new Vector2(-425f, 195f), 184f, false, out Image chimeRing);
+            // Abilities, stacked up the right edge over the dash, where the thumb sweeps: pictures and rings, no words.
+            // The chime counts, the super's runes light up as it charges. The chime is dragged to aim, so it stands on top,
+            // in from the edge by more than the stick's reach (ChimeStick.range) and clear of the other two.
+            Button chime = Round("ChimeButton", safe, UiKit.Bell, new Color(0.5f, 0.86f, 1f, 0.55f), BottomCorner, new Vector2(-185f, 790f), 200f, false, out Image chimeRing);
             ((RectTransform)chime.transform).pivot = Center;
             chimeRing.fillAmount = 1f;
-            TMP_Text chimeLabel = Words("Label", chime.transform, "2", 34f, UITheme.Text, Center, new Vector2(58f, -58f), new Vector2(50f, 44f));
-            Image knob = Icon("Knob", chime.transform, UiKit.Circle, new Color(0.4f, 0.85f, 1f, 0.75f), Vector2.zero, 84f);
+            TMP_Text chimeLabel = Words("Label", chime.transform, "2", 36f, UITheme.Text, Center, new Vector2(64f, -64f), new Vector2(50f, 44f));
+            Image knob = Icon("Knob", chime.transform, UiKit.Circle, new Color(0.4f, 0.85f, 1f, 0.75f), Vector2.zero, 92f);
             knob.gameObject.SetActive(false);
             Set(chime.gameObject.AddComponent<ChimeStick>(), "knob", knob.rectTransform);
             Button super = Round("SuperButton", safe, UiKit.Burst, UITheme.Crimson, BottomCorner, new Vector2(-160f, 515f), 196f, true, out Image superRing);
@@ -195,6 +197,11 @@ namespace ShadowStrike.Editor
 
         // ------------------------------------------------------------------------------------ the menu
 
+        // Off for a play test of whether endless mode is wanted on its own (owner, 2026-12-26). The campaign, and the
+        // supers shop that only the campaign uses, are still built but have no button. Set to true and rebuild to
+        // bring them back.
+        private static readonly bool ShowCampaign = false;
+
         /// <summary>Builds the menu canvas in the currently open scene.</summary>
         public static void BuildMainMenu(LevelRegistry registry, MenuStage stage)
         {
@@ -220,7 +227,7 @@ namespace ShadowStrike.Editor
             Words("TitleBottom", main, "STRIKE", 66f, UITheme.Crimson, Top, new Vector2(0f, -290f), new Vector2(700f, 76f), spacing: 74f);
             Flourish(main, Top, new Vector2(0f, -384f), 460f, UITheme.Crimson);
 
-            // Endless mode leads; the campaign waits behind a smaller button while its future is open.
+            // Endless mode leads; the campaign, when shown, waits behind a smaller button.
             Button endless = Chief("EndlessButton", main, null, Bottom, new Vector2(0f, 300f), new Vector2(900f, 214f));
             TMP_Text endlessLabel = Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
             TMP_Text endlessDetail = Words("Detail", endless.transform, string.Empty, 30f, UITheme.Gold, Center, new Vector2(0f, -62f), new Vector2(700f, 40f), spacing: 4f);
@@ -230,19 +237,24 @@ namespace ShadowStrike.Editor
             TMP_Text newRunLabel = Words("Label", newRun.transform, "NEW\nRUN", 38f, UITheme.Text, Center, Vector2.zero, new Vector2(230f, 130f), spacing: 4f);
             newRun.gameObject.SetActive(false);
 
-            Button Small(string name, string label, Sprite icon, int place)
+            // The row under PLAY shares its width between the buttons that are shown.
+            int across = ShowCampaign ? 5 : 3, placed = 0;
+            float wide = ShowCampaign ? 200f : 294f;
+            Button Small(string name, string label, Sprite icon, bool shown = true)
             {
-                Button button = Plain(name, main, null, Bottom, new Vector2((place - 2f) * 208f, 70f), new Vector2(200f, 190f));
+                float x = shown ? (placed++ - (across - 1) * 0.5f) * (wide + 8f) : 0f;
+                Button button = Plain(name, main, null, Bottom, new Vector2(x, 70f), new Vector2(wide, 190f));
                 Icon("Icon", button.transform, icon, UITheme.Text, new Vector2(0f, 24f), 74f);
                 Words("Label", button.transform, label, 25f, UITheme.Muted, Center, new Vector2(0f, -56f), new Vector2(184f, 38f), spacing: 2f);
                 Voice(button, UiSound.Page);
+                button.gameObject.SetActive(shown);
                 return button;
             }
-            Button skins = Small("SkinsButton", "SKINS", UiKit.Mask, 0);
-            Button supers = Small("SupersButton", "SUPERS", UiKit.Burst, 1);
-            Button records = Small("RecordsButton", "RECORDS", UiKit.Medal, 2);
-            Button levels = Small("LevelSelectButton", "CAMPAIGN", UiKit.Compass, 3);
-            Button buffs = Small("BuffsButton", "BUFFS", UiKit.Gem, 4);
+            Button skins = Small("SkinsButton", "SKINS", UiKit.Mask);
+            Button supers = Small("SupersButton", "SUPERS", UiKit.Burst, ShowCampaign);
+            Button records = Small("RecordsButton", "RECORDS", UiKit.Medal);
+            Button levels = Small("LevelSelectButton", "CAMPAIGN", UiKit.Compass, ShowCampaign);
+            Button buffs = Small("BuffsButton", "BUFFS", UiKit.Gem);
 
             RectTransform select = SubPage("LevelSelectPanel", safe, "CAMPAIGN", 0.98f, out Button back);
             RectTransform tally = Area("Stars", select, TopRight, new Vector2(-36f, -46f), new Vector2(220f, 70f));
@@ -488,21 +500,22 @@ namespace ShadowStrike.Editor
         {
             RectTransform shop = SubPage("SkinShopPanel", safe, "SKINS", 0f, out Button back);
             TMP_Text coins = Coins(shop, TopRight, new Vector2(-36f, -46f));
-            int count = SkinShop.Names.Length;
+            int skins = SkinShop.Names.Length, count = skins + 1; // the last card is the light blades
             var buttons = new Button[count];
             var states = new TMP_Text[count];
             var marks = new Image[count];
             for (int i = 0; i < count; i++)
             {
-                buttons[i] = Plain($"SkinCard_{i + 1}", shop, null, Bottom, new Vector2((i - (count - 1) * 0.5f) * 316f, 258f), new Vector2(300f, 320f));
+                buttons[i] = Plain(i < skins ? $"SkinCard_{i + 1}" : "BladeCard", shop, null, Bottom, new Vector2((i - (count - 1) * 0.5f) * 262f, 258f), new Vector2(252f, 320f));
                 Transform card = buttons[i].transform;
                 marks[i] = Stretch("Mark", card).gameObject.AddComponent<Image>();
                 marks[i].sprite = Chosen;
                 marks[i].type = Image.Type.Sliced;
                 marks[i].raycastTarget = false;
-                Icon("Face", card, PortraitBuilder.Of(CharacterRole.Player + i), Color.white, new Vector2(0f, 46f), 208f);
-                Words("Name", card, SkinShop.Names[i], 30f, UITheme.Text, Center, new Vector2(0f, -76f), new Vector2(264f, 40f), spacing: 2f);
-                states[i] = Words("State", card, string.Empty, 30f, UITheme.Muted, Center, new Vector2(0f, -116f), new Vector2(264f, 40f));
+                if (i < skins) Icon("Face", card, PortraitBuilder.Of(CharacterRole.Player + i), Color.white, new Vector2(0f, 46f), 190f);
+                else Icon("Blade", card, WeaponIcons()[0], new Color(0.25f, 0.95f, 0.86f, 1f), new Vector2(0f, 46f), 150f);
+                Words("Name", card, i < skins ? SkinShop.Names[i] : SkinShop.LightBladesName, 24f, UITheme.Text, Center, new Vector2(0f, -76f), new Vector2(236f, 40f), spacing: 1f);
+                states[i] = Words("State", card, string.Empty, 30f, UITheme.Muted, Center, new Vector2(0f, -116f), new Vector2(230f, 40f));
             }
             Button wear = Chief("WearButton", shop, null, Bottom, new Vector2(0f, 72f), new Vector2(932f, 164f));
             TMP_Text wearLabel = Words("Label", wear.transform, "WEAR", 56f, UITheme.Text, Center, Vector2.zero, new Vector2(760f, 90f), spacing: 10f);
@@ -596,10 +609,11 @@ namespace ShadowStrike.Editor
 
         internal static Sprite[] WeaponIcons() => new[]
         {
-            Shape("ui_weapon_katana", 128, (x, y) => Sword(x, y, 0.88f, 0.075f)),
-            // Two short blades crossed.
-            Shape("ui_weapon_fangs", 128, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.62f, 0.12f) || Sword(-x * 1.25f, y * 1.25f, 0.62f, 0.12f)),
-            Shape("ui_weapon_nodachi", 128, (x, y) => Sword(x, y, 0.97f, 0.15f))
+            Shape("ui_weapon_katana", 128, (x, y) => Sword(x, y, 0.9f, 0.075f, bend: 0.07f, guard: 0.22f)),
+            // Two short hooked blades crossed, with rings at their ends.
+            Shape("ui_weapon_fangs", 128, (x, y) => Sword(x * 1.25f, y * 1.25f, 0.66f, 0.15f, bend: -0.22f, guard: 0.24f, ring: true)
+                || Sword(-x * 1.25f, y * 1.25f, 0.66f, 0.15f, bend: -0.22f, guard: 0.24f, ring: true)),
+            Shape("ui_weapon_nodachi", 128, (x, y) => Sword(x, y, 0.97f, 0.16f, bend: 0.03f, guard: 0.46f))
         };
 
         /// <summary>Pictures for the card schools and then the weapons, in the order endless mode's HUD expects.</summary>
@@ -619,14 +633,20 @@ namespace ShadowStrike.Editor
             };
         }
 
-        // A sword from the bottom left to the top right: a blade that narrows to its point, a guard and a grip.
-        private static bool Sword(float x, float y, float reach, float width)
+        // A sword from the bottom left to the top right: a blade that bends by so much and narrows to its point,
+        // a guard, and a grip that may end in a ring.
+        private static bool Sword(float x, float y, float reach, float width, float bend, float guard, bool ring = false)
         {
-            float along = (x + y) * 0.7071f, across = Mathf.Abs((y - x) * 0.7071f);
-            float tip = reach * 1.3f;
-            if (along > -0.42f && along < tip) return across <= width * Mathf.Clamp01((tip - along) / 0.3f);
-            if (along > -0.56f && along <= -0.42f) return across <= 0.3f;
-            return along > -1.05f && along <= -0.56f && across <= 0.085f;
+            float along = (x + y) * 0.7071f, across = (y - x) * 0.7071f;
+            float tip = reach * 1.3f, up = along + 0.42f;
+            if (up > 0f && along < tip) return Mathf.Abs(across - bend * up * up) <= width * Mathf.Clamp01((tip - along) / 0.3f);
+            if (along > -0.56f && up <= 0f) return Mathf.Abs(across) <= guard;
+            if (ring && along <= -0.74f)
+            {
+                float out_ = new Vector2(along + 0.9f, across).magnitude;
+                return out_ <= 0.19f && out_ >= 0.085f;
+            }
+            return along > -1.05f && along <= -0.56f && Mathf.Abs(across) <= 0.085f;
         }
     }
 }

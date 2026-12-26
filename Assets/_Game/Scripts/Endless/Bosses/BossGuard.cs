@@ -25,6 +25,7 @@ namespace ShadowStrike.Endless
 
         private readonly Stack<IEnumerator> _steps = new Stack<IEnumerator>();
         private readonly List<AttackTelegraph> _marks = new List<AttackTelegraph>();
+        private readonly List<AttackTelegraph> _hints = new List<AttackTelegraph>(); // faint warnings, in a material of their own
         private readonly List<AttackTelegraph> _hexMarks = new List<AttackTelegraph>(); // Nightmare's, apart from the boss's own
         private IEnumerator _hex;
         private float _openLeft;
@@ -314,6 +315,36 @@ namespace ShadowStrike.Endless
             }
         }
 
+        /// <summary>
+        /// Turns until it faces the player, however far round that is. A turn of a fixed length falls short
+        /// of anyone behind, and what follows is aimed at empty floor.
+        /// </summary>
+        protected IEnumerator Square(float degreesPerSecond, float most = 0.8f)
+        {
+            for (float time = 0f; time < most; time += Delta)
+            {
+                if (Vector3.Angle(Flat(transform.forward), Flat(Target - transform.position)) <= 3f) yield break;
+                RotateTowardPosition(Target, degreesPerSecond, Delta);
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// A warning that swings after what it is aimed at for a while, then holds still long enough to be stepped
+        /// out of. Afterwards <paramref name="shape"/> gives the shape as it was last drawn.
+        /// </summary>
+        protected IEnumerator AimLane(System.Func<Vector3> at, System.Func<FloorShape> shape, float follow, float hold, float degreesPerSecond)
+        {
+            for (float left = follow; left > 0f; left -= Delta)
+            {
+                RotateTowardPosition(at(), degreesPerSecond, Delta);
+                Warn(0, shape());
+                yield return null;
+            }
+            Warn(0, shape());
+            yield return Wait(hold);
+        }
+
         /// <summary>Walks toward the player until within reach, or for so long.</summary>
         protected IEnumerator Approach(float reach, float speed, float most)
         {
@@ -393,9 +424,18 @@ namespace ShadowStrike.Endless
             if (number < _marks.Count && _marks[number] != null) _marks[number].Hide();
         }
 
+        /// <summary>A quiet warning, with no sound of its own. Numbered apart from the loud ones.</summary>
+        protected void Hint(int number, FloorShape shape, Material material)
+        {
+            if (material == null) return;
+            while (_hints.Count <= number) _hints.Add(AttackTelegraph.Create($"{name}_Hint{_hints.Count}", material));
+            shape.Draw(_hints[number]);
+        }
+
         protected void ClearMarks()
         {
             foreach (AttackTelegraph mark in _marks) if (mark != null) mark.Hide();
+            foreach (AttackTelegraph hint in _hints) if (hint != null) hint.Hide();
         }
 
         /// <summary>Hurts the player if they are in the shape, and no wall or pillar is in between.</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ShadowStrike.Player;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -50,10 +51,11 @@ namespace ShadowStrike.UI
             _pipeline = null;
         }
 
-        public void Show(int skin, bool turning)
+        public void Show(int skin, bool turning, bool lightBlades)
         {
             _turning = turning;
             for (int i = 0; i < models.Length; i++) models[i].SetActive(i == skin);
+            if (skin >= 0 && skin < models.Length) PlayerSwords.Show(models[skin].transform, PlayerSwords.Katana, lightBlades);
         }
 
         private void Update()

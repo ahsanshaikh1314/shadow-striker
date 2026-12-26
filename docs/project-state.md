@@ -1,14 +1,15 @@
 # Project state and handoff
 
-Start here. Last updated 2026-12-25.
+Start here. Last updated 2026-12-26.
 
 ## Where the work stands
 
+- **Third round of owner notes, built (2026-12-26), not committed:** chime button moved above the super; Puppeteer hook and threads made visible and damaging; Twins' blade rings marked faintly; Bell Abbess health cut to 525; Iron Shogun's aim fixed; three steel swords, with the old light blades sold on the skins page; floor normal maps and puddles; campaign hidden from the menu. **Checked only lightly:** both assemblies and the four changed shaders compile, and the floor and swords were judged from renders made outside Unity. Nothing was built or played; the owner tests. It needs **Build Everything**.
 - Everything up to endless phase 2, the walking fixes and the T-pose fix is on `main` and pushed (2026-12-25, `7081b62`). `feat/level-design` and `feat/gameplay-overhaul` are fully merged.
 - **All six phases of endless mode are built** ([endless-plan.md](endless-plan.md), how it works: [endless.md](endless.md)), committed to `main` and pushed one phase at a time (2026-12-25). Phases 4 and 5 were checked by script; phase 6 only compiles and builds, as the owner chose to test by hand. Nobody had played phases 1 to 6 by hand when they were finished, so ask how it feels. The owner then played it: it works, looks and feel aside, but upgrades came too thick. Levels are now half as frequent and stronger, with bosses and enemy growth eased to match ([endless.md](endless.md)); those numbers have not been played. Left to do: balance from play.
 - **Second round of owner notes, built** (2026-12-25): windows instead of flickering glass, proper projectiles and a bow, a tighter electric floor, detailed menu characters, saved runs with CONTINUE, and a Nightmare that climbs rank by rank ([endless.md](endless.md)). Checked by script and pictures; the owner has not played it.
 - **Visual and UI overhaul: built** (2026-12-25; made for endless, though the campaign shares the pieces). Characters, rooms, blended ground, steam vents and invisibility, bloom, the Bloodlines-style UI (rebuilt once at the owner's request, now in Ibarra Real Nova), a 3D main menu, skins, coins from endless, UI sounds, slashes, smoke, sparks and hit flashes. The owner approved characters, rooms and ground from pictures; the UI and effects came after that and he has not seen them move. How it is made: [asset-generation.md](asset-generation.md).
-- The main menu leads with endless (PLAY). The campaign is behind a smaller button that opens its level list; the old PLAY button is gone.
+- The main menu leads with endless (PLAY). The campaign's button and the supers shop are hidden for a play test (`ShowCampaign` in `ShadowStrikeUIBuilder`).
 - Building in the owner's editor rewrites scenes and prefabs with new internal IDs. Such changes are generated output, not hand edits.
 
 ## What the game is now
@@ -25,6 +26,8 @@ Start here. Last updated 2026-12-25.
 Do not reverse these without being asked.
 
 - **The campaign is on hold and may be removed (2026-12-25).** Work on and test endless only. Leave the campaign as it is; do not delete it until the owner decides. (Before that, the campaign came first.)
+- **The campaign is hidden from players (2026-12-26),** as a play test of whether they want only endless. Hidden, not removed.
+- **The player's weapons are metal (2026-12-26).** The glowing blades are a thing to buy.
 - Endless pays coins, for skins (2026-12-25): 1 for each 20 m and 15 for each boss.
 - **Little to read (2026-12-25):** names, cards and hints must explain themselves at a glance. No sentences on cards.
 - Joystick movement; kills are automatic. No instant-death guards or lasers. Lasers damage; later ones also raise the alarm.
@@ -49,6 +52,7 @@ Do not reverse these without being asked.
 ## Open items and risks
 
 - Not played by hand for balance, and never run on a phone. No Android APK yet; the build target may still be desktop.
+- The new floor shader reads about nine textures a pixel; its cost on a phone is unmeasured.
 - The GitHub repository is public and contains the Blink character pack, whose licence appears to forbid that (`LICENSES.md`). It is also in history.
 - The two `.mp3` music tracks have no recorded source or licence.
 - The original design document (`.docx`) is out of date.

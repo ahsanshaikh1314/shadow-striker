@@ -16,9 +16,15 @@ namespace ShadowStrike.Player
 
         private void Awake()
         {
-            int skin = SkinShop.Worn;
-            if (skin <= 0 || skin >= models.Length || models[skin] == null) return;
             PlayerController player = GetComponent<PlayerController>();
+            Wear(player, SkinShop.Worn);
+            // As built the models hold the steel katana. Endless changes this for the weapon picked.
+            PlayerSwords.Show(player.Visual, PlayerSwords.Katana, SkinShop.LightBlades);
+        }
+
+        private void Wear(PlayerController player, int skin)
+        {
+            if (skin <= 0 || skin >= models.Length || models[skin] == null) return;
             Transform old = player.Visual != null ? player.Visual.Find("CharacterModel") : null;
             if (old == null) return;
 

@@ -16,6 +16,11 @@ namespace ShadowStrike.Endless
         private const int ChargeDamage = 22;
         private const float ChargeSpeed = 12f;
         private const float ChargeWidth = 1.4f;
+        private const float ChargeFollow = 0.5f;  // the lane swings after the player,
+        private const float ChargeHold = 0.35f;   // then holds, long enough to step out of
+        private const float ChargeLead = 0.7f;    // how much of a runner's way ahead he allows for
+        private const float RunnerSpeed = 4f;
+        private const float RunUp = 3.5f;         // less than this to the player and he steps clear first
         private const float StunSeconds = 1.5f;
         private const float SlamRadius = 3f;
         private const int SlamDamage = 19;
@@ -60,6 +65,8 @@ namespace ShadowStrike.Endless
             for (int blow = 0; blow < blows; blow++)
             {
                 yield return Turn(Target, 220f, 0.25f);
+                // The first is squared up to in full; after that, getting round him is the way out.
+                if (blow == 0) yield return Square(300f);
                 FloorShape shape = FloorShape.Wedge(transform.position, transform.forward, CleaveRadius, CleaveHalfAngle);
                 Warn(0, shape);
                 yield return Wait(blow == 0 ? 0.65f : 0.5f);
@@ -73,12 +80,14 @@ namespace ShadowStrike.Endless
 
         private IEnumerator Charge()
         {
-            yield return Turn(Target, 260f, 0.35f);
+            yield return Square(420f);
+            // Ramming whatever is at his elbow gets him nowhere: he comes round it first.
+            if (!OpenRun()) yield return Approach(2.3f, 3.4f, 1.2f);
+            yield return Square(420f);
+            yield return AimLane(Ahead, ChargeLane, ChargeFollow, ChargeHold, 200f);
+
             Vector3 way = Flat(transform.forward).normalized;
             float length = ClearWay(way, 16f, BodyRadius - 0.05f, out Collider end);
-            Warn(0, FloorShape.Lane(transform.position, way, length + 0.6f, ChargeWidth));
-            yield return Wait(0.8f);
-
             bool struck = false;
             for (float left = length; left > 0.01f;)
             {
@@ -104,6 +113,31 @@ namespace ShadowStrike.Endless
             yield return Wait(0.6f);
         }
 
+        // Where the player is heading, so that running straight on is not enough to be missed.
+        private Vector3 Ahead()
+        {
+            if (Player == null || Player.IsHidden || Sensor.Decoy != null) return Target;
+            float until = ChargeHold + Apart(Target) / ChargeSpeed;
+            return Target + Player.MoveDirection * (RunnerSpeed * until * ChargeLead);
+        }
+
+        private FloorShape ChargeLane()
+        {
+            Vector3 way = Flat(transform.forward).normalized;
+            return FloorShape.Lane(transform.position, way, ClearWay(way, 16f, BodyRadius - 0.05f, out _) + 0.6f, ChargeWidth);
+        }
+
+        // Room enough to charge at them. A pillar further off is fair bait; one at his shoulder is not.
+        private bool OpenRun()
+        {
+            Vector3 toward = Flat(Target - transform.position);
+            float far = toward.magnitude;
+            if (far < 0.1f) return true;
+            float clear = ClearWay(toward / far, far, BodyRadius - 0.05f, out Collider hit);
+            bool pillar = hit != null && System.Array.IndexOf(pillars, hit) >= 0;
+            return clear >= Mathf.Min(far - 1f, pillar ? 2f : RunUp);
+        }
+
         // He cuts the air and the floor splits in a fan; later a second fan follows through the gaps of the first.
         private IEnumerator Waves()
         {
@@ -112,6 +146,7 @@ namespace ShadowStrike.Endless
             for (int volley = 0; volley < (Rank >= 1 ? 2 : 1); volley++)
             {
                 yield return Turn(Target, 260f, 0.3f);
+                yield return Square(360f);
                 Vector3 aim = Quaternion.Euler(0f, volley * WaveSpread * 0.5f, 0f) * Flat(transform.forward).normalized;
                 for (int i = 0; i < count; i++)
                 {

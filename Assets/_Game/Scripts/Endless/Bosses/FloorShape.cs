@@ -20,6 +20,9 @@ namespace ShadowStrike.Endless
         private System.Func<float, float> _clear;
 
         public Vector3 Origin { get; private set; }
+        /// <summary>The way a lane or wedge points, and how far it goes.</summary>
+        public Vector3 Forward => _forward;
+        public float Length => _reach;
 
         public static FloorShape Lane(Vector3 origin, Vector3 direction, float length, float width) =>
             new FloorShape { _form = Form.Lane, Origin = origin, _forward = Flat(direction), _reach = length, _width = width };

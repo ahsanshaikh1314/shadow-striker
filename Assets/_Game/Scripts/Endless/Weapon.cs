@@ -1,4 +1,6 @@
 using ShadowStrike.Core;
+using ShadowStrike.Level;
+using ShadowStrike.Player;
 using UnityEngine;
 
 namespace ShadowStrike.Endless
@@ -16,8 +18,6 @@ namespace ShadowStrike.Endless
         public float Reach;           // metres added to the strike
         public float Arc;             // a swing also hits everyone in front within this
         public float DashShare = 1f;  // of the wait for the next dash that is left after going through a guard
-        public float RightBlade = 1f; // lengths shown in the hands; none for zero
-        public float LeftBlade = 0.62f;
 
         private static string Number(string value) => $"<color=#FFD86B>{value}</color>";
 
@@ -31,13 +31,11 @@ namespace ShadowStrike.Endless
             new Weapon
             {
                 Name = "TWIN FANGS", Feel = "ASSASSIN", Damage = 0.7f, Ambush = 4f, WindUp = 0.55f, Recovery = 0.6f,
-                RightBlade = 0.55f, LeftBlade = 0.55f,
                 Text = $"Fast. {Number("x4")} ambush damage"
             },
             new Weapon
             {
                 Name = "NODACHI", Feel = "BRAWLER", Damage = 1.35f, Ambush = 1.5f, WindUp = 1.6f, Recovery = 1.15f, Reach = 0.3f, Arc = 2.2f,
-                RightBlade = 1.6f, LeftBlade = 0f,
                 Text = $"Slow. Cuts {Number("everyone")} ahead"
             }
         };
@@ -45,19 +43,9 @@ namespace ShadowStrike.Endless
         /// <summary>Changes the swords in the player's hands to match.</summary>
         public void ShowIn(Transform body)
         {
-            CharacterVfxHelper.PlayerBlade = System.Array.IndexOf(All, this);
-            if (body == null) return;
-            foreach (Transform part in body.GetComponentsInChildren<Transform>(true))
-            {
-                if (part.name != "Katana") continue;
-                float length = part.parent.name.EndsWith("R") ? RightBlade : LeftBlade;
-                part.gameObject.SetActive(length > 0f);
-                Transform blade = part.Find("Blade");
-                if (blade == null || length <= 0f) continue;
-                Vector3 size = blade.localScale, at = blade.localPosition;
-                blade.localScale = new Vector3(size.x, size.y, 0.72f * length);
-                blade.localPosition = new Vector3(at.x, at.y, 0.10f + 0.36f * length);
-            }
+            int index = System.Array.IndexOf(All, this);
+            CharacterVfxHelper.PlayerBlade = index;
+            PlayerSwords.Show(body, index, SkinShop.LightBlades);
         }
 
         public void Apply(RunModifiers mods)

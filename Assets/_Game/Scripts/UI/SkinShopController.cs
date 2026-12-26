@@ -7,7 +7,8 @@ namespace ShadowStrike.UI
 {
     /// <summary>
     /// The menu's skins page. A tap on a card only shows that skin on the stage; the button below buys it or
-    /// puts it on, so that no coins go by accident.
+    /// puts it on, so that no coins go by accident. The card after the skins is the light blades, which go with
+    /// any of them.
     /// </summary>
     public class SkinShopController : MonoBehaviour
     {
@@ -41,12 +42,14 @@ namespace ShadowStrike.UI
             }
             wearButton.onClick.AddListener(() =>
             {
-                bool bought = !SkinShop.Owns(_shown);
-                bool done = SkinShop.BuyOrWear(_shown);
+                bool bought = !(OnBlades ? SkinShop.OwnsLightBlades : SkinShop.Owns(_shown));
+                bool done = OnBlades ? SkinShop.BuyOrSwapLightBlades() : SkinShop.BuyOrWear(_shown);
                 UiSounds.Play(!done ? UiSound.Refuse : bought ? UiSound.Buy : UiSound.Tap);
                 Refresh();
             });
         }
+
+        private bool OnBlades => _shown == SkinShop.Names.Length;
 
         private void Start()
         {
@@ -72,19 +75,27 @@ namespace ShadowStrike.UI
 
         public void Refresh()
         {
-            stage.Show(_shown, shopPanel.activeSelf);
+            // Looking at the light blades shows them in the worn skin's hands, bought or not.
+            stage.Show(OnBlades ? SkinShop.Worn : _shown, shopPanel.activeSelf, OnBlades || SkinShop.LightBlades);
             coinsLabel.text = Wallet.Balance.ToString();
             for (int i = 0; i < cardButtons.Length; i++)
             {
-                bool worn = SkinShop.Worn == i;
-                cardStates[i].text = worn ? "WORN" : SkinShop.Owns(i) ? "OWNED" : SkinShop.Prices[i].ToString();
+                bool blades = i == SkinShop.Names.Length;
+                bool worn = blades ? SkinShop.LightBlades : SkinShop.Worn == i;
+                bool owns = blades ? SkinShop.OwnsLightBlades : SkinShop.Owns(i);
+                int price = blades ? SkinShop.LightBladesPrice : SkinShop.Prices[i];
+                cardStates[i].text = worn ? "WORN" : owns ? "OWNED" : price.ToString();
                 cardStates[i].color = worn ? UITheme.Gold : UITheme.Muted;
                 cardMarks[i].enabled = i == _shown;
             }
-            bool owned = SkinShop.Owns(_shown), wearing = SkinShop.Worn == _shown;
-            int missing = SkinShop.Prices[_shown] - Wallet.Balance;
-            wearLabel.text = wearing ? "WEARING" : owned ? "WEAR" : missing > 0 ? $"{missing} COINS SHORT" : $"BUY  {SkinShop.Prices[_shown]}";
-            wearButton.interactable = !wearing;
+
+            bool owned = OnBlades ? SkinShop.OwnsLightBlades : SkinShop.Owns(_shown);
+            bool wearing = OnBlades ? SkinShop.LightBlades : SkinShop.Worn == _shown;
+            int cost = OnBlades ? SkinShop.LightBladesPrice : SkinShop.Prices[_shown];
+            int missing = cost - Wallet.Balance;
+            // The blades can be put away again for steel; a skin is left only by wearing another.
+            wearLabel.text = wearing ? (OnBlades ? "USE STEEL" : "WEARING") : owned ? "WEAR" : missing > 0 ? $"{missing} COINS SHORT" : $"BUY  {cost}";
+            wearButton.interactable = OnBlades || !wearing;
         }
     }
 }

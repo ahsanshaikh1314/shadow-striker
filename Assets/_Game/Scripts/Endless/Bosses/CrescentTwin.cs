@@ -20,11 +20,15 @@ namespace ShadowStrike.Endless
         private const int Blades = 5;
         private const float BladeSpread = 14f;
         private const int Whirled = 10;
+        private const float SpokeStart = 1.8f;  // the faint lines the blades of a whirl will fly along:
+        private const float SpokeEnd = 6f;      // from the edge of the ring at its feet to here,
+        private const float SpokeWidth = 0.22f; // this wide
 
         [SerializeField] private CrescentTwin partner;
         [SerializeField] private bool throws;
         [SerializeField] private Projectile bladePrefab;
         [SerializeField] private WeaponSettings blades;
+        [SerializeField] private Material spokeMaterial;
 
         private bool _gone;
         private float? _cross; // the side to dash from, when the other twin calls for both at once
@@ -142,23 +146,36 @@ namespace ShadowStrike.Endless
 
         private IEnumerator Volley() => ++_throws % 3 == 0 ? Whirl() : Fan();
 
-        // Blades all round, then again through the gaps.
+        // Blades all round, then again through the gaps. Each ring shows faintly where it will go.
         private IEnumerator Whirl()
         {
             int count = Whirled + 2 * Mathf.Min(2, Rank);
             float step = 360f / count;
             float start = Random.Range(0f, step);
+            var ways = new Vector3[count];
+            var reach = new float[count];
             for (int round = 0; round < (SecondHalf ? 3 : 2); round++)
             {
-                Warn(0, FloorShape.Disc(transform.position, 1.8f));
-                yield return Wait((round == 0 ? 0.7f : 0.4f) * Haste);
-                ClearMarks();
-                PlayAnimation("Fire");
                 for (int i = 0; i < count; i++)
                 {
-                    Vector3 way = Quaternion.Euler(0f, start + (i + round * 0.5f) * step, 0f) * Vector3.forward;
-                    Projectile.Spawn(bladePrefab, transform.position + way * 0.75f + Vector3.up, way, blades);
+                    ways[i] = Quaternion.Euler(0f, start + (i + round * 0.5f) * step, 0f) * Vector3.forward;
+                    reach[i] = Physics.Raycast(transform.position + Vector3.up, ways[i], out RaycastHit hit, SpokeEnd, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : SpokeEnd;
                 }
+                Warn(0, FloorShape.Disc(transform.position, SpokeStart));
+                float wait = (round == 0 ? 0.7f : 0.5f) * Haste;
+                for (float left = wait; left > 0f; left -= Delta)
+                {
+                    float grown = Mathf.Clamp01((wait - left) / (wait * 0.6f));
+                    for (int i = 0; i < count; i++)
+                    {
+                        float length = (reach[i] - SpokeStart) * grown;
+                        if (length > 0f) Hint(i, FloorShape.Lane(transform.position + ways[i] * SpokeStart, ways[i], length, SpokeWidth), spokeMaterial);
+                    }
+                    yield return null;
+                }
+                ClearMarks();
+                PlayAnimation("Fire");
+                for (int i = 0; i < count; i++) Projectile.Spawn(bladePrefab, transform.position + ways[i] * 0.75f + Vector3.up, ways[i], blades);
             }
         }
 

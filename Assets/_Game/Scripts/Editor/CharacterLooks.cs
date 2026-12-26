@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ShadowStrike.Player;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -32,10 +33,10 @@ namespace ShadowStrike.Editor
 
         private static readonly Dictionary<CharacterRole, Look> Looks = new Dictionary<CharacterRole, Look>
         {
-            { CharacterRole.Player, new Look { Model = "cyber-ninja", Triangles = Hero, Glow = Teal, Edge = Teal * 0.55f, Paint = (c, g) => Lift(c, 0.72f, 0f), Arm = Katanas } },
+            { CharacterRole.Player, new Look { Model = "cyber-ninja", Triangles = Hero, Glow = Teal, Edge = Teal * 0.55f, Paint = (c, g) => Lift(c, 0.72f, 0f), Arm = PlayerArms } },
             // The second skin: a slender android in black and pearl (the role keeps the name of the model it replaced).
-            { CharacterRole.StylizedNinja, new Look { Model = "Catherine", Triangles = Hero, Size = 1f, Glow = Teal, Edge = Teal * 0.4f, Paint = Chart(Teal, Hex("#1E1D28"), Hex("#E4DEEA")), Arm = Katanas } },
-            { CharacterRole.WhiteSamurai, new Look { Model = "cyber-samurai", Triangles = Hero, Glow = Teal, Edge = Teal * 0.45f, Paint = Bone, Arm = Katanas } },
+            { CharacterRole.StylizedNinja, new Look { Model = "Catherine", Triangles = Hero, Size = 1f, Glow = Teal, Edge = Teal * 0.4f, Paint = Chart(Teal, Hex("#1E1D28"), Hex("#E4DEEA")), Arm = PlayerArms } },
+            { CharacterRole.WhiteSamurai, new Look { Model = "cyber-samurai", Triangles = Hero, Glow = Teal, Edge = Teal * 0.45f, Paint = Bone, Arm = PlayerArms } },
 
             { CharacterRole.Ninja, new Look { Model = "cyber-ninja", Glow = Red, Edge = Red * 0.5f, Paint = (c, g) => g > 0.15f ? Red * Grey(c) : Lift(Tint(c, Hex("#C99AA0")), 0.6f, 0.01f), Arm = Katanas } },
             { CharacterRole.Warden, Robot("Paperman", Amber, "#3B3B49", "#C9C2B2", 1.06f, Halberd) },
@@ -137,22 +138,111 @@ namespace ShadowStrike.Editor
         private static void Give(Transform body, string bone, string name, PropMesh model, Vector3 at = default, Vector3 euler = default, float size = 1f) =>
             PropMesh.Place(name, Find(body, bone), model.Save($"Prop_{name}_{body.parent.root.name}"), at, Quaternion.Euler(euler), Vector3.one * size);
 
-        // Weapon.ShowIn finds these by name and stretches the blade.
+        // An enemy's pair of light blades, a long one and a short one in its own colour.
         private static void Katanas(Transform body, Look look)
+        {
+            (Mesh hilt, Mesh blade) = LightSword(look);
+            Dictionary<string, Quaternion> holds = Holds(body);
+            foreach ((string grip, float length) in new[] { ("jointItemR", 1f), ("jointItemL", 0.62f) })
+            {
+                Transform sword = Sword(body, grip, holds);
+                PlaceLight(sword, hilt, blade, length);
+            }
+        }
+
+        // The player's: forged steel for each weapon, in the order of Weapon.All, and the light blades the shop sells.
+        // PlayerSwords shows whichever is in use, by these names; as built, it is the steel katana.
+        private static void PlayerArms(Transform body, Look look)
+        {
+            (Mesh hilt, Mesh blade) = LightSword(look);
+            Mesh[] steel = { SteelKatana(), SteelFang(), SteelNodachi() };
+            Dictionary<string, Quaternion> holds = Holds(body);
+            foreach ((string grip, float length) in new[] { ("jointItemR", 1f), ("jointItemL", 0.62f) })
+            {
+                Transform sword = Sword(body, grip, holds);
+                for (int weapon = 0; weapon < steel.Length; weapon++)
+                {
+                    if (grip == "jointItemL" && weapon != PlayerSwords.Fangs) continue; // only the fangs come as a pair
+                    PropMesh.Place($"Steel_{weapon}", sword, steel[weapon], Vector3.zero, Quaternion.identity, Vector3.one, PropMesh.Steel())
+                        .SetActive(weapon == PlayerSwords.Katana);
+                }
+                Transform light = new GameObject("Light").transform;
+                light.SetParent(sword, false);
+                PlaceLight(light, hilt, blade, length);
+                light.gameObject.SetActive(false);
+            }
+        }
+
+        private static Transform Sword(Transform body, string grip, Dictionary<string, Quaternion> holds)
+        {
+            Transform sword = new GameObject("Katana").transform;
+            sword.SetParent(Find(body, grip), false);
+            sword.localRotation = holds[grip];
+            return sword;
+        }
+
+        private static (Mesh hilt, Mesh blade) LightSword(Look look)
         {
             string key = ColorUtility.ToHtmlStringRGB(look.Glow);
             Mesh hilt = new PropMesh().Box(new Vector3(0f, 0f, -0.03f), new Vector3(0.036f, 0.045f, 0.24f), Dark)
                 .Box(new Vector3(0f, 0f, 0.095f), new Vector3(0.10f, 0.12f, 0.022f), PropMesh.Matt(look.Glow * 0.6f)).Save($"Prop_Hilt_{key}");
             Mesh blade = new PropMesh().Blade(PropMesh.Matt("#C9D3E2"), PropMesh.Glow(look.Glow)).Save($"Prop_Blade_{key}");
-            Dictionary<string, Quaternion> holds = Holds(body);
-            foreach ((string grip, float length) in new[] { ("jointItemR", 1f), ("jointItemL", 0.62f) })
+            return (hilt, blade);
+        }
+
+        private static void PlaceLight(Transform sword, Mesh hilt, Mesh blade, float length)
+        {
+            PropMesh.Place("Hilt", sword, hilt, Vector3.zero, Quaternion.identity, Vector3.one);
+            PropMesh.Place("Blade", sword, blade, new Vector3(0f, 0.01f, 0.10f + 0.36f * length), Quaternion.identity, new Vector3(0.034f, 0.10f, 0.72f * length));
+        }
+
+        // ------------------------------------------------------------------------------------ forged weapons
+        // Steel is given by how mirror-like each part is. z runs from the pommel to the point.
+
+        private static readonly Color Keen = PropMesh.Metal("#EEF3FA", 1f), Flat = PropMesh.Metal("#97A3B6", 0.9f), Spine = PropMesh.Metal("#70798E", 0.75f),
+            Iron = PropMesh.Metal("#343844", 0.55f), Brass = PropMesh.Metal("#D9AE55", 0.85f), Leather = PropMesh.Metal("#121318", 0f);
+
+        // Long, slender and gently curved, with a round guard and a grip bound in teal.
+        private static Mesh SteelKatana()
+        {
+            var cord = PropMesh.Metal("#1F7F76", 0f);
+            var sword = new PropMesh().Wrapped(-0.22f, 0.065f, 0.023f, Leather, cord)
+                .Tube(new Vector3(0f, 0f, -0.237f), 0.031f, 0.031f, 0.034f, Brass, new Vector3(90f, 0f, 0f), 8)
+                .Tube(new Vector3(0f, 0f, 0.077f), 0.074f, 0.074f, 0.018f, Iron, new Vector3(90f, 0f, 0f), 12)
+                .Ring(new Vector3(0f, 0f, 0.077f), 0.072f, 0.014f, Brass, new Vector3(90f, 0f, 0f), 12)
+                .Box(new Vector3(0f, 0.002f, 0.108f), new Vector3(0.034f, 0.088f, 0.046f), Brass);
+            return sword.Forged(new Vector3(0f, 0f, 0.125f), 0.8f, 0.082f, 0.03f, 0.095f, 0.13f, Spine, Flat, Keen).Save("Prop_SteelKatana");
+        }
+
+        // Short, broad and hooked like a fang, with a tooth on its back, two prongs and a ring to hook a finger in.
+        private static Mesh SteelFang()
+        {
+            var cord = PropMesh.Metal("#3A3F4E", 0f);
+            var sword = new PropMesh().Wrapped(-0.13f, 0.04f, 0.024f, Leather, cord)
+                .Ring(new Vector3(0f, 0f, -0.175f), 0.042f, 0.018f, Flat, new Vector3(0f, 0f, 90f), 12)
+                .Box(new Vector3(0f, 0.004f, 0.055f), new Vector3(0.04f, 0.15f, 0.032f), Iron);
+            foreach (float side in new[] { -1f, 1f })
             {
-                Transform sword = new GameObject("Katana").transform;
-                sword.SetParent(Find(body, grip), false);
-                sword.localRotation = holds[grip];
-                PropMesh.Place("Hilt", sword, hilt, Vector3.zero, Quaternion.identity, Vector3.one);
-                PropMesh.Place("Blade", sword, blade, new Vector3(0f, 0.01f, 0.10f + 0.36f * length), Quaternion.identity, new Vector3(0.034f, 0.10f, 0.72f * length));
+                sword.Tube(new Vector3(0f, side * 0.066f, 0.108f), 0.017f, 0f, 0.085f, Flat, new Vector3(90f - side * 8f, 0f, 0f), 5);
             }
+            sword.Tube(new Vector3(0f, 0.078f, 0.15f), 0.017f, 0f, 0.07f, Keen, new Vector3(-24f, 0f, 0f), 4);
+            return sword.Forged(new Vector3(0f, 0f, 0.07f), 0.43f, 0.125f, 0.034f, -0.19f, 0.6f, Spine, Flat, Keen).Save("Prop_SteelFang");
+        }
+
+        // Longer than its bearer is wide: a broad dark-faced blade, a cross guard, a two-handed grip and a red tassel.
+        private static Mesh SteelNodachi()
+        {
+            var cord = PropMesh.Metal("#8A1F27", 0f);
+            var dark = PropMesh.Metal("#5B6374", 0.8f);
+            var sword = new PropMesh().Wrapped(-0.4f, 0.07f, 0.028f, Leather, cord)
+                .Tube(new Vector3(0f, 0f, -0.43f), 0.046f, 0.038f, 0.062f, Brass, new Vector3(90f, 0f, 0f), 6)
+                .Box(new Vector3(0f, -0.075f, -0.45f), new Vector3(0.018f, 0.12f, 0.03f), cord, new Vector3(16f, 0f, 0f))
+                .Box(new Vector3(0f, -0.1f, -0.485f), new Vector3(0.014f, 0.11f, 0.024f), cord, new Vector3(34f, 0f, 0f))
+                .Box(new Vector3(0f, 0f, 0.092f), new Vector3(0.11f, 0.17f, 0.034f), Iron)
+                .Box(new Vector3(0f, 0f, 0.092f), new Vector3(0.042f, 0.34f, 0.04f), Iron)
+                .Ball(new Vector3(0f, 0.18f, 0.092f), 0.033f, Brass, 6).Ball(new Vector3(0f, -0.18f, 0.092f), 0.033f, Brass, 6)
+                .Box(new Vector3(0f, 0.002f, 0.145f), new Vector3(0.05f, 0.15f, 0.072f), Brass);
+            return sword.Forged(new Vector3(0f, 0f, 0.175f), 1.16f, 0.155f, 0.046f, 0.085f, 0.14f, Spine, dark, Keen, 12).Save("Prop_SteelNodachi");
         }
 
         // How each sword sits in its hand, worked out from the idle pose so that the blade points forward, down and

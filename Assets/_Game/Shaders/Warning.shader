@@ -4,6 +4,7 @@ Shader "Shadow Strike/Warning"
     Properties
     {
         [MainColor] _BaseColor("Colour", Color) = (1, 0.15, 0.12, 0.45)
+        _Rim("Edge strength", Range(0, 1)) = 0.85
     }
     SubShader
     {
@@ -20,6 +21,7 @@ Shader "Shadow Strike/Warning"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half _Rim;
             CBUFFER_END
             struct Varyings { float4 positionCS : SV_POSITION; half across : TEXCOORD0; };
 
@@ -35,7 +37,7 @@ Shader "Shadow Strike/Warning"
             {
                 half out_ = abs(i.across * 2 - 1), width = max(fwidth(out_) * 2.2, 0.03);
                 half rim = smoothstep(1 - width * 1.6, 1 - width * 0.6, out_), beat = 0.85 + 0.15 * sin(_Time.y * 11);
-                return half4(_BaseColor.rgb * (1 + rim * 0.5), saturate(_BaseColor.a * (0.4 + 0.22 * out_ * out_) * beat + rim * 0.85));
+                return half4(_BaseColor.rgb * (1 + rim * 0.5), saturate(_BaseColor.a * (0.4 + 0.22 * out_ * out_) * beat + rim * _Rim));
             }
             ENDHLSL
         }

@@ -261,7 +261,7 @@ namespace ShadowStrike.Editor
 
         public GameObject Pool(LevelPlan.Area area)
         {
-            Material slime = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_PoisonPool.mat", new Color(0.36f, 0.78f, 0.16f, 0.62f), transparent: true);
+            Material slime = StageKit.Liquid("Mat_PoisonPool", new Color(0.36f, 0.78f, 0.16f, 0.62f));
             Material bubble = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Poison.mat", new Color(0.55f, 1.5f, 0.4f, 1f), transparent: false);
             GameObject root = new GameObject("PoisonPool");
             root.transform.SetParent(Things, false);

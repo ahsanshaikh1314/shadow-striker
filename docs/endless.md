@@ -56,14 +56,16 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 | Boss, health | Attacks | How it opens | Second half (under 50%) |
 |---|---|---|---|
-| Iron Shogun, 550 | three cleaves; every third turn a charge | charge into a pillar: 2.5 s | charges twice; slams a player hiding behind a pillar |
-| Crescent Twins, 290 each | one vanishes and dashes, one throws five blades; every third dash they cross | a dash that misses: 1.5 s | the one left takes up both, faster |
-| Bell Abbess, 700 | sound rings with three gaps, stopped by bells and pillars; calls two Gunners | cannot be hurt until three bells ring: 5 s | rings in pairs; bells ring 14 s instead of 24 |
+| Iron Shogun, 550 | three cleaves; every third turn a charge whose lane follows you, then locks | charge into a pillar: 2.5 s | charges twice; slams a player hiding behind a pillar |
+| Crescent Twins, 290 each | one vanishes and dashes, one throws five blades or whirls rings of them (marked faintly); every third dash they cross | a dash that misses: 1.5 s | the one left takes up both, faster |
+| Bell Abbess, 525 | sound rings with three gaps, stopped by bells and pillars; calls two Gunners | cannot be hurt until three bells ring: 5 s | rings in pairs; bells ring 14 s instead of 24 |
 | Storm Caller, 560 | blinks between five pads; bolts that follow, or turning beams | grounds himself after three blinks: 3 s | four beams, five bolts, charged floor |
-| Puppeteer, 560 | four copies that also throw, a hook every other round; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 2.6 s | five copies, swaps and hooks every round, two bombs at once, two turrets |
+| Puppeteer, 560 | four copies that also throw, a flying hook every other round, threads from all of them every third; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 2.6 s | five copies, swaps and hooks every round, two bombs at once, two turrets |
 
 - **Shared rules** (`BossGuard`): struck from behind it is thrown clear and its attack is dropped. While open (gold ring) it stays put and can be struck from any side, 0.55 s apart. It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
 - **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
+- **Aiming:** `Square` turns a boss all the way round to you and `AimLane` lets a lane follow before it holds. A plain `Turn` is timed and can stop short of anyone behind.
+- **Harm inside a step** can end the fight there and then (the Thorns card strikes back). Do it last, or check `Fighting` after it.
 - **The arena** (`BossArenaController`) takes several bosses, adds up their health for one bar, shows the name card and raises `OnBossBeaten` once, which is what counts a boss and pays a relic.
 - Arena residents are not mirrored, so keep arenas symmetrical. Puppet copies are guards that give no kill, XP or streak and leave a bomb.
 

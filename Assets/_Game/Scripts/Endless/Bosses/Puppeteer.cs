@@ -24,11 +24,16 @@ namespace ShadowStrike.Endless
         private const float MineFuse = 1.2f;
         private const int MineDamage = 22;
         private const float HookLength = 10f;
-        private const float HookWarning = 0.7f;
+        private const float HookFollow = 0.45f;   // the lane swings after the player,
+        private const float HookHold = 0.3f;      // then holds, long enough to step out of
+        private const float HookWidth = 1.2f;
         private const float HookPull = 0.3f;
         private const int HookDamage = 7;
         private const float ThreadWarning = 0.9f;
+        private const float ThreadWidth = 0.9f;
         private const int ThreadDamage = 10;
+        private const float CastSpeed = 28f;      // how fast the end of a thread flies
+        private const float ReelSeconds = 0.18f;  // and how long it takes to come back
         private const int EarlyCopies = 4;
         private const float PrintEvery = 0.8f;
         private const float PrintLasts = 2.4f;
@@ -39,8 +44,11 @@ namespace ShadowStrike.Endless
         [SerializeField] private TurretHazard[] guns = new TurretHazard[0];
         [SerializeField] private Material mineMaterial;
         [SerializeField] private Material printMaterial;
+        [SerializeField] private Material threadMaterial;
 
         private static readonly int Tint = Shader.PropertyToID("_BaseColor");
+        private static readonly Color Violet = new Color(0.9f, 0.3f, 0.9f, 1f);
+        private readonly List<LineRenderer> _threads = new List<LineRenderer>();
 
         private readonly List<MeshRenderer> _prints = new List<MeshRenderer>();
         private readonly float[] _printAge = new float[Prints];
@@ -79,7 +87,7 @@ namespace ShadowStrike.Endless
                 if (round % 3 == 0) yield return Threads();
                 else if (SecondHalf || round % 2 == 1)
                 {
-                    foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.Face(HookWarning + 0.3f);
+                    foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.Face(HookFollow + HookHold + 0.3f);
                     yield return Hook();
                 }
                 yield return Wait(0.7f);
@@ -118,22 +126,53 @@ namespace ShadowStrike.Endless
                 copy.Face(ThreadWarning);
                 copy.Pretend("Strike");
             }
+            float longest = 0f;
             foreach (Vector3 from in casters)
             {
                 Vector3 way = Flat(Target - from);
                 if (way.sqrMagnitude < 0.01f) continue;
                 Vector3 start = new Vector3(from.x, transform.position.y, from.z);
                 float length = Physics.Raycast(start + Vector3.up * 0.9f, way.normalized, out RaycastHit hit, HookLength, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : HookLength;
-                lanes.Add(FloorShape.Lane(start, way, length, 0.5f));
+                lanes.Add(FloorShape.Lane(start, way, length, ThreadWidth));
+                longest = Mathf.Max(longest, length);
                 Warn(lanes.Count - 1, lanes[lanes.Count - 1]);
             }
             yield return Wait(ThreadWarning);
             ClearMarks();
             PlayAnimation("Strike");
-            foreach (FloorShape lane in lanes)
+
+            // They all fly out together. One hit is all they can do between them.
+            bool struck = false;
+            for (float flown = 0f; flown < longest;)
             {
-                if (Strikes(lane, ThreadDamage)) break;
+                float before = flown;
+                flown += CastSpeed * Delta;
+                for (int i = 0; i < lanes.Count; i++)
+                {
+                    float at = Mathf.Min(flown, lanes[i].Length);
+                    ShowThread(i, lanes[i].Origin, lanes[i].Origin + lanes[i].Forward * at);
+                    if (struck || !Reaches(lanes[i], before, at)) continue;
+                    struck = true;
+                    Harm(ThreadDamage);
+                    if (!Fighting) yield break; // thorns struck back and that was the end of it
+                }
+                yield return null;
             }
+            foreach (FloorShape lane in lanes) CharacterVfxHelper.SpawnSmokePuff(lane.Origin + lane.Forward * lane.Length, Violet, 4, 0.3f);
+            for (float left = ReelSeconds; left > 0f; left -= Delta)
+            {
+                for (int i = 0; i < lanes.Count; i++) ShowThread(i, lanes[i].Origin, lanes[i].Origin + lanes[i].Forward * (lanes[i].Length * left / ReelSeconds));
+                yield return null;
+            }
+            HideThreads();
+        }
+
+        // Whether the end of a thread went through the player on its way from one distance to another.
+        private bool Reaches(in FloorShape lane, float from, float to)
+        {
+            if (Player == null || Player.IsDead || Player.IsDodging || !lane.Covers(Player.transform.position)) return false;
+            float along = Vector3.Dot(Flat(Player.transform.position - lane.Origin), lane.Forward);
+            return along >= from - 0.4f && along <= to + 0.4f;
         }
 
         private void Scatter()
@@ -171,28 +210,84 @@ namespace ShadowStrike.Endless
             two.MoveTo(here);
         }
 
+        // It squares up, the lane swings after you and holds, and the hook flies down it. Caught, you are dragged in.
         private IEnumerator Hook()
         {
-            yield return Turn(Target, 360f, 0.3f);
-            Vector3 way = Flat(transform.forward).normalized;
-            FloorShape lane = FloorShape.Lane(transform.position, way, ClearWay(way, HookLength, 0.2f, out _), 0.9f);
-            Warn(0, lane);
-            yield return Wait(HookWarning);
+            yield return Square(480f, 0.6f);
+            yield return AimLane(() => Target, HookLane, HookFollow, HookHold, 150f);
+            FloorShape lane = HookLane();
             ClearMarks();
             PlayAnimation("Strike");
-            if (Player == null || Player.IsDead || Player.IsDodging || !lane.Covers(Player.transform.position)) yield break;
 
+            bool caught = false;
+            float flown = 0f;
+            while (flown < lane.Length && !caught)
+            {
+                float before = flown;
+                flown = Mathf.Min(lane.Length, flown + CastSpeed * Delta);
+                caught = Reaches(lane, before, flown);
+                ShowThread(0, lane.Origin, lane.Origin + lane.Forward * flown);
+                yield return null;
+            }
+            if (!caught)
+            {
+                for (float left = ReelSeconds; left > 0f; left -= Delta)
+                {
+                    ShowThread(0, lane.Origin, lane.Origin + lane.Forward * (flown * left / ReelSeconds));
+                    yield return null;
+                }
+                HideThreads();
+                yield break;
+            }
+
+            CharacterVfxHelper.SpawnSmokePuff(Player.transform.position, Violet, 8, 0.5f);
             _dragging = true;
             Player.IsCarried = true;
             Vector3 from = Player.transform.position;
-            Vector3 to = new Vector3(transform.position.x, from.y, transform.position.z) + way * 1.6f;
-            for (float time = 0f; time < HookPull && _dragging; time += Delta)
+            Vector3 to = new Vector3(transform.position.x, from.y, transform.position.z) + lane.Forward * 1.6f;
+            for (float time = 0f; time < HookPull && _dragging && !Player.IsDead; time += Delta)
             {
                 Player.TeleportTo(Vector3.Lerp(from, to, (time + Delta) / HookPull));
+                ShowThread(0, lane.Origin, Player.transform.position);
                 yield return null;
             }
             LetGo();
-            Harm(HookDamage);
+            HideThreads();
+            Harm(HookDamage); // last: thorns may strike back and end the fight from inside this
+        }
+
+        private FloorShape HookLane()
+        {
+            Vector3 way = Flat(transform.forward).normalized;
+            return FloorShape.Lane(transform.position, way, ClearWay(way, HookLength, 0.2f, out _), HookWidth);
+        }
+
+        // ------------------------------------------------------------------------------------ threads
+
+        // From the hand to the end, thickening to a weighted tip.
+        private void ShowThread(int number, Vector3 from, Vector3 to)
+        {
+            if (threadMaterial == null) return;
+            while (_threads.Count <= number)
+            {
+                var line = new GameObject($"{name}_Thread{_threads.Count}").AddComponent<LineRenderer>();
+                line.sharedMaterial = threadMaterial;
+                line.positionCount = 2;
+                line.startWidth = 0.07f;
+                line.endWidth = 0.26f;
+                line.numCapVertices = 4;
+                line.shadowCastingMode = ShadowCastingMode.Off;
+                line.receiveShadows = false;
+                _threads.Add(line);
+            }
+            _threads[number].SetPosition(0, from + Vector3.up * 1.1f);
+            _threads[number].SetPosition(1, to + Vector3.up * 0.7f);
+            _threads[number].enabled = true;
+        }
+
+        private void HideThreads()
+        {
+            foreach (LineRenderer thread in _threads) if (thread != null) thread.enabled = false;
         }
 
         private void LetGo()
@@ -221,7 +316,11 @@ namespace ShadowStrike.Endless
 
         protected override void OnClosed() => _scattered = false;
 
-        protected override void OnCancelled() => LetGo();
+        protected override void OnCancelled()
+        {
+            LetGo();
+            HideThreads();
+        }
 
         private void Collapse()
         {
@@ -290,6 +389,7 @@ namespace ShadowStrike.Endless
             foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.gameObject.SetActive(false);
             foreach (TurretHazard gun in guns) gun.gameObject.SetActive(false);
             HidePrints();
+            HideThreads();
         }
 
         protected override void CompleteKill()
@@ -310,6 +410,7 @@ namespace ShadowStrike.Endless
             base.OnDisable();
             LetGo();
             HidePrints();
+            HideThreads();
         }
 
         public override void ShiftOrigin(Vector3 delta)

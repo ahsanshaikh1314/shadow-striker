@@ -1,6 +1,6 @@
 # Checking changes without disturbing the open editor
 
-Unity is `D:\GameDev\Unity\Editor\6000.6.6f1\Editor\Unity.exe` on the owner's machine. The owner usually has the project open, so **never run a batch build or test on the real folder**.
+Unity is under `C:\Program Files\Unity\Hub\Editor\6000.6.6f1` or `D:\GameDev\Unity\Editor\6000.6.6f1`, depending on the machine. The owner usually has the project open, so **never run a batch build or test on the real folder**.
 
 ## Scratch copy
 
@@ -42,6 +42,7 @@ With the editor open there may not be memory for a second Unity. To only compile
 
 ## Faster checks outside Unity
 
+- Shaders: copy the `HLSLPROGRAM` block out, define stand-ins for the URP calls (and `half` as `float`) and compile with the Windows SDK's `fxc`.
 - Compile: build a temporary `.csproj` that references the DLLs listed in `Assembly-CSharp*.csproj` and includes `Assets/_Game/Scripts/**/*.cs`.
 - **Endless rooms:** `Tools/RoomCheck` (needs only the .NET SDK) checks every plan, fills each room many times with the game's own code, searches for an unseen way through each filling and deals 1,000 runs. From that folder: `dotnet run -c Release`, or `dotnet run -c Release -- draw rooms.html` for a page showing every room. Run it after editing `EndlessRooms.cs`, `RoomFiller.cs` or `RoomDeck.cs`.
 - Its guards must move exactly as the game's do. If patrol, look-round or turret timing changes in `GuardBase` or `TurretHazard`, change `RouteSearch.cs` too. Replaying its routes inside the game (111 of 116 clean, the rest caught by hundredths of a second) is how the two were matched.

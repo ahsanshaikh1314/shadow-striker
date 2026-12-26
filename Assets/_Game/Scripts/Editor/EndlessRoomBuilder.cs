@@ -471,12 +471,16 @@ namespace ShadowStrike.Editor
             Projectile blade = AssetDatabase.LoadAssetAtPath<Projectile>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Shot_Blade.prefab");
             WeaponSettings blades = AssetDatabase.LoadAssetAtPath<WeaponSettings>($"{ShadowStrikeAssetBuilder.DataRoot}/TwinWeapon.asset");
             var pair = new CrescentTwin[2];
+            // The whirl's flight lines: the warning's own shader, but with hardly any edge to it.
+            Material spokes = ShadowStrikeAssetBuilder.CreateSightMaterial("Mat_Endless_Spoke.mat", new Color(1f, 0.55f, 0.7f, 0.36f), "Shadow Strike/Warning");
+            spokes.SetFloat("_Rim", 0.14f);
             for (int i = 0; i < 2; i++)
             {
                 pair[i] = MakeBoss<CrescentTwin>(fight, "Guard_Boss", i == 0 ? "TwinDancer" : "TwinThrower", i == 0 ? CharacterRole.CrimsonTwin : CharacterRole.AzureTwin,
                     fight.North(5f, i == 0 ? -3f : 3f), 290, 60, i == 0 ? new Color(1f, 0.25f, 0.3f) : new Color(0.3f, 0.6f, 1f));
                 Set(pair[i], "bladePrefab", blade);
                 Set(pair[i], "blades", blades);
+                Set(pair[i], "spokeMaterial", spokes);
             }
             Set(pair[0], "partner", pair[1]);
             Set(pair[1], "partner", pair[0]);
@@ -506,7 +510,7 @@ namespace ShadowStrike.Editor
                 Set(ringer, "clip", ShadowStrikeAudioBuilder.Bell());
                 bells.Add(ringer);
             }
-            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", CharacterRole.Abbess, fight.North(2f), 700, 140, new Color(0.8f, 0.55f, 1f));
+            BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", CharacterRole.Abbess, fight.North(2f), 525, 140, new Color(0.8f, 0.55f, 1f));
             Set(boss, "bells", bells.ToArray());
             return boss;
         }
@@ -561,6 +565,7 @@ namespace ShadowStrike.Editor
             Set(boss, "guns", guns.ToArray());
             Set(boss, "mineMaterial", bomb);
             Set(boss, "printMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.62f, 0.5f, 0.72f, 0.42f), transparent: true));
+            Set(boss, "threadMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Thread.mat", new Color(2.6f, 0.55f, 2.4f, 1f), transparent: false)); // bright enough to bloom
             return boss;
         }
 

@@ -199,7 +199,7 @@ namespace ShadowStrike.Editor
             return mat;
         }
 
-        private static Material CreateSightMaterial(string fileName, Color colour, string shader = "Shadow Strike/Sight")
+        internal static Material CreateSightMaterial(string fileName, Color colour, string shader = "Shadow Strike/Sight")
         {
             string path = $"{MaterialsRoot}/{fileName}";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);

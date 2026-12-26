@@ -4,6 +4,14 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Endless only, for a play test:** the CAMPAIGN and SUPERS buttons are hidden from the menu (the supers only ever counted in the campaign). `ShowCampaign` in `ShadowStrikeUIBuilder` brings them back.
+- **Chime button moved** above the super, larger, with room to drag every way. The campaign's coins and heal button moved to the left.
+- **Three real swords:** a curved katana, hooked twin fangs and a long nodachi in forged steel, each its own model. The old glowing blades are LIGHT BLADES on the skins page, 200 coins. Weapon icons redrawn to match.
+- **Rough ground:** the floor is lit through normal maps, its joints sink as the camera passes, and wet patches are puddles with ripples. Poison pools ripple too.
+- **Puppeteer:** the hook and the threads now visibly fly and hurt what they pass through. The hook follows you before it holds; the threads are wider.
+- **Iron Shogun:** he turns all the way round before attacking, his charge follows and leads you before it locks, and he steps clear of whatever is at his elbow first.
+- **Crescent Twins:** faint lines show where each ring of blades will fly.
+- **Bell Abbess:** health 700 to 525.
 - **Tougher bosses:** two and a half times the health; a hit no longer throws them back or restarts their attack, and their openings are shorter with slower strikes.
 - **Front strikes (trial):** a switch in Settings lets strikes land from any side, not only from behind. Off to begin with.
 - **More builds:** 20 new cards. Dash (spare dashes, momentum, kills that recharge it), chime as a weapon, grit (shields, thorns, last stand) and one or more for each school, with five new fusions.

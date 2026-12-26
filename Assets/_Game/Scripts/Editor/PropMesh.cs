@@ -140,6 +140,82 @@ namespace ShadowStrike.Editor
             return this;
         }
 
+        /// <summary>
+        /// A forged blade along z from where it leaves the guard: a flat spine, a ridge down each face and a keen edge,
+        /// so that every facet catches the light by itself. By its tip it has bent <paramref name="curve"/> metres
+        /// toward the spine (or, below zero, hooked toward the edge), and over its last <paramref name="point"/>
+        /// share the edge sweeps up to meet the spine.
+        /// </summary>
+        public PropMesh Forged(Vector3 at, float length, float width, float thickness, float curve, float point, Color spine, Color flat, Color edge, int steps = 10)
+        {
+            Vector3[] Cut(int k)
+            {
+                float t = (float)k / steps, z = t * length;
+                float sharp = Mathf.Pow(Mathf.Clamp01((t - (1f - point)) / point), 1.7f);
+                float half = width * 0.5f * (1f - 0.12f * t), thick = thickness * 0.5f * Mathf.Lerp(1f, 0.15f, sharp);
+                float bend = curve * t * t;
+                float top = bend + half, under = Mathf.Lerp(bend - half, top - 0.004f, sharp);
+                float ridge = Mathf.Lerp(top, under, 0.42f);
+                return new[]
+                {
+                    at + new Vector3(-thick * 0.65f, top, z), at + new Vector3(thick * 0.65f, top, z),   // the spine
+                    at + new Vector3(thick, ridge, z), at + new Vector3(0f, under, z), at + new Vector3(-thick, ridge, z)
+                };
+            }
+            Matrix4x4 m = Matrix4x4.identity;
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3[] a = Cut(i), b = Cut(i + 1);
+                Face(m, spine, a[0], b[0], b[1], a[1]);
+                Face(m, flat, a[1], b[1], b[2], a[2]);
+                Face(m, edge, a[2], b[2], b[3], a[3]);
+                Face(m, edge, a[3], b[3], b[4], a[4]);
+                Face(m, flat, a[4], b[4], b[0], a[0]);
+                if (i == 0) Face(m, spine, a[0], a[1], a[2], a[3], a[4]);
+                if (i == steps - 1) Face(m, edge, b[0], b[4], b[3], b[2], b[1]);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// A grip along z between two places, bound with cord: rings leaning one way and then the other, which
+        /// cross into the diamonds of a wrapped hilt.
+        /// </summary>
+        public PropMesh Wrapped(float from, float to, float radius, Color core, Color cord)
+        {
+            float length = to - from;
+            Tube(new Vector3(0f, 0f, from + length * 0.5f), radius, radius, length, core, new Vector3(90f, 0f, 0f), 8);
+            int turns = Mathf.Max(2, Mathf.RoundToInt(length / 0.036f));
+            for (int i = 0; i < turns; i++)
+            {
+                var at = new Vector3(0f, 0f, from + length * (i + 0.5f) / turns);
+                Ring(at, radius + 0.002f, 0.009f, cord, new Vector3(90f + (i % 2 == 0 ? 20f : -20f), 0f, 0f), 8);
+            }
+            return this;
+        }
+
+        /// <summary>A colour for the steel shader: how much like a mirror it is goes where other props keep their glow.</summary>
+        public static Color Metal(string hex, float polish)
+        {
+            ColorUtility.TryParseHtmlString(hex, out Color c);
+            return new Color(c.r, c.g, c.b, polish);
+        }
+
+        /// <summary>The material of forged weapons: corner colours as for every prop, lit as metal (see Steel.shader).</summary>
+        public static Material Steel()
+        {
+            const string Path = "Assets/_Game/Art/Materials/Mat_Steel.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(Path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Shadow Strike/Steel"));
+                AssetDatabase.CreateAsset(material, Path);
+            }
+            material.shader = Shader.Find("Shadow Strike/Steel");
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>The middle of a triangle of a model file, for deciding its colour.</summary>
         public struct Spot { public string Part, Material; public Vector2 Uv; public Vector3 At; }
 

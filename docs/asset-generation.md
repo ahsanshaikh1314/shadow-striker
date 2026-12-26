@@ -53,7 +53,9 @@ Character root: `Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/`.
 
 Robots are simplified piece by piece; done whole, Unity's simplifier drops a chest and keeps the rivets. A mesh asset must be cleared and refilled (`PropMesh.SaveInPlace`), as `EditorUtility.CopySerialized` over one of another size scrambles it.
 
-Names other code relies on: `VisualRoot`, `CharacterModel`, `Katana` with a child `Blade` under `jointItemR`/`jointItemL` (`Weapon.ShowIn` stretches the blade).
+Names other code relies on: `VisualRoot`, `CharacterModel`, and `Katana` under `jointItemR`/`jointItemL`. On the player's models it holds `Steel_0` to `Steel_2` (by weapon; the left hand has only the fangs) and `Light` with a child `Blade`, which `PlayerSwords` shows and stretches. Enemies' `Katana` holds the blade directly.
+
+Forged weapons use `PropMesh.Forged` and `Wrapped` and the shader `Shadow Strike/Steel` (`Mat_Steel`), where a corner's alpha is polish, not glow, and 1 means a cutting edge.
 
 Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **Sentinel** (the Warden) Patrol/Suspicious, Alert/Hit/Death; **Gunner** (all other guards) Patrol/AimReady/FireShot, Hit/Death; **Boss** Patrol/Stance/Cast/Alert, Hit/Death. Sentinel, Gunner and Boss also have a `Strike` state for melee blows. The builders also create the laser, key, glass, coin, switch and warning materials.
 
@@ -61,7 +63,7 @@ Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **
 
 `StageKit` makes the pieces and `PlanGeometry` places them. Walls and pillars are the Maze pack's models resized to a plan's measurements; crates, torii gates, lanterns, vents, bells and laser posts are made there. A piece's collider stays the plain box it always was: only looks may change here. Every piece must be symmetrical, as endless mirrors its rooms. Walls, crates and gates take their colour from the palette and their surface from `Tools/Ground/walls.py` (masonry, boards, dirt), read by place in the world by `Shadow Strike/Room`; dirt and moss climb from the ground in the zone's earth colour. `PlanGeometry.Wear` hangs banners and drops rubble.
 
-The ground is one seamless picture (`Tools/Ground/ground.py`: paving, gravel, earth and a noise) that `Shadow Strike/Ground` mixes in patches by place in the world, so it has no tiles and runs on from room to room. Each zone has three ground colours (`Mat_Zone_n_Ground`). When endless moves the world back, `GroundPattern` tells the shader, or the ground would jump; the sizes in the shader must keep fitting into 120 m.
+The ground is three seamless pictures (`Tools/Ground/ground.py`): `Ground.png` (how light paving, gravel and earth are, with no sun painted on, and a noise), `GroundNormals.png` and `GroundRelief.png` (which way each surface and the water lean; imported as data, not colour). `Shadow Strike/Ground` mixes them in patches by place in the world, lights them, sinks the joints a little and floods some into puddles, so it has no tiles and runs on from room to room. Poison pools use `Shadow Strike/Liquid`. Each zone has three ground colours (`Mat_Zone_n_Ground`). When endless moves the world back, `GroundPattern` tells the shader, or the ground would jump; the sizes in the shader must keep fitting into 120 m.
 
 Bloom is a volume in the endless scene (`Art/Glow.asset`, made by `GlowProfile`) at a quarter of the screen's size; the menu's GLOW button switches all post-processing off (`GlowSetting`). Things that should spill light need a colour above 1. Smoke and light use `Shadow Strike/Soft`, the player's invisibility `Shadow Strike/Cloak`.
 

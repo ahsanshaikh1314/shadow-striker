@@ -140,6 +140,8 @@ namespace ShadowStrike.Editor
         {
             Material material = MaterialOf(name, "Shadow Strike/Ground");
             material.SetTexture("_BaseMap", Surface("Ground"));
+            material.SetTexture("_NormalMap", Directions("GroundNormals"));
+            material.SetTexture("_ReliefMap", Directions("GroundRelief"));
             material.SetColor("_Stone", stone);
             material.SetColor("_Gravel", gravel);
             material.SetColor("_Earth", earth);
@@ -161,6 +163,36 @@ namespace ShadowStrike.Editor
                 importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // A normal map drawn by Tools/Ground: directions, not colours, so it is read just as it was written.
+        private static Texture2D Directions(string name)
+        {
+            string path = $"Assets/_Game/ArtSource/Ground/{name}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.sRGBTexture || importer.anisoLevel != 2)
+            {
+                importer.sRGBTexture = false;
+                importer.alphaSource = TextureImporterAlphaSource.FromInput; // the fourth channel is a direction too,
+                importer.alphaIsTransparency = false;                        // and must not bleed into the others
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.maxTextureSize = 1024;
+                importer.anisoLevel = 2;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>Standing liquid with a rippled surface.</summary>
+        public static Material Liquid(string name, Color colour)
+        {
+            Material material = MaterialOf(name, "Shadow Strike/Liquid");
+            material.renderQueue = -1; // the shader's own
+            material.SetTexture("_ReliefMap", Directions("GroundRelief"));
+            material.SetColor("_BaseColor", colour);
+            return material;
         }
 
         public static Material Glass() => MaterialOf("Mat_Glass", "Shadow Strike/Glass");
