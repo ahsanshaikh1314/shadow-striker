@@ -73,10 +73,10 @@ Shader "Shadow Strike/Ground"
                     // The glint's light stands ahead of the camera: the sun is behind it and would never flash back.
                     half3 h = normalize(half3(0.24, 0.74, 0.63) + normalize(i.view));
                     half facing = saturate(dot(n, h));
-                    half gloss = lerp(lerp(0.09, 0.03, gravel), 0, earth);
-                    half shine = pow(facing, lerp(28, 14, gravel)) * gloss + pow(facing, 90) * wet * 0.25;
+                    half gloss = lerp(lerp(0.025, 0.008, gravel), 0, earth);
+                    half shine = pow(facing, lerp(28, 14, gravel)) * gloss + pow(facing, 90) * wet * 0.05;
                     glint = shine * half3(0.55, 0.68, 0.9) * sun;
-                    colour *= lerp(1, clamp(dot(n, half3(-0.36, 0.86, 0.36)) * 1.16, 0.55, 1.35), lerp(1, 0.4, earth));
+                    colour *= lerp(1, clamp(dot(n, half3(-0.36, 0.86, 0.36)) * 1.16, 0.7, 1.08), lerp(1, 0.4, earth));
                     colour *= 1 - wet * 0.3; // wet stone is darker
                 }
                 return half4(colour * sun * i.top * 0.72 + glint, 1);
