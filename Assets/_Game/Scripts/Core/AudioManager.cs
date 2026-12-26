@@ -16,7 +16,6 @@ namespace ShadowStrike.Core
         [SerializeField] private AudioClip musicLoop;
         [SerializeField] private AudioClip killClip;
         [SerializeField] private AudioClip hitClip;
-        [SerializeField] private AudioClip winClip;
         [SerializeField] private AudioClip failClip;
         [SerializeField] private AudioClip spottedClip;
         [SerializeField] private AudioClip healClip;
@@ -51,7 +50,6 @@ namespace ShadowStrike.Core
             GameEvents.OnPlayerSpotted += HandlePlayerSpotted;
             GameEvents.OnPlayerHealed += HandlePlayerHealed;
             GameEvents.OnPlayerHit += HandlePlayerHit;
-            GameEvents.OnLevelCleared += HandleLevelCleared;
             GameEvents.OnLevelFailed += HandleLevelFailed;
         }
 
@@ -62,7 +60,6 @@ namespace ShadowStrike.Core
             GameEvents.OnPlayerSpotted -= HandlePlayerSpotted;
             GameEvents.OnPlayerHealed -= HandlePlayerHealed;
             GameEvents.OnPlayerHit -= HandlePlayerHit;
-            GameEvents.OnLevelCleared -= HandleLevelCleared;
             GameEvents.OnLevelFailed -= HandleLevelFailed;
         }
 
@@ -70,8 +67,7 @@ namespace ShadowStrike.Core
         private void HandlePlayerSpotted() => PlaySfx(spottedClip);
         private void HandlePlayerHealed() => PlaySfx(healClip);
         private void HandlePlayerHit(int damage) => PlaySfx(hitClip);
-        private void HandleLevelCleared(int levelNumber) => PlaySfx(winClip);
-        private void HandleLevelFailed(FailReason reason) => PlaySfx(failClip);
+        private void HandleLevelFailed() => PlaySfx(failClip);
 
         public void PlaySfx(AudioClip clip)
         {

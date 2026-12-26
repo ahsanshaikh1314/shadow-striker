@@ -28,10 +28,10 @@ namespace ShadowStrike.Editor
 
         // Buttons: the chief one has the pack's red knots, the plain one its grey brush frame.
         private static Sprite _chief, _plain, _chosen, _pressed, _dead;
-        private static Sprite _square, _squareLit, _tick, _tickBox, _frame, _outline, _notice, _rim;
+        private static Sprite _square, _squareLit, _tick, _tickBox, _frame, _notice, _rim;
         private static Sprite _ring, _ringFill, _runes;
 
-        public static Sprite Star, Heart, Lock, Pause, Coin, Back, Bell, Burst, Play, Medal, Compass, Gear, Mask, Diamond, DiamondFull, Skull, Bolt, Gem, Dagger, Dash, FadeDown, FadeUp, Band, Circle, Vignette;
+        public static Sprite Star, Heart, Pause, Coin, Back, Bell, Burst, Medal, Compass, Gear, Mask, DiamondFull, Bolt, Gem, Dagger, Dash, FadeDown, FadeUp, Band, Circle, Vignette;
 
         public static Sprite Rim => _rim;
         public static Sprite Chosen => _chosen;
@@ -55,7 +55,6 @@ namespace ShadowStrike.Editor
             _tickBox = Copy("ui_tick_off", "Icon/Icons-16.png", Vector4.zero, c => Grey(c, 0.5f));
             _tick = Copy("ui_tick_on", "Toggle/Icons-8.png", Vector4.zero, c => c);
             _frame = Copy("ui_frame", "Frame/Frame_main_menu.png", new Vector4(90f, 90f, 90f, 90f), c => Boost(c, 1.35f));
-            _outline = Copy("ui_outline", "Frame/Frame_outline_v2.png", new Vector4(60f, 60f, 60f, 60f), c => Boost(c, 1.2f));
             _notice = Copy("ui_notice", "Notice/Frame_notice_v2.png", new Vector4(80f, 60f, 80f, 60f), c => Boost(c, 1.15f));
             _ring = Copy("ui_ring_empty", "Progress_Bar/Round/Progress_Bar_Round_empty_v1_v4.png", Vector4.zero, c => Dim(c, 0.34f));
             _ringFill = Copy("ui_ring_fill", "Progress_Bar/Round/Progress_Bar_Round_full_v1.png", Vector4.zero, Reds);
@@ -63,18 +62,15 @@ namespace ShadowStrike.Editor
 
             Star = Glyph("ui_star", 935, 113, 46);
             Heart = Glyph("ui_heart", 164, 268, 40);
-            Lock = Glyph("ui_lock", 649, 264, 42);
             Pause = Glyph("ui_pause", 558, 268, 42);
             Coin = Glyph("ui_coin", 498, 427, 36);
             Back = Glyph("ui_chevron", 300, 910, 44);
             Bell = Glyph("ui_note", 732, 420, 48);
             Burst = Glyph("ui_burst", 84, 587, 56);
-            Play = Glyph("ui_play", 473, 267, 40);
             Medal = Glyph("ui_medal", 657, 577, 46);
             Compass = Glyph("ui_compass", 375, 264, 42);
             Gear = Copy("ui_gear", "Icon/Icons-18.png", Vector4.zero, c => White(Mathf.Clamp01((c.grayscale - 0.2f) / 0.12f)));
             Mask = Glyph("ui_mask", 78, 754, 46);
-            Diamond = Glyph("ui_diamond", 605, 113, 42);
             DiamondFull = Glyph("ui_diamond_full", 711, 113, 42);
             Bolt = Glyph("ui_school_storm", 178, 577, 42);
             Gem = Glyph("ui_school_relic", 945, 752, 42);
@@ -175,10 +171,6 @@ namespace ShadowStrike.Editor
             frame.raycastTarget = true;
             return frame;
         }
-
-        /// <summary>A thin line round a group.</summary>
-        public static Image Outline(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size) =>
-            Picture(name, parent, _outline, new Color(1f, 1f, 1f, 0.55f), anchor, position, size);
 
         public static Image Notice(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size) =>
             Picture(name, parent, _notice, Color.white, anchor, position, size);

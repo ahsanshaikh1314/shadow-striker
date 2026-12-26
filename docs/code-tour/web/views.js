@@ -220,7 +220,7 @@ function pageType(ti) {
   const fi = t.f, di = F[fi].f;
   const methods = t.members;
   const badges = [t.mods && badge(t.mods), t.mono && badge("Unity script", "", "Attached to a thing in the game; Unity calls its special methods"),
-    t.so && badge("data file", "", "Saved as a file that many things can share"), t.campaign && badge("campaign (on hold)", "warn")];
+    t.so && badge("data file", "", "Saved as a file that many things can share")];
   const filter = h("input", { class: "filter", type: "search", placeholder: "Filter these methods\u2026", "aria-label": "Filter methods" });
   const list = h("div", { class: "mlist" }, methods.map(methodCard));
   filter.addEventListener("input", () => {
@@ -443,7 +443,7 @@ function pageMethod(mi) {
   const list = t.members, at = list.indexOf(mi);
   return h("div", { class: "page" },
     crumbs(link("#/", "Home"), link("#/d/" + F[fi].f, D[F[fi].f].k), link("#/f/" + fi, fileName(fi)), link(typeHref(m.t), t.n), h("span", null, m.n)),
-    h("div", { class: "head-row" }, h("h1", null, memberTitle(mi)), h("span", null, badge(m.k === "local" ? "helper inside a method" : m.k), m.acc && badge(m.acc), m.st && badge("static"), t.campaign && badge("campaign (on hold)", "warn"), m.co && badge("coroutine")), gotButton(mi)),
+    h("div", { class: "head-row" }, h("h1", null, memberTitle(mi)), h("span", null, badge(m.k === "local" ? "helper inside a method" : m.k), m.acc && badge(m.acc), m.st && badge("static"), m.co && badge("coroutine")), gotButton(mi)),
     h("p", { class: "muted small" }, "Part of ", h("a", { class: "ref", href: typeHref(m.t) }, t.n), ": ", firstSentence(t.about)),
     methodBody(mi, { open: true }),
     h("div", { class: "pager" },

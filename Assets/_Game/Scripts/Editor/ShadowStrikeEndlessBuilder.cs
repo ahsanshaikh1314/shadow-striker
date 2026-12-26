@@ -4,7 +4,6 @@ using ShadowStrike.Core;
 using ShadowStrike.Endless;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
-using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
 using TMPro;
@@ -269,24 +268,14 @@ namespace ShadowStrike.Editor
             lightObj.transform.rotation = Quaternion.Euler(52f, -28f, 0f);
 
             // GameManager + AudioManager
-            LevelRegistry registry = AssetDatabase.LoadAssetAtPath<LevelRegistry>($"{ShadowStrikeAssetBuilder.DataRoot}/LevelRegistry.asset");
             GameObject gmObj = new GameObject("GameManager", typeof(GameManager), typeof(AudioManager));
-            GameManager gm = gmObj.GetComponent<GameManager>();
-            SerializedObject gmSo = new SerializedObject(gm);
-            gmSo.FindProperty("currentLevelNumber").intValue = 1;
-            gmSo.FindProperty("totalLevels").intValue = LevelProgress.LevelCount;
-            gmSo.FindProperty("levelRegistry").objectReferenceValue = registry;
-            gmSo.FindProperty("useInPlaceRestart").boolValue = true;
-            gmSo.FindProperty("winOnBossKill").boolValue = false;
-            gmSo.ApplyModifiedPropertiesWithoutUndo();
-
-            ShadowStrikeLevelBuilder.WireGameAudio(gmObj);
+            ShadowStrikeMenuBuilder.WireGameAudio(gmObj);
 
             // GameHUD + EventSystem
             GameObject hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/GameHUD.prefab");
             GameObject hudObj = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab);
             VirtualJoystick joystick = hudObj.GetComponentInChildren<VirtualJoystick>(true);
-            ShadowStrikeLevelBuilder.CreateEventSystem();
+            ShadowStrikeMenuBuilder.CreateEventSystem();
 
             // Player
             GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Player.prefab");

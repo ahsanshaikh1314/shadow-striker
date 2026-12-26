@@ -5,19 +5,17 @@
 ## Abilities (`PlayerAbilities`)
 
 - **Kills** are automatic (see [guards.md](guards.md)).
-- **Chime:** 2 per level (endless: 2, +1 per boss, max 3). Its button stands above the super. Hold it and drag to aim; the stone flies 1.5-8 m, over walls, and guards within 5 m of where it lands go to look. Unavailable once any guard or turret has noticed you.
-- **Super meter:** fills from 3 kills that nobody noticed. Nothing drains it.
-- **In endless mode** the player also has a dash, a weapon and cards, and starts with Shadow Dash whatever was bought: see [endless.md](endless.md).
-- **Supers** (`SuperShop`, main menu, one equipped; the shop's button is hidden while the campaign is): Shadow Dash (free, nearest enemy within 6 m), Whirlwind (150, spins like a top, everyone swept past within 3.5 m), Shadow Flurry (300, four enemies within 7 m, two hits each).
+- **Chime:** 2 to start, +1 for each boss, max 3. Its button stands above the super. Hold it and drag to aim; the stone flies 1.5-8 m, over walls, and guards within 5 m of where it lands go to look. Unavailable once any guard or turret has noticed you, except in a boss fight, where it lures nobody but its cards still work ([endless.md](endless.md)).
+- **Super meter:** fills from 3 kills that nobody noticed, or 3 strikes on a boss from behind. Nothing drains it.
+- A run also has a dash, a weapon and cards: see [endless.md](endless.md).
+- **Supers:** Shadow Dash (every run starts with it: nearest enemy within 6 m), Whirlwind (a card: spins like a top, everyone swept past within 3.5 m), Shadow Flurry (a card: four enemies within 7 m).
 
-## Health, coins and stars
+## Coins and looks
 
-- **Heal button:** +35 health for 50 coins, doubling with each use in one attempt. Hidden in endless.
-- **Coins:** the wallet starts at 50. Clearing a level pays 15, each other star 10, once each. A floor coin pays 5 the moment it is picked up, once ever. The 15 levels hold 665 in all. An endless run pays 1 for every 20 m and 15 for each boss when it ends (`EndlessRunManager.CoinsFor`).
-- **Skins** (`SkinShop`, main menu, looks only, in both modes): Cyber Ninja (free), Kunoichi (250), White Samurai (500). `PlayerSkin` swaps the model before anything else on the player wakes.
-- **Swords** (`PlayerSwords`): each weapon is its own forged-steel model (`CharacterLooks`); LIGHT BLADES (200, on the skins page, both modes) swaps them for the glowing ones.
-- **Stars:** boss killed; every guard killed; never spotted and never hurt.
-- **Saves:** `LevelProgress.EnsureSaveVersion` clears progress once when the level set changes (currently version 2). "Reset progress" also clears supers and the endless record.
+- **Coins:** the wallet starts at 50. A run pays 1 for every 20 m and 15 for each boss when it ends (`EndlessRunManager.CoinsFor`).
+- **Skins** (`SkinShop`, main menu, looks only): Cyber Ninja (free), Kunoichi (250), White Samurai (500). `PlayerSkin` swaps the model before anything else on the player wakes.
+- **Swords** (`PlayerSwords`): each weapon is its own forged-steel model (`CharacterLooks`); LIGHT BLADES (200, on the skins page) swaps them for the glowing ones.
+- **Reset progress** (settings) clears coins, skins, records, the card log, the saved run and the tutorial.
 
 ## Tutorial
 

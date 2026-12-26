@@ -11,7 +11,7 @@ namespace ShadowStrike.Editor
         public static List<LevelPlan> Load()
         {
             var plans = new List<LevelPlan>();
-            for (int i = 0; i < Text.Length; i += 2) plans.Add(LevelPlan.Parse(0, Text[i + 1], Text[i]));
+            for (int i = 0; i < Text.Length; i += 2) plans.Add(LevelPlan.Parse(Text[i + 1], Text[i]));
             return plans;
         }
 

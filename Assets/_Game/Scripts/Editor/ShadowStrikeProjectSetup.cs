@@ -34,10 +34,10 @@ namespace ShadowStrike.Editor
         {
             ConfigureProjectSettings();
             ShadowStrikeAssetBuilder.BuildAllAssetsAndPrefabs();
-            ShadowStrikeLevelBuilder.BuildAllScenes();
+            ShadowStrikeMenuBuilder.BuildMainMenuScene();
             ShadowStrikeEndlessBuilder.BuildAllEndless();
             ValidateSetup();
-            Debug.Log("[Shadow Strike] Full setup complete: settings, data assets, prefabs, MainMenu, the campaign levels and endless mode are ready.");
+            Debug.Log("[Shadow Strike] Full setup complete: settings, data assets, prefabs, the main menu, endless mode and the tutorial are ready.");
         }
 
         [MenuItem("Shadow Strike/1. Configure Tags, Layers & Android Settings", false, 20)]

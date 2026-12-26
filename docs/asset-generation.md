@@ -18,7 +18,7 @@ Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/
 
 ## UI
 
-`UiKit` cuts the pieces out of the Bloodlines pack (framed buttons with pressed and disabled faces, pointed bars redrawn to size, rings that fill, square icon frames, check boxes, frames) and icons out of the Modern GDR sheet, all into `Art/UI/`, and has a function for each kind of widget. `ShadowStrikeUIBuilder` lays out `GameHUD` (with the pause menu's settings), the main menu, its settings, records and buff tree pages; `EndlessHudBuilder` endless mode's HUD, cards and summary. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
+`UiKit` cuts the pieces out of the Bloodlines pack (framed buttons with pressed and disabled faces, pointed bars redrawn to size, rings that fill, square icon frames, check boxes, frames) and icons out of the Modern GDR sheet, all into `Art/UI/`, and has a function for each kind of widget. `ShadowStrikeUIBuilder` lays out `GameHUD` (with the pause menu's settings and the death panel), the main menu, its skins, settings, records and buff tree pages; `EndlessHudBuilder` endless mode's HUD, cards and summary. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
 
 - **Style:** one framed red button to a screen, everything else grey; numbers and icons before words; in a run only thin lines and bare numbers, with one soft shade along the top edge instead of plates. Cards say what they do in six words or fewer.
 - The font is Ibarra Real Nova SemiBold (`GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it. The owner has ruled out the pack's gothic font and Jost.
@@ -57,7 +57,7 @@ Names other code relies on: `VisualRoot`, `CharacterModel`, and `Katana` under `
 
 Forged weapons use `PropMesh.Forged` and `Wrapped` and the shader `Shadow Strike/Steel` (`Mat_Steel`), where a corner's alpha is polish, not glow, and 1 means a cutting edge.
 
-Controllers: **Player** locomotion/hiding, attacks, Hit/Caught/Death/Victory; **Sentinel** (the Warden) Patrol/Suspicious, Alert/Hit/Death; **Gunner** (all other guards) Patrol/AimReady/FireShot, Hit/Death; **Boss** Patrol/Stance/Cast/Alert, Hit/Death. Sentinel, Gunner and Boss also have a `Strike` state for melee blows. The builders also create the laser, key, glass, coin, switch and warning materials.
+Controllers: **Player** locomotion/hiding, attacks, Hit/Death; **Sentinel** (the Warden) Patrol/Suspicious, Alert/Hit/Death; **Gunner** (all other guards) Patrol/AimReady/FireShot, Hit/Death; **Boss** Patrol/Stance/Cast/Alert, Hit/Death. Sentinel, Gunner and Boss also have a `Strike` state for melee blows. The builders also create the laser, glass, switch and warning materials.
 
 ## Rooms
 

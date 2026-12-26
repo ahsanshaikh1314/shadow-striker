@@ -4,6 +4,10 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **The campaign is removed.** The 15 levels, level select, stars, floor coins, keys and locked doors, the paid heal, the supers shop and the win screen are gone, with the pieces only they used (multi-hit pips, boss room limits, the Victory and Caught animations, the win sound, an unused music loop). The game is the endless run and its tutorial. Saves keep coins, skins, records and runs.
+- **Chime in boss fights:** throwable whoever has seen you. It lures no boss, but its cards work: blast, bolts and poison, and Cracked Bell now freezes a boss for up to 1.5 s, once every 10 s.
+- **Striking a boss from behind charges the super**, a third at a time, and a super now lands on a boss even in its moment of guard after a hit (shields still hold).
+- **New in-game music** (`sneaky-fight.mp3`).
 - **Nightmare's ring** (every boss, from rank III) is now drawn with pillars' shadows in it, as the Bell Abbess's rings are. It already could not hit through them.
 - **Storm Caller's daises:** the flat blue discs are now octagonal stone steps with circles and the storm's sign cut in, four conductors holding crystals, and cables in the floor between them. The one he stands on brightens and beats, and arcs jump to him as he lands.
 - **Puppeteer:** every time he brings out his copies, the first included, he too vanishes in smoke and comes out somewhere else, facing as they do.

@@ -3,19 +3,18 @@ using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
-using ShadowStrike.Level;
 using UnityEngine;
 
 namespace ShadowStrike.Player
 {
     /// <summary>
     /// The two tap abilities: the chime (a thrown distraction with limited charges) and the super
-    /// attack, charged by stealth kills.
+    /// attack, charged by stealth kills and by striking a boss from behind.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
     public class PlayerAbilities : MonoBehaviour, IResettable
     {
-        public const int ChargesPerLevel = 2;
+        public const int StartingCharges = 2;
         public const int MaxCharges = 3;
         public const int MeterFull = 3;
 
@@ -48,16 +47,19 @@ namespace ShadowStrike.Player
         /// <summary>When set, the super cast is this one whatever is equipped. For the tutorial.</summary>
         public SuperType? Lesson { get; set; }
 
-        // Endless mode hands out its own; what was bought with coins stays in the campaign.
-        private SuperType Super => Lesson ?? (RunModifiers.Active.IsEndlessMode ? RunModifiers.Active.Super : SuperShop.Equipped);
+        private SuperType Super => Lesson ?? RunModifiers.Active.Super;
 
-        public int Charges { get; private set; } = ChargesPerLevel;
+        public int Charges { get; private set; } = StartingCharges;
         public int Meter { get; private set; }
         public bool Casting { get; private set; }
 
         private bool CanAct => GameManager.Instance != null && GameManager.Instance.IsInputActive && !_player.IsDead && !Casting;
-        /// <summary>Stones only work on guards who have no idea you are there.</summary>
-        public bool CanThrow => CanAct && Charges > 0 && !_inFlight && !GuardBase.AnyoneAware && !TurretHazard.AnyTracking;
+        /// <summary>
+        /// Stones only work on guards who have no idea you are there. In a boss fight one can always be thrown: it
+        /// lures nobody, but what cards add to the chime still lands.
+        /// </summary>
+        public bool CanThrow => CanAct && Charges > 0 && !_inFlight
+            && (GuardBase.BossFight || !GuardBase.AnyoneAware && !TurretHazard.AnyTracking);
         /// <summary>Full meter and something in reach, so a super is never wasted.</summary>
         public bool CanCast => CanAct && Meter >= MeterFull && FindTargets().Count > 0;
 
@@ -66,16 +68,25 @@ namespace ShadowStrike.Player
         private void OnEnable()
         {
             GameEvents.OnStealthKill += HandleStealthKill;
+            GameEvents.OnBossBackstab += HandleBossBackstab;
         }
 
         private void OnDisable()
         {
             GameEvents.OnStealthKill -= HandleStealthKill;
+            GameEvents.OnBossBackstab -= HandleBossBackstab;
         }
 
         private void Start() => GameManager.Instance?.RegisterResettable(this);
 
         private void HandleStealthKill() => SetMeter(Meter + 1);
+
+        // A boss always knows where you are, so getting round behind it is the ambush. The super's own blows do
+        // not count, or it would half refill itself.
+        private void HandleBossBackstab()
+        {
+            if (!Casting) SetMeter(Meter + 1);
+        }
 
         private void SetMeter(int value)
         {
@@ -248,7 +259,7 @@ namespace ShadowStrike.Player
             _targets.Clear();
             foreach (GuardBase guard in GuardBase.All)
             {
-                if (guard.CurrentState == GuardState.Dead || guard.IsKilledOrDying || guard.IsInvulnerable) continue;
+                if (guard.CurrentState == GuardState.Dead || guard.IsKilledOrDying || guard.IsSuperProof) continue;
                 if ((guard.transform.position - transform.position).sqrMagnitude > range * range) continue;
                 if (Physics.Linecast(transform.position + eye, guard.transform.position + eye, walls, QueryTriggerInteraction.Ignore)) continue;
                 _targets.Add(guard);
@@ -278,6 +289,7 @@ namespace ShadowStrike.Player
                     if (guard == null || guard.CurrentState == GuardState.Dead) continue;
                     CharacterVfxHelper.SpawnSmokePuff(transform.position, flash, 5, 0.3f);
                     _player.TeleportTo(BlinkSpot(guard.transform));
+                    guard.DropGuard();
                     using (DamageTag.As("SUPER")) guard.ForceInstantBackstabKill(_player, SuperHits(type));
                     yield return new WaitForSeconds(0.2f);
                 }
@@ -290,10 +302,10 @@ namespace ShadowStrike.Player
             Casting = false;
         }
 
-        // Strikes' worth of damage. A super takes three kills to charge, so it has to count in endless mode too.
+        // Strikes' worth of damage. A super takes three kills to charge, so it has to count in a run too.
         private static int SuperHits(SuperType type)
         {
-            if (!RunModifiers.Active.IsEndlessMode) return type == SuperType.ShadowFlurry ? 2 : 1;
+            if (!RunModifiers.Active.IsEndlessMode) return 1; // the tutorial's guards fall to one
             return type == SuperType.ShadowDash ? 5 : type == SuperType.ShadowFlurry ? 5 : 3;
         }
 
@@ -327,6 +339,7 @@ namespace ShadowStrike.Player
                 {
                     if (!struck.Add(guard)) continue;
                     using var tag = DamageTag.As("SUPER");
+                    guard.DropGuard();
                     guard.ForceInstantBackstabKill(null, SuperHits(SuperType.Whirlwind));
                 }
                 yield return null;
@@ -354,7 +367,7 @@ namespace ShadowStrike.Player
             StopAllCoroutines();
             _player.SetSpinning(false);
             Casting = false;
-            Charges = ChargesPerLevel;
+            Charges = StartingCharges;
             Meter = 0;
             _inFlight = false;
             CancelAim();

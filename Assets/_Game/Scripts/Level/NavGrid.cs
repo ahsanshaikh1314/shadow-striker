@@ -6,7 +6,7 @@ namespace ShadowStrike.Level
 {
     /// <summary>
     /// Small grid pathfinder over one level, used by guards that leave their posts.
-    /// Cells touching the Obstacle or Glass layers (walls, locked doors, boxes, windows) are blocked. Built on first use.
+    /// Cells touching the Obstacle or Glass layers (walls, boxes, windows) are blocked. Built on first use.
     /// </summary>
     public class NavGrid : MonoBehaviour
     {

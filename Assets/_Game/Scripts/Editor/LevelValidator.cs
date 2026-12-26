@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 using ShadowStrike.Endless;
 using ShadowStrike.Guards;
 
@@ -120,7 +119,7 @@ namespace ShadowStrike.Editor
             {
                 double back = (facing + 180f) * Math.PI / 180.0;
                 float bx = x + (float)Math.Sin(back) * 1.1f, bz = z + (float)Math.Cos(back) * 1.1f;
-                if (plan.RoomAt(bx, bz) != null && !Blocked(plan, bx, bz, Body, null)) return true;
+                if (plan.RoomAt(bx, bz) != null && !Blocked(plan, bx, bz, Body)) return true;
             }
             return false;
         }
@@ -150,8 +149,6 @@ namespace ShadowStrike.Editor
                 bool along = (a.X1 == b.X0 || b.X1 == a.X0) && lo >= Math.Max(a.Z0, b.Z0) && hi <= Math.Min(a.Z1, b.Z1);
                 if (!across && !along) problems.Add($"door {d.A}-{d.B} at {d.At} is not on a shared wall");
             }
-
-            if (plan.Vault == null && !plan.IsEndless) problems.Add("there is no room called vault");
         }
 
         private static void CheckPatrols(LevelPlan plan, List<string> problems)
@@ -168,7 +165,7 @@ namespace ShadowStrike.Editor
                     for (int s = 0; s <= 100; s++)
                     {
                         float x = from[0] + (to[0] - from[0]) * s / 100f, z = from[1] + (to[1] - from[1]) * s / 100f;
-                        if (plan.RoomAt(x, z) == null && !InDoorway(plan, x, z) || Blocked(plan, x, z, Body, null))
+                        if (plan.RoomAt(x, z) == null && !InDoorway(plan, x, z) || Blocked(plan, x, z, Body))
                         {
                             problems.Add($"{g.Kind} at ({g.X}, {g.Z}) hits a wall or box near ({x:0.0}, {z:0.0})");
                             i = points.Count;
@@ -184,8 +181,7 @@ namespace ShadowStrike.Editor
             return plan.RoomAt(x + 0.05f, z + 0.05f) != null || plan.RoomAt(x - 0.05f, z - 0.05f) != null;
         }
 
-        /// <summary>Walls, boxes and any locked door whose colour is not in <paramref name="keys"/>.</summary>
-        private static bool Blocked(LevelPlan plan, float x, float z, float radius, HashSet<string> keys)
+        private static bool Blocked(LevelPlan plan, float x, float z, float radius)
         {
             foreach (LevelPlan.Wall w in plan.Walls)
             {
@@ -195,33 +191,14 @@ namespace ShadowStrike.Editor
             {
                 if (Math.Abs(x - b.X) < b.SizeX * 0.5f + radius && Math.Abs(z - b.Z) < b.SizeZ * 0.5f + radius) return true;
             }
-            foreach (LevelPlan.LockedDoorway d in plan.LockedDoors)
-            {
-                if ((keys == null || !keys.Contains(d.Colour))
-                    && x > d.X0 - radius && x < d.X1 + radius && z > d.Z0 - radius && z < d.Z1 + radius) return true;
-            }
             return false;
         }
 
-        // Flood from the spawn, picking up keys as they are reached, until nothing new opens.
+        // Everything must be reachable on foot from the spawn.
         private static void CheckReachable(LevelPlan plan, List<string> problems)
         {
-            var keys = new HashSet<string>();
-            HashSet<long> seen;
-            while (true)
-            {
-                seen = Flood(plan, keys);
-                int before = keys.Count;
-                foreach (LevelPlan.Item key in plan.Keys)
-                {
-                    if (Near(seen, key.X, key.Z)) keys.Add(key.Colour);
-                }
-                if (keys.Count == before) break;
-            }
-
+            HashSet<long> seen = Flood(plan);
             foreach (LevelPlan.Guard g in plan.Guards) Require(seen, g.X, g.Z, g.Kind.ToString(), problems);
-            foreach (LevelPlan.Item k in plan.Keys) Require(seen, k.X, k.Z, k.Colour + " key", problems);
-            foreach (LevelPlan.Item c in plan.Coins) Require(seen, c.X, c.Z, "coin", problems);
             foreach (LevelPlan.Item h in plan.HidingSpots) Require(seen, h.X, h.Z, "hiding spot", problems);
             foreach (RoomSlot s in plan.Slots)
             {
@@ -269,7 +246,7 @@ namespace ShadowStrike.Editor
             return false;
         }
 
-        private static HashSet<long> Flood(LevelPlan plan, HashSet<string> keys)
+        private static HashSet<long> Flood(LevelPlan plan)
         {
             plan.Bounds(out float minX, out float maxX, out float minZ, out float maxZ);
             var seen = new HashSet<long>();
@@ -283,7 +260,7 @@ namespace ShadowStrike.Editor
                 {
                     int i = at[0] + di[k], j = at[1] + dj[k];
                     float x = i * Cell, z = j * Cell;
-                    if (x <= minX || x >= maxX || z <= minZ || z >= maxZ || seen.Contains(Id(i, j)) || Blocked(plan, x, z, Body, keys)) continue;
+                    if (x <= minX || x >= maxX || z <= minZ || z >= maxZ || seen.Contains(Id(i, j)) || Blocked(plan, x, z, Body)) continue;
                     if (plan.IsEndless && plan.RoomAt(x, z) == null && !InDoorway(plan, x, z)) continue;
                     seen.Add(Id(i, j));
                     queue.Enqueue(new[] { i, j });
@@ -356,35 +333,6 @@ namespace ShadowStrike.Editor
                 }
             }
             return true;
-        }
-
-        /// <summary>A text picture of the plan, north at the top, one character per half metre.</summary>
-        public static string Map(LevelPlan plan)
-        {
-            plan.Bounds(out float minX, out float maxX, out float minZ, out float maxZ);
-            var map = new StringBuilder();
-            for (float z = maxZ; z >= minZ; z -= 1f)
-            {
-                for (float x = minX; x <= maxX; x += 0.5f)
-                {
-                    char c = plan.RoomAt(x, z) != null ? '.' : ' ';
-                    foreach (LevelPlan.Wall w in plan.Walls)
-                    {
-                        if (x >= w.X0 && x <= w.X1 && z >= w.Z0 && z <= w.Z1) c = w.Glass ? ':' : '#';
-                    }
-                    foreach (LevelPlan.Box b in plan.Boxes)
-                    {
-                        if (Math.Abs(x - b.X) <= b.SizeX * 0.5f && Math.Abs(z - b.Z) <= 0.5f) c = 'o';
-                    }
-                    foreach (LevelPlan.Guard g in plan.Guards)
-                    {
-                        if (Math.Abs(x - g.X) < 0.3f && Math.Abs(z - g.Z) < 0.6f) c = g.IsBoss ? 'B' : "SGH??NWJMP"[(int)g.Kind];
-                    }
-                    map.Append(c);
-                }
-                map.Append('\n');
-            }
-            return map.ToString();
         }
     }
 }

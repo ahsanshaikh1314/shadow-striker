@@ -40,6 +40,7 @@ namespace ShadowStrike.Endless
         private bool Alone => partner == null || partner.CurrentState == GuardState.Dead;
         private float Haste => Alone ? 0.7f : 1f;
         public override bool IsShielded => _gone;
+        protected override bool CanBeDazed => !_gone;
 
         public override void BeginFight(BossArenaController arena)
         {

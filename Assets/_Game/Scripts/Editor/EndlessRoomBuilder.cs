@@ -594,17 +594,17 @@ namespace ShadowStrike.Editor
                 new Color(colour.r, colour.g, colour.b, 0.45f), "Shadow Strike/Warning"));
         }
 
-        // A campaign boss's prefab, with its script exchanged for an endless one, and a body and marker of its own.
+        // One of the two boss guard prefabs, with its script exchanged for the boss's, and a body and marker of its own.
         private static T MakeGuard<T>(Arena fight, string prefab, string name, CharacterRole role, Vector3 position, Color marker) where T : GuardBase
         {
             GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab(prefab), fight.Root.transform);
             PrefabUtility.UnpackPrefabInstance(obj, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
             obj.name = name;
             obj.transform.SetPositionAndRotation(new Vector3(position.x, 0f, position.z), Quaternion.Euler(0f, 180f, 0f));
-            GuardBase campaign = obj.GetComponent<GuardBase>();
+            GuardBase stock = obj.GetComponent<GuardBase>();
             T guard = obj.AddComponent<T>();
-            CopySharedFields(campaign, guard);
-            Object.DestroyImmediate(campaign);
+            CopySharedFields(stock, guard);
+            Object.DestroyImmediate(stock);
 
             Transform visual = obj.transform.Find("VisualRoot");
             Object.DestroyImmediate(visual.Find("CharacterModel").gameObject);

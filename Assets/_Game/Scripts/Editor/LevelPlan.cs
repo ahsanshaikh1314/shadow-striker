@@ -7,8 +7,8 @@ using ShadowStrike.Guards;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// A level, or one endless room, as a floor plan: rectangular rooms, the doors between them and what
-    /// stands inside. Walls are worked out from the rooms, so a building can be any shape.
+    /// One endless room, or the tutorial's corridor, as a floor plan: rectangular rooms, the doors between them
+    /// and what stands inside. Walls are worked out from the rooms, so a building can be any shape.
     /// Deliberately free of UnityEngine so it can also be checked outside the editor.
     /// </summary>
     public sealed class LevelPlan
@@ -22,9 +22,8 @@ namespace ShadowStrike.Editor
         public const float PassageWidth = 2.5f; // and the gateway it ends with
 
         public sealed class Room { public string Name; public float X0, X1, Z0, Z1; }
-        public sealed class Door { public string A, B, Colour; public float At, Width; }
+        public sealed class Door { public string A, B; public float At, Width; }
         public sealed class Wall { public float X0, X1, Z0, Z1, Height; public bool Glass; public string GlassSlot; }
-        public sealed class LockedDoorway { public string Colour; public float X0, X1, Z0, Z1; }
         public sealed class Box { public float X, Z, SizeX, SizeZ; }
         public sealed class Item { public float X, Z; public string Colour; }
         public sealed class Turret { public float X, Z, Yaw; public string Id; }
@@ -46,15 +45,10 @@ namespace ShadowStrike.Editor
         {
             public GuardKind Kind;
             public float X, Z, Yaw;
-            public int Hits = 1;
             public readonly List<float> Headings = new List<float>(); // offsets from Yaw; empty = never turns
             public readonly List<float[]> Waypoints = new List<float[]>();
-            public bool IsBoss => Kind == GuardKind.SentinelBoss || Kind == GuardKind.GunnerBoss;
         }
 
-        public int Number;
-        public string Title = string.Empty;
-        public string Hint = string.Empty;
         public float SpawnX, SpawnZ = 2f;
 
         public readonly List<Room> Rooms = new List<Room>();
@@ -63,12 +57,9 @@ namespace ShadowStrike.Editor
         public readonly List<Guard> Guards = new List<Guard>();
         public readonly List<Laser> Lasers = new List<Laser>();
         public readonly List<Item> HidingSpots = new List<Item>();
-        public readonly List<Item> Keys = new List<Item>();
-        public readonly List<Item> Coins = new List<Item>();
         public readonly List<Turret> Turrets = new List<Turret>();
         public readonly List<Item> Switches = new List<Item>(); // Colour holds the turret id
         public readonly List<Wall> Walls = new List<Wall>();
-        public readonly List<LockedDoorway> LockedDoors = new List<LockedDoorway>();
         public readonly List<Area> Pools = new List<Area>();
         public readonly List<Area> Plates = new List<Area>(); // floor that lightning strikes again and again
 
@@ -116,9 +107,6 @@ namespace ShadowStrike.Editor
         public const float TurretSweep = 45f;
         public const float SniperSweep = 35f;
 
-        /// <summary>The boss room, which every plan names "vault".</summary>
-        public Room Vault => FindRoom("vault");
-
         public Room FindRoom(string name) => Rooms.Find(r => r.Name == name);
 
         public Room RoomAt(float x, float z) => Rooms.Find(r => x > r.X0 && x < r.X1 && z > r.Z0 && z < r.Z1);
@@ -138,13 +126,12 @@ namespace ShadowStrike.Editor
 
         /// <summary>
         /// Reads the plan notation, one item per line (metres, north is +z):
-        /// room name x0 x1 z0 z1 / door a b at [width] [colour] / glass room N|S|E|W /
+        /// room name x0 x1 z0 z1 / door a b at [width] / glass room N|S|E|W /
         /// box x z [sizeX sizeZ] / look KIND x z N/E/.. / walk KIND x z x z .. / laser x z length /
-        /// sweep x z period phase / hide x z / key x z colour / coin x z / spawn x z / title .. / hint ..
-        /// turret x z facing [id] / switch x z id. look and walk may end in hp2 (armoured).
+        /// sweep x z period phase / hide x z / spawn x z / turret x z facing [id] / switch x z id.
         /// pool x z sizeX sizeZ (poison) / plate x z sizeX sizeZ period phase (struck by lightning).
-        /// KIND is S (warden), G (gunner), H (hunter), N (sniper), W (lookout), J (ninja), M (bomber),
-        /// P (spitter), SB (warden boss) or B (gunner boss).
+        /// KIND is S (warden), G (gunner), H (hunter), N (sniper), W (lookout), J (ninja), M (bomber) or
+        /// P (spitter).
         ///
         /// Endless rooms also have: kind opener|stealth|fork|gauntlet|elite|shrine|boss / shape word /
         /// zone n (first zone it appears in) / in x (entrance on the south edge, where a porch is added) /
@@ -156,9 +143,9 @@ namespace ShadowStrike.Editor
         /// boss shogun|twins|abbess|caller|puppeteer, with pad x z (where the Storm Caller blinks) and
         /// bell x z (the Abbess's bells).
         /// </summary>
-        public static LevelPlan Parse(int number, string text, string endlessId = null)
+        public static LevelPlan Parse(string text, string endlessId = null)
         {
-            var plan = new LevelPlan { Number = number, Id = endlessId };
+            var plan = new LevelPlan { Id = endlessId };
             foreach (string raw in text.Split('\n'))
             {
                 string line = raw.Split('#')[0].Trim();
@@ -168,33 +155,19 @@ namespace ShadowStrike.Editor
                 }
 
                 string[] a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                int hits = 1;
-                if ((a[0] == "look" || a[0] == "walk") && a[a.Length - 1].StartsWith("hp"))
-                {
-                    hits = (int)F(a[a.Length - 1].Substring(2));
-                    Array.Resize(ref a, a.Length - 1);
-                }
                 switch (a[0])
                 {
-                    case "title": plan.Title = line.Substring(6).Trim(); break;
-                    case "hint": plan.Hint = line.Substring(5).Trim(); break;
                     case "spawn": plan.SpawnX = F(a[1]); plan.SpawnZ = F(a[2]); break;
                     case "room": plan.Rooms.Add(new Room { Name = a[1], X0 = F(a[2]), X1 = F(a[3]), Z0 = F(a[4]), Z1 = F(a[5]) }); break;
                     case "door":
-                        var door = new Door { A = a[1], B = a[2], At = F(a[3]), Width = 2f };
-                        for (int i = 4; i < a.Length; i++)
-                        {
-                            if (char.IsDigit(a[i][0])) door.Width = F(a[i]);
-                            else door.Colour = a[i];
-                        }
-                        plan.Doors.Add(door);
+                        plan.Doors.Add(new Door { A = a[1], B = a[2], At = F(a[3]), Width = a.Length > 4 ? F(a[4]) : 2f });
                         break;
                     case "glass": plan._glassSides.Add(a[1] + " " + a[2]); break;
                     case "box":
                         plan.Boxes.Add(new Box { X = F(a[1]), Z = F(a[2]), SizeX = a.Length > 3 ? F(a[3]) : 1.2f, SizeZ = a.Length > 4 ? F(a[4]) : 1.2f });
                         break;
                     case "look":
-                        var lookout = new Guard { Kind = KindOf(a[1]), X = F(a[2]), Z = F(a[3]), Hits = hits };
+                        var lookout = new Guard { Kind = KindOf(a[1]), X = F(a[2]), Z = F(a[3]) };
                         string[] facings = a[4].Split('/');
                         lookout.Yaw = Yaw(facings[0]);
                         if (facings.Length > 1)
@@ -204,7 +177,7 @@ namespace ShadowStrike.Editor
                         plan.Guards.Add(lookout);
                         break;
                     case "walk":
-                        var walker = new Guard { Kind = KindOf(a[1]), X = F(a[2]), Z = F(a[3]), Hits = hits };
+                        var walker = new Guard { Kind = KindOf(a[1]), X = F(a[2]), Z = F(a[3]) };
                         for (int i = 2; i + 1 < a.Length; i += 2) walker.Waypoints.Add(new[] { F(a[i]), F(a[i + 1]) });
                         float dx = walker.Waypoints[1][0] - walker.X, dz = walker.Waypoints[1][1] - walker.Z;
                         walker.Yaw = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
@@ -213,10 +186,8 @@ namespace ShadowStrike.Editor
                     case "laser": plan.Lasers.Add(Beam(a, 1)); break;
                     case "sweep": plan.Lasers.Add(Sweeper(a, 1)); break;
                     case "hide": plan.HidingSpots.Add(new Item { X = F(a[1]), Z = F(a[2]) }); break;
-                    case "key": plan.Keys.Add(new Item { X = F(a[1]), Z = F(a[2]), Colour = a[3] }); break;
                     case "turret": plan.Turrets.Add(Gun(a, 1)); break;
                     case "switch": plan.Switches.Add(new Item { X = F(a[1]), Z = F(a[2]), Colour = a[3] }); break;
-                    case "coin": plan.Coins.Add(new Item { X = F(a[1]), Z = F(a[2]) }); break;
                     case "pool": plan.Pools.Add(Patch(a, 1)); break;
                     case "plate": plan.Plates.Add(Patch(a, 1)); break;
                     case "kind": plan.Kind = (RoomKind)Enum.Parse(typeof(RoomKind), a[1], true); break;
@@ -237,7 +208,7 @@ namespace ShadowStrike.Editor
                         plan.Lanes.Add(lane);
                         break;
                     case "slot": plan.AddSlot(a); break;
-                    default: throw new FormatException($"Level {number}{endlessId}: unknown line '{line}'");
+                    default: throw new FormatException($"{endlessId ?? "Plan"}: unknown line '{line}'");
                 }
             }
 
@@ -318,7 +289,7 @@ namespace ShadowStrike.Editor
             foreach (Turret t in Turrets) t.Z += by;
             foreach (Area p in Pools) p.Z += by;
             foreach (Area p in Plates) p.Z += by;
-            foreach (List<Item> items in new[] { HidingSpots, Keys, Coins, Switches, Pads, Bells }) foreach (Item i in items) i.Z += by;
+            foreach (List<Item> items in new[] { HidingSpots, Switches, Pads, Bells }) foreach (Item i in items) i.Z += by;
             foreach (Guard g in Guards)
             {
                 g.Z += by;
@@ -356,8 +327,6 @@ namespace ShadowStrike.Editor
                 case "S": return GuardKind.Sentinel;
                 case "G": return GuardKind.Gunner;
                 case "H": return GuardKind.Hunter;
-                case "SB": return GuardKind.SentinelBoss;
-                case "B": return GuardKind.GunnerBoss;
                 case "N": return GuardKind.Sniper;
                 case "W": return GuardKind.Lookout;
                 case "J": return GuardKind.Ninja;
@@ -407,7 +376,6 @@ namespace ShadowStrike.Editor
                 var points = new List<float>(cuts);
                 var pieces = new List<Wall>(); // X0/X1 hold the run along the line while collecting
                 var gaps = new HashSet<float>();
-                var opened = new HashSet<Door>();
                 for (int i = 0; i + 1 < points.Count; i++)
                 {
                     float from = points[i], to = points[i + 1], mid = (from + to) * 0.5f;
@@ -421,12 +389,10 @@ namespace ShadowStrike.Editor
                         continue;
                     }
 
-                    Door door = DoorBetween(low, high, mid);
-                    if (door != null)
+                    if (DoorBetween(low, high, mid) != null)
                     {
                         gaps.Add(from);
                         gaps.Add(to);
-                        if (door.Colour != null && opened.Add(door)) AddLockedDoor(door, line, horizontal);
                         continue;
                     }
 
@@ -460,15 +426,6 @@ namespace ShadowStrike.Editor
                         : new Wall { X0 = line - half, X1 = line + half, Z0 = from, Z1 = to, Height = p.Height, Glass = p.Glass, GlassSlot = p.GlassSlot });
                 }
             }
-        }
-
-        private void AddLockedDoor(Door d, float line, bool horizontal)
-        {
-            const float half = WallThickness * 0.5f;
-            float from = d.At - d.Width * 0.5f, to = d.At + d.Width * 0.5f;
-            LockedDoors.Add(horizontal
-                ? new LockedDoorway { Colour = d.Colour, X0 = from, X1 = to, Z0 = line - half, Z1 = line + half }
-                : new LockedDoorway { Colour = d.Colour, X0 = line - half, X1 = line + half, Z0 = from, Z1 = to });
         }
 
         private Door DoorBetween(Room a, Room b, float along)

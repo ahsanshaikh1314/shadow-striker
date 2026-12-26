@@ -46,7 +46,6 @@ With the editor open there may not be memory for a second Unity. To only compile
 - Compile: build a temporary `.csproj` that references the DLLs listed in `Assembly-CSharp*.csproj` and includes `Assets/_Game/Scripts/**/*.cs`.
 - **Endless rooms:** `Tools/RoomCheck` (needs only the .NET SDK) checks every plan, fills each room many times with the game's own code, searches for an unseen way through each filling and deals 1,000 runs. From that folder: `dotnet run -c Release`, or `dotnet run -c Release -- draw rooms.html` for a page showing every room. Run it after editing `EndlessRooms.cs`, `RoomFiller.cs` or `RoomDeck.cs`.
 - Its guards must move exactly as the game's do. If patrol, look-round or turret timing changes in `GuardBase` or `TurretHazard`, change `RouteSearch.cs` too. Replaying its routes inside the game (111 of 116 clean, the rest caught by hundredths of a second) is how the two were matched.
-- **Campaign plans:** `LevelPlan.cs`, `LevelPlans.cs` and `LevelValidator.cs` use no `UnityEngine` either. `RoomCheck` does not know keys and locked doors, so it cannot search the campaign yet.
 
 The in-game test scripts lived in temporary session folders and are not in the repository.
 

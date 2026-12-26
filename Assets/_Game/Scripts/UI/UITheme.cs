@@ -9,11 +9,7 @@ namespace ShadowStrike.UI
     public static class UITheme
     {
         public static readonly Color Background = Rgb(10, 9, 12);
-        public static readonly Color BackgroundTop = Rgb(46, 14, 20);
-        public static readonly Color Panel = Rgb(26, 23, 27);
-        public static readonly Color PanelRaised = Rgb(58, 51, 57);
         public static readonly Color Scrim = Rgb(4, 3, 5, 214);
-        public static readonly Color HudChip = Rgb(22, 19, 23, 222);
 
         public static readonly Color Crimson = Rgb(204, 20, 16);
         public static readonly Color Teal = Rgb(28, 150, 138);

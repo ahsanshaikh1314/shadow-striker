@@ -61,15 +61,15 @@ namespace ShadowStrike.Endless
 
     public sealed class CrackedBell : Card
     {
-        private const float Seconds_ = 3.5f;
+        private const float Seconds_ = 3.5f; // bosses are held for less (BossGuard)
 
-        public override string Text(int rank) => $"Your chime stuns guards for {Seconds(Seconds_)}";
+        public override string Text(int rank) => $"Your chime stuns guards for {Seconds(Seconds_)}, bosses briefly";
 
         public override void Chimed(Vector3 point, float radius)
         {
             foreach (GuardBase guard in GuardBase.All)
             {
-                if ((guard.transform.position - point).sqrMagnitude <= radius * radius) guard.Stun(Seconds_);
+                if ((guard.transform.position - point).sqrMagnitude <= radius * radius) guard.Daze(Seconds_);
             }
         }
     }

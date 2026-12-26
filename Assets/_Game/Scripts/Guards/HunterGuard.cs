@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ShadowStrike.Guards
 {
     /// <summary>
-    /// A Gunner that gives chase (also used by gunner bosses, which stay in their own room). While it sees the player it closes in (slower than the player) and fires.
+    /// A Gunner that gives chase. While it sees the player it closes in (slower than the player) and fires.
     /// Once it loses track it checks the last seen spot, then roams at random until restart.
     /// Its vision range never changes, so running far enough always shakes it.
     /// </summary>
@@ -90,10 +90,7 @@ namespace ShadowStrike.Guards
 
             Vector3 toPlayer = _lastSeenPosition - transform.position;
             toPlayer.y = 0f;
-            // A room-bound guard stands its ground at the edge when the player is beyond it.
-            Vector3 toGoal = ClampToRoom(_lastSeenPosition) - transform.position;
-            toGoal.y = 0f;
-            bool closingIn = toPlayer.sqrMagnitude > StopDistance * StopDistance && toGoal.sqrMagnitude > 0.09f;
+            bool closingIn = toPlayer.sqrMagnitude > StopDistance * StopDistance;
 
             // Aim, turn and fire exactly like a Gunner, then close the gap without changing facing.
             base.UpdateGuardBehavior(deltaTime);

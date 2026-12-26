@@ -37,7 +37,7 @@ A **gunner that chases** (also used by gunner bosses, which stay in their room).
 @@ Guards/IBlade.cs
 @ A promise about what your weapon can do in endless mode.
 ## IBlade
-An **interface** (a promise) describing what your sword and cards can do. Endless mode plugs in [[Loadout]], which keeps the promise. The campaign plugs in nothing and uses the plain rules. This lets guards stay the same in both modes.
+An **interface** (a promise) describing what your sword and cards can do. Endless mode plugs in [[Loadout]], which keeps the promise. The tutorial plugs in nothing and uses the plain rules. This lets guards stay the same in both.
 ~ Like a game-console cartridge slot: the console only cares that the cartridge fits.
 - OpensAnySide: May this guard be struck from the front right now?
 - Swing: A strike starts: how much damage will it do, and is it an ambush?
@@ -110,7 +110,6 @@ The **Warden**. While it sees you, a meter above its head fills up (faster when 
 - AwarenessMeter: How full the suspicion meter is, for other scripts to read.
 - IsBusy: It is busy while swinging, recovering or shouting.
 - HoldsPose: Keeps the swinging or shouting pose.
-- HoldsPosition: Even a Warden boss moves around (inside its room).
 - Awake: Does the normal guard setup and remembers the camera.
 - LateUpdate: At the end of each frame, turns the meter to face the camera.
 - UpdateGuardBehavior: **The Warden's brain:** finish any swing or shout; else fill or drain the meter; shout when full; fight if alarmed; else watch or patrol.

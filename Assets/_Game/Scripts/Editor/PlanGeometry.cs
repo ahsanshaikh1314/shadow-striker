@@ -9,8 +9,8 @@ using UnityEngine.Rendering;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// Turns the pieces of a floor plan into objects, the same way for a campaign level and for an endless
-    /// room. Endless rooms move, so their pieces are not marked static.
+    /// Turns the pieces of a floor plan into objects, for an endless room and for the tutorial. Endless rooms
+    /// move, so their pieces are not marked static.
     /// </summary>
     internal sealed class PlanGeometry
     {
@@ -148,10 +148,6 @@ namespace ShadowStrike.Editor
                 }
             }
         }
-
-        /// <summary>A plain box that blocks nothing unless given a blocking layer.</summary>
-        public GameObject Solid(string name, Material material, Vector3 position, Vector3 scale) =>
-            Block(name, _wallMesh, material, _obstacleLayer, position, scale);
 
         public GameObject Block(string name, Mesh mesh, Material material, int layer, Vector3 position, Vector3 scale)
         {

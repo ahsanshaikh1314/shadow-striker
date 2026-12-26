@@ -170,8 +170,6 @@ namespace ShadowStrike.Editor
             controller.AddParameter("AttackIndex", AnimatorControllerParameterType.Int);
             controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Dead", AnimatorControllerParameterType.Bool);
-            controller.AddParameter("Caught", AnimatorControllerParameterType.Bool);
-            controller.AddParameter("Victory", AnimatorControllerParameterType.Bool);
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
@@ -231,23 +229,13 @@ namespace ShadowStrike.Editor
             hitTr.duration = 0.05f;
             hitTr.AddCondition(AnimatorConditionMode.If, 0f, "Hit");
             hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
-            hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Caught");
-            hitTr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Victory");
             AddExitTransition(getHit, locomotion, 0.85f, 0.1f);
             AddMoveInterrupt(getHit, locomotion);
 
-            // 5. Caught by Sentinel (StunnedLoop), Death, and Level Victory (Buff)
-            AnimatorState caught = sm.AddState("Caught");
-            caught.motion = LoadBlinkClip("Combat/StunnedLoop.fbx", "StunnedLoop");
-            AddAnyStateBool(sm, caught, "Caught", true, 0.08f);
-
+            // 5. Death
             AnimatorState death = sm.AddState("Death");
             death.motion = LoadBlinkClip("Combat/Death.fbx", "Death");
             AddAnyStateBool(sm, death, "Dead", true, 0.08f);
-
-            AnimatorState victory = sm.AddState("Victory");
-            victory.motion = LoadBlinkClip("Combat/Buff.fbx", "Buff");
-            AddAnyStateBool(sm, victory, "Victory", true, 0.12f);
 
             EditorUtility.SetDirty(controller);
         }
@@ -495,8 +483,6 @@ namespace ShadowStrike.Editor
             tr.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
             tr.AddCondition(AnimatorConditionMode.Equals, index, "AttackIndex");
             tr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
-            tr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Caught");
-            tr.AddCondition(AnimatorConditionMode.IfNot, 0f, "Victory");
         }
 
         private static void AddBoolTransition(AnimatorState from, AnimatorState to, string param, bool value, float duration)

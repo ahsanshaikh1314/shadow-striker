@@ -1,66 +1,3 @@
-@@ Level/CoinPickup.cs
-@ Coins lying on the floor (campaign).
-## CoinPickup
-A **coin on the floor**. Walk over it for +5, which goes straight into your wallet. Each coin pays only once ever, so restarting can't farm it.
-- Start: Finds the player and puts the coin back.
-- Update: Spins the coin, and if you're close enough, collects it.
-- ShowPopup: Shows "+5" floating up and fading away where the coin was.
-- ResetState: Shows the coin again only if you haven't collected it before.
-
-@@ Level/KeyPickup.cs
-@ A key that opens a matching door.
-## KeyPickup
-A **coloured key**. Pick it up and the door of the same colour will open for you.
-- Awake: Forgets any key of this colour carried over from an earlier level, and finds the player.
-- Update: Spins the key; picks it up when you walk over it.
-- ResetState: Puts the key back in the level and takes it off your key ring.
-
-@@ Level/KeyRing.cs
-@ Which keys you're holding.
-## KeyRing
-Your **keyring**: just a list of the colours of keys you hold right now.
-- Has: Answers: do you hold the key of this colour?
-- Add: Adds a key of this colour to your key ring.
-- Remove: Takes a key of this colour off your key ring.
-- Clear: Empties your key ring when the game starts.
-
-@@ Level/LevelProgress.cs
-@ Saves your campaign progress: unlocked levels, stars, best times.
-## LevelProgress
-The campaign's **save book**: which level you've unlocked, stars earned, best times and coins already picked up. Saved on the device.
-- EnsureSaveVersion: If the levels have changed since your save, wipes old progress once.
-- GetPickups: Which floor coins in a level you've already collected (stored as a set of on/off bits).
-- ClaimPickups: Marks coins as collected and returns only the ones that are new.
-- GetUnlockedLevel: The highest level you are allowed to play.
-- UnlockUpTo: Unlocks up to a level (never locks one again).
-- GetStars: Which stars you have earned on a level.
-- CountStars: Counts how many stars are in that set.
-- AddStars: Adds stars and returns only the newly earned ones (so coins are paid once).
-- GetBestTime: Your fastest time on a level, or 0 if you never beat it.
-- SubmitTime: Saves a level time, but only if it beats your best.
-- ResetProgress: Wipes all progress, wallet, supers, skins and the tutorial: you are a new player.
-
-@@ Level/LevelRegistry.cs
-@ The list of campaign levels.
-## LevelEntry
-One line in the level list: its number, scene name, title and hint.
-## LevelRegistry
-The **list of all campaign levels** in order, saved as a data file.
-- MainMenuSceneName: The name of the menu scene.
-- Levels: The list of all campaign levels.
-- LevelCount: How many levels there are.
-- TryGetLevel: Looks up a level by number; says whether it was found.
-- SetLevels: Replaces the list of levels; used by the builder.
-
-@@ Level/LockedDoor.cs
-@ A door that needs a key.
-## LockedDoor
-A **locked door**. Shut, it blocks movement, sight, bullets and guard paths like a wall. Walk up with the matching key and it vanishes.
-- Awake: At the start, finds its wall, its look and the player.
-- Update: Every frame, opens the door if you hold the right key and are close enough.
-- ResetState: Shuts the door again.
-- SetShut: Turns the wall on or off, and tells the path map to redraw.
-
 @@ Level/NavGrid.cs
 @ A grid map so guards can find a way round walls.
 ## NavGrid
@@ -94,17 +31,6 @@ The **costume shop**: three skins and the glowing "light blades", bought with co
 - BuyOrWear: Puts on a skin, buying it first if you need to and can afford it.
 - Reset: Forgets all skin purchases.
 
-@@ Level/SuperShop.cs
-@ Buying and choosing super attacks (campaign).
-## SuperType
-The three super attacks: Shadow Dash, Whirlwind, Shadow Flurry.
-## SuperShop
-The **super-attack shop**: Shadow Dash is free; Whirlwind and Flurry cost coins. Endless mode chooses supers through cards instead.
-- Owns: Answers: do you own this super attack?
-- Equipped: Which super attack you have chosen.
-- BuyOrEquip: Chooses a super attack, buying it first if you need to and can afford it.
-- Reset: Forgets all super attack purchases.
-
 @@ Level/TutorialProgress.cs
 @ Remembers whether you've done the tutorial.
 ## TutorialProgress
@@ -121,7 +47,7 @@ Your **coin purse** (starts with 50), saved on the device.
 - Add: Gives you more coins.
 - TrySpend: Spends coins, but only if you have enough; says whether it worked.
 - Reset: Puts your coins back to the starting amount.
-- Save: Saves the new coin total and announces it.
+- Save: Saves the new coin total.
 
 @@ Endless/Afterimage.cs
 @ The decoy copy of you that a dash can leave behind.

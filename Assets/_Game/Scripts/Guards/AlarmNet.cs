@@ -5,7 +5,7 @@ namespace ShadowStrike.Guards
 {
     /// <summary>
     /// The shared alarm. A shout recruits nearby guards, which hunt the last place anyone saw the
-    /// player until nobody has seen them for the cool-down. Used by both campaign and endless.
+    /// player until nobody has seen them for the cool-down.
     /// </summary>
     public static class AlarmNet
     {

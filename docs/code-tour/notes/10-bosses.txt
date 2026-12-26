@@ -15,7 +15,7 @@ It also provides tools all bosses use: warning shapes, walking, aiming and hurti
 - Walls: Which things block the boss's attacks: solid obstacles and glass.
 - Awake: Does the normal guard setup, then hides the vision cone, because bosses don't use one.
 - IsBusy: Says bosses are always busy, so they never wander off to check noises.
-- IsOpenFromAnySide: While the boss is helpless you may strike it from any side.
+- IsOpenFromAnySide: While the boss is helpless, or held by a stun, you may strike it from any side.
 - CanBeAutoKilled: Answers: may your attack hit it now? Only if it has no shield and was not hit a moment ago.
 - IsGuarding: Answers: was it hit so recently that it cannot be hit again yet?
 - Fight: **The blank each boss fills in:** its attack routine.
@@ -23,12 +23,12 @@ It also provides tools all bosses use: warning shapes, walking, aiming and hurti
 - OnCancelled: A blank step for when an attack is broken off; each boss cleans up its own mess here.
 - OnClosed: A blank step for when the helpless moment ends; a boss can fill it in.
 - BeginFight: Starts the boss fight: remembers its arena, notes where you are and begins the attack pattern.
-- UpdateGuardBehavior: Finds where you were last seen, runs the boss's tick and attack steps (plus Nightmare extras).
+- UpdateGuardBehavior: Finds where you were last seen, runs the boss's tick and attack steps (plus Nightmare extras), and does nothing more while open or held by a stun.
 - Hex: Nightmare's extra attack: patches of ground that burst where you are heading, and at rank 3 a spreading ring with a gap, which pillars also shelter you from.
 - Burst: One ground blast: waits out the warning (pausing with the game), then hurts you if you are still inside.
 - Hexed: Paints the warning shape for one of the extra Nightmare blasts.
 - EndHex: Stops the extra Nightmare attack and hides its warnings.
-- Update: Also counts down the guard and opening timers.
+- Update: Also counts down the guard, opening and stun timers.
 - Step: Advances the attack routine one frame, following sub-steps.
 - FromTheTop: Waits a moment, then starts the boss's attack pattern from the beginning.
 - Restart: Throws away the current attack and starts over.
@@ -44,7 +44,6 @@ It also provides tools all bosses use: warning shapes, walking, aiming and hurti
 - ShiftOrigin: Moves with the world and restarts the current attack.
 - BodyRadius: How much space the boss's body needs, so it doesn't get stuck against walls.
 - LateUpdate: Pushes a big boss out of walls it has sunk into.
-- Nothing: An attack step that does nothing, used when a step must be skipped.
 - Wait: An attack step that simply waits for some seconds.
 - Turn: A step that turns toward a point for some time.
 - Square: An attack step that turns the boss until it is facing you.
@@ -163,7 +162,7 @@ The **hide-and-seek boss**. Copies of him walk and throw as he does. **Only the 
 - Reaches: Answers: did the flying end of a thread just pass through you? Dodging protects you.
 - Scatter: The trick: brings out his copies (more once he is badly hurt) and jumps to a new spot among them himself, well away from you, in puffs of purple smoke.
 - Swap: Trades places with a copy in smoke; others fake it.
-- Hook: A hook flies out; if it catches you, you're dragged in and hurt.
+- Hook: A hook flies out; if it catches you, you're dragged in and hurt. A stun makes it let go.
 - HookLane: The strip of floor his hook will travel along.
 - ShowThread: Draws one visible string between two points.
 - HideThreads: Hides all the strings.

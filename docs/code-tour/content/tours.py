@@ -12,7 +12,7 @@ FOLDERS = {
     "Player": {"title": "Player: your ninja", "about": "Everything about *you*: walking, health, hiding, the dash, the chime and super, your skin and swords, and the camera that follows you."},
     "Guards": {"title": "Guards: the enemies", "about": "The shared guard brain ([[GuardBase]]) and every enemy type, their eyes, their shots and bombs, the alarm, and the warning shapes painted on the floor."},
     "Hazards": {"title": "Hazards: traps and hiding", "about": "Things in a room that can hurt or help you: lasers, turrets and their switches, poison, lightning plates and steam vents to hide in."},
-    "Level": {"title": "Level: progress and places", "about": "Saved progress, coins, shops, keys, doors, coins on the floor and the path-finding grid. Much of this belongs to the campaign."},
+    "Level": {"title": "Level: coins, skins and paths", "about": "The coin wallet, the skins shop, whether you have done the tutorial, and the path-finding grid."},
     "Endless": {"title": "Endless: the roguelike", "about": "The main game being worked on: building rooms forever, the chasing storm, XP, saving, records and the on-screen display."},
     "Endless/Cards": {"title": "Endless/Cards: upgrades", "about": "Every upgrade card, one small class each, plus the card dealer and catalog. A great folder to start reading real code: each card is tiny."},
     "Endless/Bosses": {"title": "Endless/Bosses: the five bosses", "about": "The boss template ([[BossGuard]]), each boss's attack routine, the floor warning shapes and the boss-fight organiser's helpers."},
@@ -59,7 +59,6 @@ MECHANISMS = [
         {"label": "Build Everything", "tour": "build"},
         {"label": "A room from text", "tour": "plans"},
         {"label": "Characters", "tour": "looks"},
-        {"label": "Campaign (on hold)", "tour": "campaign"},
     ]},
 ]
 

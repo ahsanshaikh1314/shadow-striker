@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// Synthesises the placeholder SFX and music loop as WAV files, so no third-party audio is needed.
+    /// Synthesises the sound effects as WAV files, so no third-party audio is needed for them.
     /// Output is deterministic: unchanged sounds are not rewritten.
     /// </summary>
     public static class ShadowStrikeAudioBuilder
@@ -20,9 +20,6 @@ namespace ShadowStrike.Editor
 
         public static AudioClip Hit() => Build("sfx_hit.wav", 0.25f, (t, p, rng) =>
             (Sine(150f - 180f * t, t) * 0.8f + Noise(rng) * 0.2f) * Decay(p, 2f));
-
-        public static AudioClip Win() => Build("sfx_win.wav", 0.7f, (t, p, rng) =>
-            Sine(Note(t, 0.14f, 523.25f, 659.25f, 783.99f, 1046.5f), t) * 0.5f * Decay(p, 1f));
 
         public static AudioClip Fail() => Build("sfx_fail.wav", 0.6f, (t, p, rng) =>
             Sine(Note(t, 0.18f, 330f, 262f, 196f), t) * 0.55f * Decay(p, 1f));
@@ -141,18 +138,6 @@ namespace ShadowStrike.Editor
             int at = 0;
             return Build("sfx_wind.wav", Seconds, (t, p, unused) => noise[Mathf.Min(count - 1, at++)]);
         }
-
-        // 8 s loop: low drone, a soft pulse twice a second and a sparse minor motif.
-        public static AudioClip Music() => Build("music_loop.wav", 8f, (t, p, rng) =>
-        {
-            float beat = t % 0.5f;
-            float pulse = Sine(55f, beat) * Mathf.Exp(-beat * 14f) * 0.45f;
-            float drone = (Sine(110f, t) + Sine(164.75f, t) * 0.6f) * 0.07f;
-            float step = t % 1f;
-            float motif = Sine(Note(t, 1f, 440f, 0f, 523.25f, 0f, 392f, 0f, 329.63f, 0f), step)
-                          * Mathf.Exp(-step * 4f) * 0.10f;
-            return pulse + drone + motif;
-        });
 
         private static float Sine(float frequency, float t) => Mathf.Sin(2f * Mathf.PI * frequency * t);
         private static float Noise(System.Random rng) => (float)rng.NextDouble() * 2f - 1f;

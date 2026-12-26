@@ -105,7 +105,6 @@ namespace ShadowStrike.Endless
 
         /// <summary>Zones count from 1; rooms from 0.</summary>
         public int ZoneOf(int room) => RoomDeck.ZoneOf(room);
-        public bool IsBossRoom(int room) => room % RoomDeck.RoomsPerZone == RoomDeck.RoomsPerZone - 1;
 
         public float StormSlack(int zone) => ForZone(stormSlack, zone);
         public float StormLeash(int zone) => ForZone(stormLeash, zone);

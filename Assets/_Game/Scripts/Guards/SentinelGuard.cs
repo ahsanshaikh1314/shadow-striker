@@ -42,9 +42,6 @@ namespace ShadowStrike.Guards
         protected override bool IsBusy => _swingTimer > 0f || _recoveryTimer > 0f || _shoutTimer > 0f;
         protected override bool HoldsPose => _swingTimer > 0f || _shoutTimer > 0f;
 
-        // A Warden boss fights too, inside its own room.
-        protected override bool HoldsPosition => false;
-
         protected override void Awake()
         {
             base.Awake();
@@ -189,7 +186,7 @@ namespace ShadowStrike.Guards
             if (offset.magnitude > 1f && !Physics.SphereCast(transform.position + Vector3.up * 0.9f, 0.35f, transform.forward,
                     out _, step + 0.1f, walls, QueryTriggerInteraction.Ignore))
             {
-                transform.position = ClampToRoom(transform.position + transform.forward * step);
+                transform.position += transform.forward * step;
             }
             if (_swing != null) _swing.Wedge(transform.position, transform.forward, MeleeRange, 60f);
         }

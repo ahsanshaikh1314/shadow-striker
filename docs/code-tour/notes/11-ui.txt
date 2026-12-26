@@ -32,60 +32,34 @@ The **game screen manager** (both modes): health bar (with poison and damage tra
 - Update: Every frame, refreshes the health, poison and alarm bars, and makes the screen edges pulse red when your health is low.
 - SetFill: Sets how full a bar is, from empty to full.
 - RefreshAbilities: Chime count, super meter and whether the buttons work.
-- OnEnable: Starts listening to the game's announcements (health, hiding, winning, losing and so on) so the screen can update.
+- OnEnable: Starts listening to the game's announcements (health, hiding, falling, pausing) so the screen can update.
 - OnDisable: Stops listening when switched off.
-- BindButtons: Says what each on-screen button does: super, heal, pause, resume, settings, the card list and more.
+- BindButtons: Says what each on-screen button does: super, pause, resume, settings, the card list and more.
 - Bind: Connects one button to its job, if the button exists.
-- HandleLevelStarted: Sets the level title and hint, hides campaign-only parts in endless mode, and shows the card list button there.
-- MoveTo: Moves a small badge higher or lower on the screen.
-- HandleHPChanged: Updates the health number and the heal button when your health changes.
-- HandleCoinsChanged: Updates the heal button when your coins change.
-- RefreshHealUI: Updates your coin count, the price of healing and whether the heal button can be pressed.
+- HandleLevelStarted: Clears the pause and death screens, and shows the card list button in a run.
+- HandleHPChanged: Updates the health number when your health changes.
 - HandleHiddenChanged: Shows or hides the "hidden" badge.
 - HandlePausedChanged: Shows or hides the pause menu, closing the settings and card pages with it.
-- HandleLevelCleared: When you win, closes other panels, fills in the win screen and shows it after a moment.
-- FillWinScreen: Writes the stars, time, coins and best time onto the win screen.
-- HandleLevelFailed: When you lose, shows the fail screen with why it happened.
-- ShowAfterDelay: Shows a panel after a short wait, so you can see what happened first.
+- HandleLevelFailed: When you fall, shows the death panel once the animation has played.
 - ShowPanelRoutine: Waits a moment (even if the game is paused), then shows the panel.
-- HideAllOverlays: Closes the pause, win and fail panels.
-
-@@ UI/HintToast.cs
-@ The level hint that fades away.
-## HintToast
-A **pop-up hint** that shows for 6 seconds and fades.
-- Show: Shows a short hint message for a few seconds (nothing if there is no message).
-- Update: Every frame, counts the hint down and fades it out.
-- SetAlpha: Changes how see-through the hint is.
-
-@@ UI/LevelCard.cs
-@ One level button in level select (campaign).
-## LevelCard
-One **level tile**: number, title, stars or a lock.
-- Show: Fills in a level tile: number, name, stars, and whether it is locked.
+- HideAllOverlays: Closes the pause and death panels.
 
 @@ UI/MainMenuController.cs
 @ The main menu: play, continue, settings, records, reset.
 ## MainMenuController
 The **main menu**. PLAY starts endless (or the tutorial for a new player); CONTINUE resumes a saved run; NEW RUN and RESET need two taps. Also opens settings, records and the buff tree.
-- Awake: Checks the save version and connects every button, including NORMAL and HARD.
+- Awake: Connects every button, including NORMAL and HARD.
 - Wire: Connects a page's "open" and "back" buttons.
 - Start: When the menu loads, shows the main page.
 - Update: F9 skips the tutorial (testing); times out the "tap again" prompts.
 - ShowMain: Shows the main page and refreshes the numbers on it.
-- ShowLevelSelect: Shows the grid of campaign levels.
-- TotalLevels: How many campaign levels there are.
-- CurrentLevel: The highest campaign level you have unlocked.
-- RefreshSummary: Coins, stars, the play button text and level name.
-- OnPlayClicked: Plays your current campaign level.
+- RefreshSummary: Coins and the play button's text.
 - ShowPlay: Sets the big button to PLAY or CONTINUE (plus NEW RUN) depending on a saved run, and shows your best distance for the chosen mode.
 - ShowNewRun: Makes the "new run" button read "NEW RUN" or "TAP AGAIN".
 - OnEndlessClicked: Starts the tutorial for a brand-new player, else endless mode.
 - OnNewRunClicked: A safety check: the first tap asks again, the second throws away the old run and starts a new one.
 - OnResetProgressClicked: A safety check: tap twice to wipe all your progress.
 - SetResetLabel: Changes the words on the reset button.
-- BuildLevelCards: Creates one tile for every campaign level.
-- LoadLevelNumber: Opens the campaign level with this number.
 
 @@ UI/MenuStage.cs
 @ Your character posing behind the menu.
@@ -148,15 +122,6 @@ The **skins shop**: tap a card to preview, then press the button to buy or wear 
 - Show: Opens or closes the skin shop.
 - Wear: Refreshes the shop after your progress is reset.
 - Refresh: Updates the model on show, the prices and the button labels.
-
-@@ UI/SuperShopController.cs
-@ The supers shop (campaign).
-## SuperShopController
-The **super-attack shop**: buy with coins and equip one.
-- Awake: Connects the super shop's buttons.
-- Start: At the start, shows the prices.
-- Show: Opens or closes the super shop.
-- Refresh: Updates each super's label: equipped, owned or its price.
 
 @@ UI/TutorialDirector.cs
 @ Runs the tutorial, one lesson at a time.

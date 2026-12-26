@@ -1,12 +1,13 @@
 using ShadowStrike.Guards;
-using ShadowStrike.Level;
 using UnityEngine;
 
 namespace ShadowStrike.Core
 {
+    public enum SuperType { ShadowDash, Whirlwind, ShadowFlurry }
+
     /// <summary>
-    /// Everything endless mode changes about the shared rules: how the player and the enemies have grown,
-    /// and what the blade does. Neutral in the campaign.
+    /// Everything a run changes about the rules: how the player and the enemies have grown, and what the blade
+    /// does. Neutral in the tutorial and the menu.
     /// </summary>
     public sealed class RunModifiers
     {
@@ -22,10 +23,10 @@ namespace ShadowStrike.Core
         public float LiveSpeed;         // comes and goes: fever, or a card near the storm
         public float DamageTaken;
         public float DashCooldown;
-        public SuperType Super;         // the campaign uses the one bought with coins
+        public SuperType Super;         // cards change it
 
-        // The blade. The campaign counts hits instead of damage.
-        public IBlade Blade;            // the weapon and cards; null in the campaign
+        // The blade. The tutorial counts hits instead of damage.
+        public IBlade Blade;            // the weapon and cards; null outside a run
         public float WeaponDamage;
         public float StrikeBonus;       // from levels and cards, added together
         public float LiveStrike;        // comes and goes with some cards
@@ -65,7 +66,7 @@ namespace ShadowStrike.Core
 
         public float EffectiveMoveSpeedMultiplier => Mathf.Max(0.5f, MoveSpeedMultiplier + LiveSpeed);
 
-        /// <summary>What a strike takes off a guard: hits in the campaign, health points in endless mode.</summary>
+        /// <summary>What a strike takes off a guard: health points in a run, hits in the tutorial.</summary>
         public int StrikeDamage(float hits, bool ambush) => !IsEndlessMode
             ? Mathf.RoundToInt(hits)
             : Mathf.Max(1, Mathf.RoundToInt(BaseStrike * WeaponDamage * (1f + StrikeBonus + LiveStrike) * (ambush ? AmbushMultiplier : 1f) * hits));

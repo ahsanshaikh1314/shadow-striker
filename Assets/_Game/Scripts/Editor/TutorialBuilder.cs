@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Endless;
 using ShadowStrike.Guards;
-using ShadowStrike.Level;
 using ShadowStrike.Player;
 using ShadowStrike.UI;
 using TMPro;
@@ -55,7 +54,7 @@ namespace ShadowStrike.Editor
         {
             AssetDatabase.SaveAssets();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            LevelPlan plan = LevelPlan.Parse(1, Plan);
+            LevelPlan plan = LevelPlan.Parse(Plan);
             ZoneLook look = EndlessRoomBuilder.BuildLooks()[0];
 
             Light sun = new GameObject("Directional Light", typeof(Light), typeof(UniversalAdditionalLightData)).GetComponent<Light>();
@@ -65,19 +64,11 @@ namespace ShadowStrike.Editor
             sun.shadows = LightShadows.None;
             sun.transform.rotation = Quaternion.Euler(52f, -28f, 0f);
 
-            // The game, as a level has it: no boss to kill and nothing to win.
             GameObject gmObj = new GameObject("GameManager", typeof(GameManager), typeof(AudioManager));
-            var gm = new SerializedObject(gmObj.GetComponent<GameManager>());
-            gm.FindProperty("currentLevelNumber").intValue = 1;
-            gm.FindProperty("totalLevels").intValue = LevelProgress.LevelCount;
-            gm.FindProperty("levelRegistry").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<LevelRegistry>($"{ShadowStrikeAssetBuilder.DataRoot}/LevelRegistry.asset");
-            gm.FindProperty("winOnBossKill").boolValue = false;
-            gm.ApplyModifiedPropertiesWithoutUndo();
-            ShadowStrikeLevelBuilder.WireGameAudio(gmObj);
+            ShadowStrikeMenuBuilder.WireGameAudio(gmObj);
 
             GameObject hud = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab("GameHUD"));
-            ShadowStrikeLevelBuilder.CreateEventSystem();
+            ShadowStrikeMenuBuilder.CreateEventSystem();
 
             GameObject player = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab("Player"));
             player.transform.position = new Vector3(plan.SpawnX, 0f, plan.SpawnZ);

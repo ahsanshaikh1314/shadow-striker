@@ -164,7 +164,7 @@ TOURS = [
              "text": "The alarm also makes an announcement. In endless mode the storm lurches 3 m closer.",
              "arrows": [("alarm", "storm", "OnAlarmRaised")], "code": ["GameEvents.RaiseAlarmRaised", "ShadowStormController.HandleAlarm", "ShadowStormController.LurchForward"]},
             {"title": "Losing you",
-             "text": "If nobody sees you for 5 seconds (8 in the campaign) the alarm ends and hunters walk back home along the floor plan.",
+             "text": "If nobody sees you for 5 seconds (8 in the tutorial) the alarm ends and hunters walk back home along the floor plan.",
              "lit": ["alarm", "others"], "code": ["AlarmNet.Tick", "GuardBase.RunErrand", "GuardBase.ReturnToPost"]},
         ],
         "quiz": [
@@ -373,7 +373,7 @@ TOURS = [
         "quiz": [
             {"q": "If a guard is in your dash path, where do you end up?", "options": ["In front of them", "Just behind them", "Back at the start", "Inside them"], "answer": 1, "why": "`Landing` places you behind, ready to strike."},
             {"q": "Which script tells cards a dash happened?", "options": ["DashButton", "Loadout", "GameManager", "AudioManager"], "answer": 1, "why": "`Loadout.HandleDashEnded` passes it to each card."},
-            {"q": "Does the campaign have the dash?", "options": ["Yes", "No, it's added only in endless mode", "Only on level 15", "Only for bosses"], "answer": 1, "why": "`ShadowStrikeEndlessBuilder.AddDash` adds it to the endless player."},
+            {"q": "Is the dash built into the player's prefab?", "options": ["Yes", "No, the scenes that use it add it", "Only for bosses", "Only in Nightmare"], "answer": 1, "why": "`ShadowStrikeEndlessBuilder.AddDash` adds it to the player in the run and the tutorial."},
         ],
     },
     {
@@ -415,22 +415,22 @@ TOURS = [
     },
     {
         "id": "super", "group": "You, the ninja", "icon": "star", "title": "The super attack",
-        "blurb": "Fill it with silent kills, then blink or spin through enemies.",
+        "blurb": "Fill it with silent kills or boss back strikes, then blink or spin through enemies.",
         "actors": {
             "board": ("GameEvents", "OnStealthKill", 0, 0, "GameEvents"),
             "abil": ("PlayerAbilities", "the meter", 1, 0, "PlayerAbilities"),
             "hud": ("HUDController", "button", 1, 1, "HUDController"),
             "guard": ("GuardBase", "targets", 2, 0, "GuardBase"),
             "me": ("PlayerController", "blinks / spins", 2, 1, "PlayerController"),
-            "shop": ("SuperShop", "campaign choice", 0, 1, "SuperShop"),
+            "kit": ("Loadout", "your cards", 0, 1, "Loadout"),
         },
         "steps": [
             {"title": "Charge",
-             "text": "Each kill nobody noticed adds one point. Three fills it.",
-             "arrows": [("board", "abil", "+1")], "code": ["PlayerAbilities.HandleStealthKill", "PlayerAbilities.SetMeter"]},
+             "text": "Each kill nobody noticed adds one point, and so does a strike on a boss from behind. Three fills it.",
+             "arrows": [("board", "abil", "+1")], "code": ["PlayerAbilities.HandleStealthKill", "PlayerAbilities.HandleBossBackstab", "PlayerAbilities.SetMeter"]},
             {"title": "Which super?",
-             "text": "Endless mode picks it from your cards (you start with Shadow Dash). The campaign uses the one bought with coins.",
-             "arrows": [("shop", "abil", "Equipped")], "code": ["PlayerAbilities.Super", "SuperShop.Equipped"]},
+             "text": "Your cards pick it (you start with Shadow Dash). The tutorial's lesson picks Shadow Flurry itself.",
+             "arrows": [("kit", "abil", "Super")], "code": ["PlayerAbilities.Super", "RunModifiers.ResetGrowth"]},
             {"title": "Is there a target?",
              "text": "The button lights up only when someone is in reach with a clear line, so you never waste it.",
              "arrows": [("abil", "hud", "CanCast")], "code": ["PlayerAbilities.CanCast", "PlayerAbilities.FindTargets", "HUDController.RefreshAbilities"]},

@@ -349,7 +349,7 @@ namespace ShadowStrike.Endless
         /// <summary>What a run pays, once, when it ends.</summary>
         public static int CoinsFor(int metres, int bosses) => metres / MetresPerCoin + bosses * CoinsPerBoss;
 
-        private void HandleLevelFailed(FailReason reason)
+        private void HandleLevelFailed()
         {
             RunSave.Clear();
             _saved = null;

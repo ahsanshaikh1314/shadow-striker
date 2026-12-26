@@ -1,10 +1,9 @@
-using ShadowStrike.Core;
 using UnityEngine;
 
 namespace ShadowStrike.Level
 {
     /// <summary>
-    /// Persistent in-game coins. Deliberately scarce: a small starting balance plus one-time star rewards.
+    /// Persistent in-game coins, spent on skins: a small starting balance, then what each run pays.
     /// </summary>
     public static class Wallet
     {
@@ -38,7 +37,6 @@ namespace ShadowStrike.Level
         {
             PlayerPrefs.SetInt(CoinsKey, balance);
             PlayerPrefs.Save();
-            GameEvents.RaiseCoinsChanged(balance);
         }
     }
 }

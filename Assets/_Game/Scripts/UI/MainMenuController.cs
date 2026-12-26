@@ -10,24 +10,15 @@ using UnityEngine.UI;
 namespace ShadowStrike.UI
 {
     /// <summary>
-    /// Controls the Main Menu and Level Select screens, backed by PlayerPrefs progress.
+    /// The main menu: playing or taking up a run, the mode of a new one, and the pages behind the buttons.
     /// </summary>
     public class MainMenuController : MonoBehaviour
     {
         private const float ResetConfirmSeconds = 3f;
         private const string EndlessSceneName = "EndlessMode";
 
-        [Header("Data")]
-        [SerializeField] private LevelRegistry levelRegistry;
-
-        [Header("Panels")]
-        [SerializeField] private GameObject mainPanel;
-        [SerializeField] private GameObject levelSelectPanel;
-
         [Header("Main Menu")]
-        [SerializeField] private Button playButton;
-        [SerializeField] private TMP_Text playDetailLabel;
-        [SerializeField] private Button openLevelSelectButton;
+        [SerializeField] private GameObject mainPanel;
         [SerializeField] private Button endlessButton;
         [SerializeField] private TMP_Text endlessDetailLabel;
         [SerializeField] private TMP_Text endlessLabel;
@@ -56,13 +47,7 @@ namespace ShadowStrike.UI
         [Header("Resetting")]
         [SerializeField] private Button resetProgressButton;
         [SerializeField] private TMP_Text resetProgressLabel;
-        [SerializeField] private Button backToMainButton;
         [SerializeField] private TMP_Text coinsLabel;
-        [SerializeField] private TMP_Text starsLabel;
-
-        [Header("Level Select Grid")]
-        [SerializeField] private Transform levelButtonContainer;
-        [SerializeField] private LevelCard levelCardTemplate;
 
         private const float FullWidth = 900f, BesideWidth = 636f, Gap = 14f;
 
@@ -71,16 +56,12 @@ namespace ShadowStrike.UI
 
         private void Awake()
         {
-            LevelProgress.EnsureSaveVersion();
             GameManager.ApplyPerformanceSettings(GameManager.GetSavedTargetFrameRate());
 
-            if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
-            if (openLevelSelectButton != null) openLevelSelectButton.onClick.AddListener(ShowLevelSelect);
             if (endlessButton != null) endlessButton.onClick.AddListener(OnEndlessClicked);
             if (newRunButton != null) newRunButton.onClick.AddListener(OnNewRunClicked);
             if (normalButton != null) normalButton.onClick.AddListener(() => ChooseMode(false));
             if (hardButton != null) hardButton.onClick.AddListener(() => ChooseMode(true));
-            if (backToMainButton != null) backToMainButton.onClick.AddListener(ShowMain);
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
             Wire(settingsButton, settingsBack, settingsPanel);
             Wire(recordsButton, recordsBack, recordsPanel);
@@ -131,41 +112,14 @@ namespace ShadowStrike.UI
         public void ShowMain()
         {
             if (mainPanel != null) mainPanel.SetActive(true);
-            if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
             RefreshSummary();
         }
 
-        public void ShowLevelSelect()
-        {
-            if (mainPanel != null) mainPanel.SetActive(false);
-            if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
-            BuildLevelCards();
-        }
-
-        private int TotalLevels => levelRegistry != null && levelRegistry.LevelCount > 0 ? levelRegistry.LevelCount : LevelProgress.LevelCount;
-
-        private int CurrentLevel => Mathf.Clamp(LevelProgress.GetUnlockedLevel(), 1, TotalLevels);
-
         public void RefreshSummary()
         {
-            int stars = 0;
-            for (int level = 1; level <= TotalLevels; level++)
-            {
-                stars += LevelProgress.CountStars(LevelProgress.GetStars(level));
-            }
-
             if (coinsLabel != null) coinsLabel.text = Wallet.Balance.ToString();
-            if (starsLabel != null) starsLabel.text = $"{stars}/{TotalLevels * 3}";
             ShowPlay(RunSave.Load());
-            if (playDetailLabel != null)
-            {
-                playDetailLabel.text = levelRegistry != null && levelRegistry.TryGetLevel(CurrentLevel, out LevelEntry entry)
-                    ? $"Level {CurrentLevel} - {entry.displayTitle}"
-                    : $"Level {CurrentLevel}";
-            }
         }
-
-        private void OnPlayClicked() => LoadLevelNumber(CurrentLevel);
 
         private void ChooseMode(bool hard)
         {
@@ -266,11 +220,12 @@ namespace ShadowStrike.UI
 
             _resetConfirmTimer = 0f;
             SetResetLabel(false);
-            LevelProgress.ResetProgress();
+            Wallet.Reset();
+            SkinShop.Reset();
+            TutorialProgress.Reset(); // wiped clean, the player is new again
             EndlessProgress.Reset();
             CardLog.Clear();
             RunSave.Clear();
-            GetComponent<SuperShopController>()?.Refresh();
             GetComponent<SkinShopController>()?.Wear();
             RefreshSummary();
         }
@@ -282,46 +237,6 @@ namespace ShadowStrike.UI
                 resetProgressLabel.text = confirming ? "TAP AGAIN" : "RESET PROGRESS";
                 resetProgressLabel.color = confirming ? UITheme.Crimson : UITheme.Muted;
             }
-        }
-
-        private void BuildLevelCards()
-        {
-            if (levelButtonContainer == null || levelRegistry == null || levelCardTemplate == null)
-            {
-                return;
-            }
-
-            for (int i = levelButtonContainer.childCount - 1; i >= 0; i--)
-            {
-                Destroy(levelButtonContainer.GetChild(i).gameObject);
-            }
-
-            int unlockedLevel = LevelProgress.GetUnlockedLevel();
-            for (int i = 0; i < levelRegistry.Levels.Count; i++)
-            {
-                LevelEntry entry = levelRegistry.Levels[i];
-                LevelCard card = Instantiate(levelCardTemplate, levelButtonContainer);
-                card.name = $"Card_Level_{entry.levelNumber:D2}";
-                card.gameObject.SetActive(true);
-
-                bool unlocked = entry.levelNumber <= unlockedLevel;
-                card.Show(entry, unlocked, entry.levelNumber == CurrentLevel,
-                    LevelProgress.CountStars(LevelProgress.GetStars(entry.levelNumber)));
-
-                int number = entry.levelNumber;
-                card.Button.onClick.AddListener(() => LoadLevelNumber(number));
-            }
-        }
-
-        private void LoadLevelNumber(int levelNumber)
-        {
-            if (levelRegistry != null && levelRegistry.TryGetLevel(levelNumber, out LevelEntry entry))
-            {
-                SceneManager.LoadScene(entry.sceneName);
-                return;
-            }
-
-            SceneManager.LoadScene($"Level_{levelNumber:D2}");
         }
     }
 }

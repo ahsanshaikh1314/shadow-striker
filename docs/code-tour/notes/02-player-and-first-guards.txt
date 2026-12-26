@@ -9,12 +9,11 @@ This is **your ninja**. It reads the joystick and moves the body, keeps track of
 * _invincibilityTimer: seconds of safety after being hit.
 - UseModel: A skin swaps in a different model; this tells the controller to animate that one instead.
 - Awake: First setup: grabs the physics body and capsule, makes the capsule *frictionless* (so you slide along walls instead of sticking), stops it falling or tipping over, and remembers the starting spot.
-- OnEnable: Starts listening for "level won" and "level lost".
+- OnEnable: Starts listening for "the player is down".
 - OnDisable: Stops listening when switched off.
 - Start: Signs up to be rewound on restart and resets itself.
 - Update: Every frame: reads the joystick (ignored while a menu is open), counts down the safety timers, applies poison, flashes you if you were hurt and updates the animation.
 - FixedUpdate: The physics step (runs at a steady rate): turns smoothly toward the stick and moves at your walking speed times any speed bonus. Does nothing while a dash is carrying you.
-- SetJoystick: Gives the player a different thumbstick to listen to.
 - SetSpinning: Used by the Whirlwind: holds a swinging pose and stills the legs while the body spins.
 - GrantInvincibility: Makes you untouchable for some seconds (never shortens what you already have).
 - Dodge: Like invincibility but without the red flashing: used by the dash.
@@ -33,7 +32,6 @@ This is **your ninja**. It reads the joystick and moves the body, keeps track of
 - TeleportTo: Jumps you instantly to a spot (used by blinks and dashes).
 - ClearInput: Forgets the current stick push and stops you.
 - ResetState: Restart: full health, no poison, not hidden, back at the start with all animations reset.
-- HandleLevelCleared: When you win, stops the ninja and plays the victory pose.
 - HandleLevelFailed: When you lose, plays the falling-down animation.
 - UpdateHiddenState: Works out whether you are hidden; if that changed, puffs a little smoke, updates the animation and announces it.
 - UpdateInvincibilityVisual: Makes you blink red while you're safe after a hit.
@@ -94,7 +92,6 @@ The **camera operator**: it looks down at an angle and smoothly follows you, sha
 - Awake: At the start, finds the camera and the player to follow.
 - Start: Signs up for restarts and jumps straight to the right spot.
 - LateUpdate: After everything has moved: adjusts the zoom, glides toward the right position and adds any shake.
-- SetTarget: Tells the camera to follow something else.
 - ApplyOriginShift: When the world moves, moves the camera (and its remembered spot) with it so you don't see a jump.
 - ResetState: Snaps the camera straight back to its target.
 - Shake: Starts a shake of a given strength and length.

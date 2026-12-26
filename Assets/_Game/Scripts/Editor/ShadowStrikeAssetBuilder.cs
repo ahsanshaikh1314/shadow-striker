@@ -80,7 +80,6 @@ namespace ShadowStrike.Editor
             WeaponSettings weaponSettings = CreateOrUpdateWeaponSettings("GunnerWeapon.asset");
             GuardSettings hunterSettings = CreateOrUpdateHunterSettings("HunterSettings.asset");
             Material orangeConeMat = CreateSightMaterial("Mat_VisionCone_Orange.mat", new Color(1f, 0.5f, 0.05f, 0.36f));
-            CreateOrUpdateLevelRegistry();
 
             _telegraphMat = CreateSightMaterial("Mat_Telegraph.mat", new Color(1f, 0.15f, 0.12f, 0.45f), "Shadow Strike/Warning");
             Material bombMat = CreateUnlitMaterial("Mat_Bomb.mat", new Color(0.12f, 0.1f, 0.1f, 1f), transparent: false);
@@ -418,33 +417,6 @@ namespace ShadowStrike.Editor
             return asset;
         }
 
-        public static LevelRegistry CreateOrUpdateLevelRegistry()
-        {
-            string path = $"{DataRoot}/LevelRegistry.asset";
-            LevelRegistry registry = AssetDatabase.LoadAssetAtPath<LevelRegistry>(path);
-            if (registry == null)
-            {
-                registry = ScriptableObject.CreateInstance<LevelRegistry>();
-                AssetDatabase.CreateAsset(registry, path);
-            }
-
-            var entries = new List<LevelEntry>();
-            foreach (LevelPlan plan in LevelPlans.Load())
-            {
-                entries.Add(new LevelEntry
-                {
-                    levelNumber = plan.Number,
-                    sceneName = $"Level_{plan.Number:D2}",
-                    displayTitle = plan.Title,
-                    hintText = plan.Hint
-                });
-            }
-
-            registry.SetLevels(entries);
-            EditorUtility.SetDirty(registry);
-            return registry;
-        }
-
         private enum ShotLook { Bullet, Rifle, Arrow, Dart, Bolt, Blade }
 
         // Every shot is seen by its shape and the streak it leaves, both in the colour of what fired it.
@@ -749,26 +721,11 @@ namespace ShadowStrike.Editor
         private static Material _telegraphMat;
         private static Material _alarmLaserMat;
 
-        // Attack warnings and the hit-point pips every guard carries.
+        // Attack warnings and the champion's ring every guard carries.
         private static void AddGuardExtras(SerializedObject guard, Transform root)
         {
-            GameObject pips = new GameObject("HitPips", typeof(TextMeshPro));
-            pips.transform.SetParent(root, false);
-            pips.transform.localPosition = new Vector3(0f, 2.55f, 0f);
-            pips.transform.localRotation = Quaternion.Euler(45f, 0f, 0f);
-            TextMeshPro text = pips.GetComponent<TextMeshPro>();
-            text.font = GetOrCreateTmpFont();
-            text.fontSize = 6f;
-            text.fontStyle = FontStyles.Bold;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = new Color(1f, 0.35f, 0.3f, 1f);
-            text.characterSpacing = 30f;
-            text.rectTransform.sizeDelta = new Vector2(2f, 0.8f);
-            pips.SetActive(false);
-
             Material gold = CreateUnlitMaterial("Mat_EliteRing.mat", new Color(1f, 0.78f, 0.2f, 0.85f), transparent: true);
             guard.FindProperty("eliteRing").objectReferenceValue = CreateRing("EliteRing", root, gold, 0.75f, 1.04f);
-            guard.FindProperty("hitPips").objectReferenceValue = text;
             guard.FindProperty("telegraphMaterial").objectReferenceValue = _telegraphMat;
         }
 
@@ -943,20 +900,6 @@ namespace ShadowStrike.Editor
             SetLayerRecursive(root, LayerMask.NameToLayer(GameTagsAndLayers.LayerGuard));
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsRoot}/{name}.prefab");
             Object.DestroyImmediate(root);
-        }
-
-        /// <summary>Gives a placed guard extra hit points; armoured guards also stand a little larger.</summary>
-        internal static void SetToughness(GameObject guardObj, int hits, bool enlarge)
-        {
-            if (hits <= 1) return;
-            SerializedObject so = new SerializedObject(guardObj.GetComponent<GuardBase>());
-            so.FindProperty("maxHits").intValue = hits;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            if (enlarge)
-            {
-                Transform visual = guardObj.transform.Find("VisualRoot");
-                if (visual != null) visual.localScale *= 1.15f;
-            }
         }
 
         /// <summary>A floor plate wired to turrets, with the wires drawn along the floor.</summary>

@@ -309,7 +309,7 @@ namespace ShadowStrike.Endless
             hurtFlash.color = flash;
         }
 
-        private void HandleLevelStarted(int levelNumber)
+        private void HandleLevelStarted()
         {
             if (nightmareRoot != null) nightmareRoot.SetActive(false);
             CloseDraft();

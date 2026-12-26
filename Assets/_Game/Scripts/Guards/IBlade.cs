@@ -4,7 +4,7 @@ namespace ShadowStrike.Guards
 {
     /// <summary>
     /// What the player's weapon and cards make of a strike. Endless mode supplies one through
-    /// RunModifiers; the campaign has none and plays by the plain rules.
+    /// RunModifiers; the tutorial has none and plays by the plain rules.
     /// </summary>
     public interface IBlade
     {

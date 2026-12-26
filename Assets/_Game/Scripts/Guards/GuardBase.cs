@@ -16,7 +16,7 @@ namespace ShadowStrike.Guards
 
     /// <summary>
     /// Shared guard base handling state machine, waypoint patrol, auto-kill eligibility,
-    /// target ring display, kill wind-up, and boss level-clear trigger.
+    /// target ring display, kill wind-up and death.
     /// </summary>
     [RequireComponent(typeof(VisionSensor))]
     public abstract partial class GuardBase : MonoBehaviour, IResettable
@@ -47,9 +47,6 @@ namespace ShadowStrike.Guards
         [SerializeField] protected Material telegraphMaterial;
 
         [Header("Toughness")]
-        [Tooltip("Backstabs needed to kill. Above 1 shows pips and staggers on each hit.")]
-        [SerializeField] [Min(1)] private int maxHits = 1;
-        [SerializeField] private TMPro.TMP_Text hitPips;
         [Tooltip("The golden ring under a champion in endless mode.")]
         [SerializeField] private GameObject eliteRing;
 
@@ -81,13 +78,6 @@ namespace ShadowStrike.Guards
         private const float RepathInterval = 0.4f;
         private const float SearchSeconds = 3f;
 
-        [Header("Room (set by the level builder for bosses)")]
-        [SerializeField] private bool confineToRoom;
-        [SerializeField] private float roomMinX;
-        [SerializeField] private float roomMaxX;
-        [SerializeField] private float roomMinZ;
-        [SerializeField] private float roomMaxZ;
-
         private enum Errand { None, Alerted, Investigate, Search, Returning }
 
         /// <summary>Every enabled guard, for the alarm, the chime and super attacks.</summary>
@@ -99,11 +89,12 @@ namespace ShadowStrike.Guards
         private float _errandTimer;
         private float _repathTimer;
         private int _pathIndex;
-        private int _hitsLeft = 1;   // hits in the campaign, health points in endless mode
+        private int _hitsLeft = 1;   // health points in a run, one hit in the tutorial
         private int _fullHealth = 1;
         private int _pendingDamage = 1;
         private bool _ambushed;
         private bool _byBlade;       // struck by the blade itself, not by something it set off
+        private bool _bossBackstab;  // the blow now under way comes at a boss from behind
         private int _extraTaken;
         private float _stunTimer;
         private float _blowWait; // until the next blow of the blade can begin
@@ -131,7 +122,7 @@ namespace ShadowStrike.Guards
         private bool _crowded;
         private bool _struckUnaware;
         private bool _armoured;
-        private float _aboutFace; // degrees that tip a half turn to one side; the campaign leaves it to chance
+        private float _aboutFace; // degrees that tip a half turn to one side; the tutorial leaves it to chance
         private Vector3 _visualScale = Vector3.one;
 
         /// <summary>True for a guard no explosion can hurt, such as a puppet among its own mines.</summary>
@@ -147,7 +138,7 @@ namespace ShadowStrike.Guards
         public bool IsKilledOrDying => (_isDying && _hitsLeft <= _pendingDamage) || CurrentState == GuardState.Dead;
         public int HitsLeft => _hitsLeft;
         public int FullHealth => _fullHealth;
-        public bool IsArmoured => maxHits > 1 || _armoured;
+        public bool IsArmoured => _armoured;
         /// <summary>A champion: far tougher, and worth more. Endless mode only.</summary>
         public bool IsElite { get; private set; }
         /// <summary>Health points this kind has in endless mode's first room.</summary>
@@ -182,6 +173,11 @@ namespace ShadowStrike.Guards
         public bool IsInvulnerable => _reactTimer > 0f || IsShielded || IsGuarding;
         /// <summary>True while a guard that was just hit cannot be hit again, without being stopped by it.</summary>
         protected virtual bool IsGuarding => false;
+        /// <summary>True while a super would find nothing to strike.</summary>
+        public virtual bool IsSuperProof => IsInvulnerable;
+        /// <summary>Called as a super strikes, for a guard that lets it through what stops the blade.</summary>
+        public virtual void DropGuard() { }
+        protected void EndStagger() => _reactTimer = 0f;
         /// <summary>True while not even a lingering harm gets through, as with a Ninja mid-dash.</summary>
         public virtual bool IsShielded => false;
         /// <summary>True during a committed action that errands must not interrupt.</summary>
@@ -220,7 +216,6 @@ namespace ShadowStrike.Guards
                 Sensor.SetSettings(settings);
             }
 
-            _fullHealth = maxHits;
             if (visualRoot != null) _visualScale = visualRoot.transform.localScale;
             _mainCollider = GetComponent<Collider>();
             _spawnPosition = transform.position;
@@ -423,7 +418,7 @@ namespace ShadowStrike.Guards
 
         private bool TryShove(Vector3 step)
         {
-            Vector3 next = ClampToRoom(transform.position + step);
+            Vector3 next = transform.position + step;
             bool standing = (waypoints == null || waypoints.Count == 0) && _errand == Errand.None;
             if (standing)
             {
@@ -459,7 +454,7 @@ namespace ShadowStrike.Guards
             // Gentler the smaller the overlap, so a guard squeezed between two others settles instead of shaking.
             Vector3 step = Vector3.ClampMagnitude(push * 8f, 1.5f) * deltaTime;
             int walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
-            Vector3 next = ClampToRoom(transform.position + step);
+            Vector3 next = transform.position + step;
             if (!Physics.CheckCapsule(next + Vector3.up * 0.5f, next + Vector3.up * 1.4f, 0.35f, walls, QueryTriggerInteraction.Ignore))
             {
                 transform.position = next;
@@ -482,17 +477,6 @@ namespace ShadowStrike.Guards
         /// <summary>True for a guard that turns toward a noise but never leaves its post.</summary>
         protected virtual bool HoldsPosition => IsBoss;
 
-        /// <summary>Where this guard may walk; bosses are kept in their room.</summary>
-        protected Vector3 ClampToRoom(Vector3 position)
-        {
-            if (confineToRoom)
-            {
-                position.x = Mathf.Clamp(position.x, roomMinX, roomMaxX);
-                position.z = Mathf.Clamp(position.z, roomMinZ, roomMaxZ);
-            }
-            return position;
-        }
-
         /// <summary>Joins the hunt. False for guards that never leave their post.</summary>
         public bool Alert()
         {
@@ -510,10 +494,10 @@ namespace ShadowStrike.Guards
             return true;
         }
 
-        /// <summary>Sends an unsuspecting guard to look at a noise.</summary>
+        /// <summary>Sends an unsuspecting guard to look at a noise. A boss is never drawn by one.</summary>
         public void Distract(Vector3 point, float seconds)
         {
-            if (CurrentState != GuardState.Patrol || _errand == Errand.Alerted || Sensor.IsDetectingPlayer)
+            if (IsBoss || CurrentState != GuardState.Patrol || _errand == Errand.Alerted || Sensor.IsDetectingPlayer)
             {
                 return;
             }
@@ -521,7 +505,7 @@ namespace ShadowStrike.Guards
             _errandPoint = point;
             _errandTimer = seconds;
             if (alertMark != null) alertMark.Show();
-            PlanPathTo(HoldsPosition || IsBoss ? transform.position : point);
+            PlanPathTo(HoldsPosition ? transform.position : point);
         }
 
         /// <summary>Walks back to the post along the floor plan, never through walls.</summary>
@@ -668,7 +652,7 @@ namespace ShadowStrike.Guards
         {
             _pathIndex = 0;
             NavGrid grid = NavGrid.At(transform.position);
-            if (grid == null || !grid.TryFindPath(transform.position, ClampToRoom(destination), _path))
+            if (grid == null || !grid.TryFindPath(transform.position, destination, _path))
             {
                 _path.Clear();
             }
@@ -679,8 +663,7 @@ namespace ShadowStrike.Guards
         {
             _pathIndex = 0;
             NavGrid grid = NavGrid.At(transform.position);
-            if (grid == null || !grid.TryGetRandomPath(transform.position, radius, _path)
-                || (ClampToRoom(_path[_path.Count - 1]) - _path[_path.Count - 1]).sqrMagnitude > 0.01f)
+            if (grid == null || !grid.TryGetRandomPath(transform.position, radius, _path))
             {
                 _path.Clear();
             }
@@ -743,6 +726,22 @@ namespace ShadowStrike.Guards
             direction.y = 0f;
             return Mathf.InverseLerp(100f, 40f, Vector3.Angle(transform.forward, direction));
         }
+
+        /// <summary>
+        /// True while a boss is fighting. The chime can be thrown then whoever has seen the player: nobody is lured,
+        /// but what cards add to it still lands.
+        /// </summary>
+        public static bool BossFight
+        {
+            get
+            {
+                foreach (GuardBase guard in All) if (guard.InBossFight) return true;
+                return false;
+            }
+        }
+
+        /// <summary>True for a boss whose fight is on.</summary>
+        protected virtual bool InBossFight => false;
 
         /// <summary>True while any guard has noticed something and not yet settled down.</summary>
         public static bool AnyoneAware
@@ -862,7 +861,6 @@ namespace ShadowStrike.Guards
             if (!HurtByPoison) _unhurt = 0f;
             _hitsLeft = Mathf.Max(0, _hitsLeft - damage);
             if (_hitsLeft <= _fullHealth * RunModifiers.Active.ExecuteShare * (isBoss ? BossExecuteShare : 1f)) _hitsLeft = 0;
-            RefreshPips();
             if (_look != null) _look.Flash();
             if (!HurtByPoison) CharacterVfxHelper.SpawnSparks(transform.position + Vector3.up * 1.1f, transform.position - (Player != null ? Player.transform.position : transform.position), new Color(1f, 0.72f, 0.3f, 1f), _ambushed ? 16 : 9);
             GameEvents.RaiseGuardDamaged(this, damage, _ambushed);
@@ -873,7 +871,6 @@ namespace ShadowStrike.Guards
         {
             _fullHealth = Mathf.Max(1, points);
             _hitsLeft = _fullHealth;
-            RefreshPips();
         }
 
         // Surviving a hit throws the guard clear, untouchable for a moment and fully aware of the
@@ -932,7 +929,7 @@ namespace ShadowStrike.Guards
                 float reach = Physics.SphereCast(origin, 0.35f, direction, out RaycastHit hit, KnockbackDistance, walls, QueryTriggerInteraction.Ignore)
                     ? Mathf.Max(0f, hit.distance - 0.1f)
                     : KnockbackDistance;
-                Vector3 end = ClampToRoom(transform.position + direction * reach);
+                Vector3 end = transform.position + direction * reach;
                 Vector3 gap = end - _hitFrom;
                 gap.y = 0f;
                 if (gap.magnitude > bestScore + 0.3f)
@@ -1016,17 +1013,6 @@ namespace ShadowStrike.Guards
 
         protected virtual void OnStaggered() { }
 
-        private void RefreshPips()
-        {
-            if (hitPips != null)
-            {
-                // Endless mode draws health bars instead.
-                bool show = !RunModifiers.Active.IsEndlessMode && maxHits > 1 && _hitsLeft > 0;
-                hitPips.gameObject.SetActive(show);
-                if (show) hitPips.text = new string('I', _hitsLeft);
-            }
-        }
-
         /// <summary>Keeps post and path in step when endless mode moves the world back to the origin.</summary>
         public virtual void ShiftOrigin(Vector3 delta)
         {
@@ -1037,9 +1023,6 @@ namespace ShadowStrike.Guards
             _errandPoint += delta;
             for (int i = 0; i < _path.Count; i++) _path[i] += delta;
         }
-
-        protected bool IsDying => _isDying;
-        protected float KillWindUpTimer { get => _killWindUpTimer; set => _killWindUpTimer = value; }
 
         public void RebindSpawnPose(Vector3 worldPos, Quaternion worldRot, Transform newWaypointContainer = null)
         {
@@ -1184,7 +1167,6 @@ namespace ShadowStrike.Guards
             _replanSearch = false;
             _crowded = false;
             _lookTime = 0f;
-            RefreshPips();
             ClearStatus();
 
             transform.SetPositionAndRotation(_spawnPosition, _spawnRotation);
@@ -1348,11 +1330,17 @@ namespace ShadowStrike.Guards
                 return false;
             }
 
-            float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
             IBlade blade = RunModifiers.Active.Blade;
-            bool open = dot <= BackArcDotThreshold || RunModifiers.Active.AnySide || IsOpenFromAnySide || IsStunned
+            bool open = IsBehind(Player.transform.position) || RunModifiers.Active.AnySide || IsOpenFromAnySide || IsStunned
                 || (blade != null && blade.OpensAnySide(this));
             return open && Sensor.HasClearStrike(Player.transform.position);
+        }
+
+        private bool IsBehind(Vector3 point)
+        {
+            Vector3 toward = point - transform.position, forward = transform.forward;
+            toward.y = forward.y = 0f;
+            return Vector3.Dot(forward.normalized, toward.normalized) <= BackArcDotThreshold;
         }
 
         private void EvaluateAutoKill()
@@ -1378,6 +1366,7 @@ namespace ShadowStrike.Guards
             IBlade blade = RunModifiers.Active.Blade;
             _pendingDamage = blade != null ? blade.Swing(this, ref _ambushed) : RunModifiers.Active.StrikeDamage(1, _ambushed);
             if (Player != null) _hitFrom = Player.transform.position;
+            _bossBackstab = IsBoss && Player != null && IsBehind(_hitFrom);
             _isDying = true;
             _killWindUpTimer = KillWindUpDuration;
             HideAlertMark();
@@ -1400,8 +1389,10 @@ namespace ShadowStrike.Guards
             bool ambush = _ambushed;
             _blowWait = BlowGap * RunModifiers.Active.RecoveryMultiplier;
             _byBlade = true;
+            int before = _hitsLeft;
             TakeHit(damage);
             _byBlade = false;
+            if (_bossBackstab && _hitsLeft < before) GameEvents.RaiseBossBackstab();
             RunModifiers.Active.Blade?.Land(this, damage, ambush);
         }
 

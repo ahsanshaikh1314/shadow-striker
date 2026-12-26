@@ -78,7 +78,7 @@ namespace ShadowStrike.Guards
         [Range(0f, 45f)] public float bulletSpreadDegrees = 14f;
 
         [Header("Endless mode")]
-        [Tooltip("Health in the first room; it grows from there. The campaign counts hits instead.")]
+        [Tooltip("Health in the first room; it grows from there. The tutorial counts hits instead.")]
         [Min(1)] public int healthPoints = 100;
         [Min(0)] public int xpValue = 20;
 

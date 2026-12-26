@@ -36,7 +36,7 @@ Each rank opens with a screen of its own (`Nightmares` holds its words; the HUD 
 
 ## Rooms
 
-- **Plans** are in `Editor/EndlessRooms.cs`, in the campaign's notation plus a few lines (`LevelPlan.Parse` lists them). 23 rooms and an arena. A 3 m porch is added to each entrance, and the next entrance is lined up with the last gate.
+- **Plans** are in `Editor/EndlessRooms.cs`, floor plans of rooms, doors and what stands inside (`LevelPlan.Parse` documents the notation; walls are worked out from the rooms). Doors at least 2 m wide; walls 1.5 m inside, 0.8 m on the south side so the camera sees over. 23 rooms and an arena. A 3 m porch is added to each entrance, and the next entrance is lined up with the last gate.
 - **Filling** (`RoomFiller`): marked spots (`slot walk`, `post`, `range`, `elite`) get guards from a budget of 5 points in room 1 up to 14. Warden, Gunner and Lookout cost 2, the rest 3, armour 1, a champion 4 more. At most 6 guards, 1 Sniper, 1 Bomber and 2 each of Ninja, Hunter and Spitter. Marked dangers are switched on by zone, up to 2 or 3.
 - **Seals** (`EndlessGate`): the gate opens once enough guards have fallen, one lantern for each. A guard taken by the storm counts, so nobody is ever stuck. Some rooms also have a golden plate that opens the gate.
 - **Forks** (`ForkRoom`): two doors with their prizes written over them (heal 40%, big XP, three rare cards, three cards of one school, or a full super and a chime). Entering one shuts the other.
@@ -65,7 +65,9 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 | Puppeteer, 560 | four copies that also throw, a flying hook every other round, every third round a thread from each of them; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 1.6 s; then he and the copies all reappear in new places | five copies, swaps and hooks every round, two bombs at once, two turrets |
 
 - **Health:** the number in the table is what the boss is built with; endless multiplies it by 2.5 (`bossHealthScale`) and by the growth per room.
-- **Shared rules** (`BossGuard`): a hit does not stop a boss or restart its attack; it cannot be hurt again for 1.1 s (`GuardSeconds`, shorter with Twin Fangs). While open (gold ring) it stands helpless and can be struck from any side, 0.65 s apart. Bosses keep `BodyRadius` clear of walls (the Shogun 0.8 m). It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
+- **Shared rules** (`BossGuard`): a hit does not stop a boss or restart its attack; it cannot be hurt again for 1.1 s (`GuardSeconds`, shorter with Twin Fangs). While open (gold ring) it stands helpless and can be struck from any side, 0.65 s apart.
+- **Chime in a fight:** it can be thrown whoever has seen the player, and lures no boss. What cards add to it (blast, bolts, poison) lands as usual. A stun (Cracked Bell) freezes a boss mid-move for at most 1.5 s, once every 10 s (`BossGuard.Daze`), and it can then be struck from any side; not a Twin gone in smoke, and while the Puppeteer's copies are out they all freeze together, with no ring, so the real one is not given away.
+- **Super in a fight:** each strike of the blade that lands on a boss from behind adds a third of the meter (`GameEvents.OnBossBackstab`); the super's own blows do not. A super strikes through a boss's moment of guard after a hit (`IsSuperProof`, `DropGuard`), though not through a shield. Bosses keep `BodyRadius` clear of walls (the Shogun 0.8 m). It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
 - **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
 - **Colour and impact:** each boss's warning material has its own colour (`EndlessRoomBuilder.Theme`); call `Impact(shape)` as a patch is struck and `FloorImpact` shows it in that colour.
 - **Aiming:** `Square` turns a boss all the way round to you and `AimLane` lets a lane follow before it holds. A plain `Turn` is timed and can stop short of anyone behind.
@@ -73,7 +75,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 - **The arena** (`BossArenaController`) takes several bosses, adds up their health for one bar, shows the name card and raises `OnBossBeaten` once, which is what counts a boss and pays a relic.
 - Arena residents are not mirrored, so keep arenas symmetrical. Puppet copies are guards that give no kill, XP or streak and leave a bomb.
 
-**Relics** (`Cards/RelicCards.cs`, one of three after a boss; a rare hand once all are held): Iron Crest (first hit of a room does nothing), Twin Moons (a second cut for 80%), Cracked Bell (chimes stun 3.5 s), Hourglass (the storm waits 10 s a room), Puppet Heart (once a zone survive a killing blow), Blood Contract (+100% damage, -35% health), Golden Mask (four cards), Raven Feather (two dashes).
+**Relics** (`Cards/RelicCards.cs`, one of three after a boss; a rare hand once all are held): Iron Crest (first hit of a room does nothing), Twin Moons (a second cut for 80%), Cracked Bell (chimes stun 3.5 s, bosses 1.5 s), Hourglass (the storm waits 10 s a room), Puppet Heart (once a zone survive a killing blow), Blood Contract (+100% damage, -35% health), Golden Mask (four cards), Raven Feather (two dashes).
 
 ## Storm (`ShadowStormController`, look and sound in `StormVisuals`)
 
@@ -86,7 +88,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 ## Growth
 
-- **Enemies**, each room: health +7%, bosses +5%, damage +3.5%, from a start of 0.8 of the campaign's damage. Base health and XP are per kind in `GuardSettings` (`healthPoints`, `xpValue`).
+- **Enemies**, each room: health +7%, bosses +5%, damage +3.5%, from a start of 0.8 of each kind's base damage. Base health and XP are per kind in `GuardSettings` (`healthPoints`, `xpValue`).
 - **Player:** each level adds 6% damage, 6 max health, 20 healing and a hand of cards. About 3 levels in zone 1, then 2 or 3 a zone: upgrades are meant to be rare and felt.
 - **XP** flies in as orbs (`XpOrbs`) and counts on arrival; leaving a room pays 30 more, growing with distance.
 - Damage numbers, health bars and stamps: `CombatFeedback`.
@@ -132,7 +134,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 **Hands** (`CardDeck`): three cards per level. An open mastery is always among them; otherwise one card at least comes from a school you use, there is a rare or better every second hand at the latest, and a boss's hand has no common cards. A mastery opens with **three different cards** of its school. New cards can be asked for once a zone (kept up to three); skipping heals 20. Cards wait until nobody has been after the player for 0.6 s, and ignore taps for the first third of a second. When every card is at its top rank, levels heal instead.
 
-**How it fits together:** `Loadout` holds the weapon and the cards and is the run's `IBlade` (`RunModifiers.Active.Blade`, null in the campaign). `GuardBase` asks it whether a guard may be struck from the front, how hard a strike lands, and tells it when one has. Lasting effects are added up afresh by `Loadout.Recompute` whenever anything changes; passing ones (`Card.Live`) every frame. Harm that is not the blade goes through `GuardBase.Jolt`, which holds a guard up for half a second instead of throwing it.
+**How it fits together:** `Loadout` holds the weapon and the cards and is the run's `IBlade` (`RunModifiers.Active.Blade`, null in the tutorial). `GuardBase` asks it whether a guard may be struck from the front, how hard a strike lands, and tells it when one has. Lasting effects are added up afresh by `Loadout.Recompute` whenever anything changes; passing ones (`Card.Live`) every frame. Harm that is not the blade goes through `GuardBase.Jolt`, which holds a guard up for half a second instead of throwing it.
 
 **Poison, slows, decoys and traits** live on the guard (`Guards/GuardStatus.cs`). Poison ticks through `Sap`; slows and traits scale the time a guard acts by (`Tempo`); a decoy is handed to its `VisionSensor`, so every guard that uses its sensor goes for it.
 
@@ -162,9 +164,9 @@ Normal mode lets a strike land on any guard or boss from any side; hard mode (`P
 
 Below and round every room is lower ground with rocks, pines, grass and stone lanterns (`StageKit.Outskirts`, one mesh a room, coloured by `ZoneLook.outside`). Walls marked for glass become framed windows. Each weapon has its own projectile.
 
-## How it stays out of the campaign
+## Run rules and the tutorial
 
-`RunModifiers` starts neutral, and `StrikeDamage` returns plain hits unless `IsEndlessMode` is on. The dash is added to the player by the endless scene, not by its prefab. The same guard field counts hits in the campaign and health points here. Poison pools and lightning plates are shared pieces: the campaign's plans may use them too (`pool`, `plate`).
+`RunModifiers` starts neutral, and `StrikeDamage` returns plain hits unless `IsEndlessMode` is on, which is how the tutorial plays. The dash is added to the player by the scenes that have it, not by its prefab.
 
 ## Tuning and testing
 

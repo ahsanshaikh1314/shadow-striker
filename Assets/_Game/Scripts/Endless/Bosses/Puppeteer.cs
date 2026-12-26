@@ -291,9 +291,10 @@ namespace ShadowStrike.Endless
                 ShowThread(0, lane.Origin, Player.transform.position);
                 yield return null;
             }
+            bool held = _dragging; // false when a stun has made it let go
             LetGo();
             HideThreads();
-            Harm(HookDamage); // last: thorns may strike back and end the fight from inside this
+            if (held) Harm(HookDamage); // last: thorns may strike back and end the fight from inside this
         }
 
         private FloorShape HookLane()
@@ -355,6 +356,20 @@ namespace ShadowStrike.Endless
         }
 
         protected override void OnClosed() => _scattered = false;
+
+        // With its copies out, a stun holds them all with no ring under any of them: it must not give the real one away.
+        protected override void Dazed(float seconds)
+        {
+            LetGo(); // nobody is dragged about by a puppet that cannot move
+            HideThreads();
+            if (!_scattered)
+            {
+                base.Dazed(seconds);
+                return;
+            }
+            Hold(seconds);
+            foreach (PuppetCopy copy in copies) if (copy.IsUp) copy.Freeze(seconds);
+        }
 
         protected override void OnCancelled()
         {

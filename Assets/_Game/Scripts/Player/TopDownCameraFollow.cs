@@ -62,12 +62,6 @@ namespace ShadowStrike.Player
             transform.rotation = Quaternion.Euler(CameraConfig.PitchAngle, 0f, 0f);
         }
 
-        public void SetTarget(Transform newTarget)
-        {
-            target = newTarget;
-            SnapToTarget();
-        }
-
         public void ApplyOriginShift(Vector3 delta)
         {
             // The smoothed place too: left behind, the camera would swing back to it and return.

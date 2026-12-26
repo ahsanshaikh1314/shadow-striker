@@ -16,6 +16,8 @@ namespace ShadowStrike.Endless
         private const float StrikeGap = 0.65f;   // between strikes on an open boss
         private const float GuardSeconds = 1.1f; // no second hit for this long on one that is not open
         private const float FirstPause = 0.6f;   // before a fight, or after being thrown clear
+        private const float DazeSeconds = 1.5f;  // a chime stun holds a boss still this long,
+        private const float DazeEvery = 10f;     // and only so often, so that it cannot be kept from fighting
         private const float CourtHalfX = 6.2f;   // how far from the middle of an arena a boss will go
         private const float CourtHalfZ = 10.8f;
 
@@ -30,6 +32,8 @@ namespace ShadowStrike.Endless
         private IEnumerator _hex;
         private float _openLeft;
         private float _guardLeft;
+        private float _dazeWait;
+        private bool _dazeRing;
 
         public override int KindHealth => health;
         public override int XpValue => experience;
@@ -54,9 +58,18 @@ namespace ShadowStrike.Endless
         }
 
         protected override bool IsBusy => true;
-        protected override bool IsOpenFromAnySide => IsOpen;
+        protected override bool InBossFight => Fighting && CurrentState != GuardState.Dead;
+        protected override bool IsOpenFromAnySide => IsOpen || IsDazed;
         protected override bool CanBeAutoKilled() => !IsShielded && !IsGuarding;
         protected override bool IsGuarding => _guardLeft > 0f;
+        // The moment's guard after a hit is against the blade's next blow, not against a super that was earned;
+        // only a shield holds against that.
+        public override bool IsSuperProof => IsShielded;
+        public override void DropGuard()
+        {
+            _guardLeft = 0f;
+            EndStagger();
+        }
 
         /// <summary>The fight, over and over until the boss falls.</summary>
         protected abstract IEnumerator Fight();
@@ -71,6 +84,7 @@ namespace ShadowStrike.Endless
             EndHex();
             Arena = arena;
             Fighting = true;
+            _dazeWait = 0f;
             Target = Player != null ? Flat(Player.transform.position) : center.position;
             Restart();
         }
@@ -83,7 +97,7 @@ namespace ShadowStrike.Endless
             if (Sensor.Decoy != null && Sensor.PlayerTransform != null) Target = Flat(Sensor.PlayerTransform.position);
             else if (!Player.IsHidden && !Player.IsDead) Target = Flat(Player.transform.position);
             Tick();
-            if (IsOpen) return;
+            if (IsOpen || IsDazed) return;
             Step();
             if (Rank > 0) (_hex ??= Hex()).MoveNext();
         }
@@ -186,6 +200,12 @@ namespace ShadowStrike.Endless
         {
             base.Update();
             if (_guardLeft > 0f && (GameManager.Instance == null || GameManager.Instance.IsInputActive)) _guardLeft -= Time.deltaTime;
+            if (_dazeWait > 0f && (GameManager.Instance == null || GameManager.Instance.IsInputActive)) _dazeWait -= Time.deltaTime;
+            if (_dazeRing && !IsDazed)
+            {
+                _dazeRing = false;
+                if (!IsOpen) ShowGoldRing(false);
+            }
             if (_openLeft <= 0f || CurrentState == GuardState.Dead) return;
             if (GameManager.Instance != null && !GameManager.Instance.IsInputActive) return;
             _openLeft -= Time.deltaTime;
@@ -232,6 +252,26 @@ namespace ShadowStrike.Endless
 
         // ------------------------------------------------------------------------------------ being hit
 
+        /// <summary>False while a chime stun would find nothing to hold, such as a Twin gone in smoke.</summary>
+        protected virtual bool CanBeDazed => true;
+
+        // Stuns in general do nothing to a boss. A chime's holds it where it is, mid-move, for a moment.
+        public override void Daze(float seconds)
+        {
+            if (!Fighting || CurrentState == GuardState.Dead || IsOpen || _dazeWait > 0f || !CanBeDazed) return;
+            _dazeWait = DazeEvery;
+            Dazed(Mathf.Min(seconds, DazeSeconds));
+        }
+
+        protected virtual void Dazed(float seconds)
+        {
+            Hold(seconds);
+            CharacterVfxHelper.SpawnSmokePuff(transform.position + Vector3.up * 2f, new Color(1f, 0.85f, 0.35f, 1f), 10, 0.6f);
+            if (IsShielded) return; // the ring says it can be struck
+            _dazeRing = true;
+            ShowGoldRing(true);
+        }
+
         protected override void Survive()
         {
             // Thrown back and begun again at every hit, a boss could be kept from ever finishing an attack.
@@ -254,6 +294,7 @@ namespace ShadowStrike.Endless
             Fighting = false;
             _openLeft = 0f;
             _guardLeft = 0f;
+            _dazeRing = false;
             Restart();
             base.CompleteKill();
         }
@@ -264,6 +305,8 @@ namespace ShadowStrike.Endless
             Fighting = false;
             _openLeft = 0f;
             _guardLeft = 0f;
+            _dazeWait = 0f;
+            _dazeRing = false;
             Restart();
             ShowGoldRing(false);
         }
@@ -304,8 +347,6 @@ namespace ShadowStrike.Endless
                 if (apart > 0.001f && apart < BodyRadius) transform.position += away / apart * (BodyRadius - apart);
             }
         }
-
-        protected static IEnumerator Nothing() { yield break; }
 
         protected IEnumerator Wait(float seconds)
         {

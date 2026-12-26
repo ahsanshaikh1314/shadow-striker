@@ -15,11 +15,10 @@ A **floor plan in memory** and the reader of the blueprint language. You list re
 * Slots: guard spots whose occupants change each visit.
 * HazardSlots: dangers that a zone may switch on.
 - Vision: The sight range and angle of each guard type.
-- Vault: The boss room (named "vault" in campaign plans).
 - FindRoom: Looks up a room in the floor plan by its name.
 - RoomAt: Answers: which room of the plan is this spot inside?
 - Bounds: Works out the smallest box that holds every room in the plan (its left, right, near and far edges).
-- Parse: **Reads a blueprint line by line** into objects (title, room, door, box, guards, lasers, hides, forks, bosses...), adds the entrance porch for endless rooms and builds the walls.
+- Parse: **Reads a blueprint line by line** into objects (rooms, doors, boxes, guards, lasers, hides, forks, bosses...), adds the entrance porch for endless rooms and builds the walls.
 - Beam: Turns a few words of the level's text into a still laser: where it is and how long it is.
 - Sweeper: Turns words of the level's text into a moving laser: where it is, how long one swing takes and where in the swing it starts.
 - Gun: Turns words into a turret: where it stands, which way it faces and, if given, a name so a switch can find it.
@@ -32,7 +31,6 @@ A **floor plan in memory** and the reader of the blueprint language. You list re
 - KindOf: Letter into guard type (S=Warden, G=Gunner...).
 - BuildWalls: Works out where every wall goes: first the ones running left to right, then the ones running up and down.
 - BuildLines: **The wall-finding trick:** walk every edge line; wherever the two sides are different rooms (or one is outside) there's a wall, unless there's a door.
-- AddLockedDoor: Records a doorway that needs a coloured key, with the exact strip of floor it blocks.
 - DoorBetween: Answers: is there a door between these two rooms at this point of their shared wall?
 - IsGlass: Answers: is this side of the room a window instead of a solid wall?
 - GlassSlotAt: Answers: is this side a window that only appears in some zones? If so, it gives its name.
@@ -44,8 +42,6 @@ A rectangle: name and edges.
 An opening between two rooms: where and how wide (and key colour).
 ## LevelPlan.Wall
 A finished wall piece.
-## LevelPlan.LockedDoorway
-A doorway that needs a key.
 ## LevelPlan.Box
 A crate.
 ## LevelPlan.Item
@@ -61,14 +57,7 @@ One side of a fork.
 ## LevelPlan.HazardSlot
 An optional danger for endless zones.
 ## LevelPlan.Guard
-A campaign guard's placement and patrol.
-- IsBoss: Answers: is this one of the boss kinds of guard?
-
-@@ Editor/LevelPlans.cs
-@ The 15 campaign levels as text blueprints (campaign is on hold).
-## LevelPlans
-The **15 campaign levels** in the same blueprint language. The campaign is currently on hold.
-- Load: Turns the text of all 15 campaign levels into floor plans.
+A guard placed in a plan, and its patrol.
 
 @@ Editor/LevelValidator.cs
 @ Catches mistakes in blueprints before building.
@@ -82,8 +71,8 @@ The **spell-checker for floor plans**: overlapping rooms, too-narrow doors, patr
 - CheckShape: Rooms don't overlap and doors sit on shared walls.
 - CheckPatrols: Walks every patrol in tiny steps checking it never hits a wall.
 - InDoorway: Answers: is this spot right inside a doorway? It checks a tiny step to either side.
-- Blocked: Is a point inside a wall, crate or locked door?
-- CheckReachable: Floods the map from the start, picking up keys, to see that everything can be reached.
+- Blocked: Is a point inside a wall or crate?
+- CheckReachable: Floods the map from the start to see that everything can be reached.
 - AllTurrets: Lists every turret, including the ones that only appear in some zones, so all of them get checked.
 - Require: Checks that a spot can be walked to. If not, it writes that down as a problem.
 - Id: Packs a floor square's two numbers into one, so the squares already visited can be remembered.
@@ -92,4 +81,3 @@ The **spell-checker for floor plans**: overlapping rooms, too-narrow doors, patr
 - CheckSpawnUnseen: No guard or turret may see you the moment you start.
 - Sees: Answers: would a watcher at this spot, facing this way, see where you start? That would be unfair.
 - LineOfSight: Is a straight line clear of solid walls and boxes?
-- Map: Draws the floor plan as a picture made of text characters, handy for checking a level by eye.

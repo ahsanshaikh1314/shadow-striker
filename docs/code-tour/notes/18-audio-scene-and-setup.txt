@@ -6,7 +6,6 @@ The **sound synthesiser** (editor only). Instead of downloading sounds, it *comp
 * SampleRate: how many sound points per second (22050).
 - Kill: Creates the takedown sound from maths: a swoosh and a thud.
 - Hit: Creates the sound for being hurt: a low thump.
-- Win: Creates the winning jingle: four notes going up.
 - Fail: Creates the losing tune: three notes going down.
 - Spotted: Creates the quick two-note "uh-oh" for when you are seen.
 - Heal: Creates the healing sound: three gentle notes going up.
@@ -22,7 +21,6 @@ The **sound synthesiser** (editor only). Instead of downloading sounds, it *comp
 - Victory: Creates a short fanfare.
 - Thunder: Creates a thunderclap: a sharp crack followed by a long rumble.
 - Wind: A six-second swelling wind that loops without a seam.
-- Music: Creates eight seconds of mysterious background music that can loop for ever.
 - Sine: The basic pure tone: the value of a smooth sound wave at one moment.
 - Noise: A random value, which sounds like hiss. Many effects are built from it.
 - Decay: Says how loud a sound should be as it goes on, so that it fades out.
@@ -54,41 +52,12 @@ The **endless mode assembler** (editor only). It builds the rooms, the storm mat
 ## ShadowStrikeEndlessBuilder.BuilderAssets
 The storm materials, held together.
 
-@@ Editor/ShadowStrikeLevelBuilder.cs
-@ Builds the menu and the 15 campaign levels.
-## ShadowStrikeLevelBuilder
-Builds the **main menu scene and the 15 campaign levels** from [[LevelPlans]] (the campaign is on hold, but still builds).
-~ Like printing 15 board-game maps from their recipes.
-- BuildAllScenes: The menu command that builds the main menu and every campaign level.
-- WireGameAudio: Gives a referee its speakers and sound files.
-- BuildMainMenuScene: Creates the main menu scene: camera, 3D stage and screen buttons.
-- BuildLevelScene: Creates one level: lights, referee, HUD, player, camera and layout.
-- PopulateLevelLayout: Places walls, doors, crates, guards, hazards, hiding spots, keys and coins.
-- BuildLockedDoor: Builds a blue or red door that needs a key of the same colour.
-- KeyMaterial: Makes the blue or red material shared by keys and their doors.
-- SpawnPickup: Creates an empty thing you can pick up, with a separate visible part that can spin and bob.
-- AddPart: Adds one simple shape to a pick-up.
-- SpawnKey: Builds a key out of simple shapes and places it in the level.
-- SpawnCoin: Places a coin, along with the "+5" that pops up when you take it.
-- CreateCoinPopup: Makes the floating text that pops up over a coin.
-- SetString: Writes a piece of text into a component's setting while building.
-- SetObject: Plugs one object into a component's setting while building, like connecting a wire.
-- SpawnPlannedGuard: Places a guard of the planned type with patrol or look directions and toughness.
-- ConfineBossToRoom: Tells a campaign boss to stay inside the vault room.
-- SpawnLookout: Places a guard who stands still and turns to look in the directions you give.
-- SpawnGuard: The shared code that places any guard, with its patrol points.
-- CreateEventSystem: Creates the object that turns taps and clicks into button presses.
-- FindActionRef: Finds a named control (such as "Click") in the list of input actions.
-
-## ShadowStrikeLevelBuilder.LevelContext
-Prefabs and holders used while building a level.
-
 @@ Editor/ShadowStrikeProjectSetup.cs
 @ One-button project setup: tags, layers, Android settings, icon.
 ## ShadowStrikeProjectSetup
 The **setup wizard** (editor only): creates the Unity tags and layers, collision rules, Android phone settings, the app icon, and can run *every* build step in order.
 ~ Like setting up a new board game before the first turn.
-- BuildEverything: Menu command: **run the whole pipeline**: settings, assets, levels, endless, check.
+- BuildEverything: Menu command: **run the whole pipeline**: settings, assets, menu, endless, check.
 - ConfigureProjectSettings: Tags, layers, physics, Android and graphics settings.
 - ValidateSetup: Checks nothing is missing and no character lost its animations.
 - EnsureTagsAndLayers: Adds any labels (tags and layers) the game needs that the project doesn't have yet.

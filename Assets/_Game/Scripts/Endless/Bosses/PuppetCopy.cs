@@ -55,6 +55,10 @@ namespace ShadowStrike.Endless
 
         public void MoveTo(Vector3 at) => transform.position = new Vector3(at.x, transform.position.y, at.z);
 
+        /// <summary>Held still along with the real one; a stun of its own would give the game away.</summary>
+        public void Freeze(float seconds) => Hold(seconds);
+        public override void Daze(float seconds) { }
+
         public void Collapse()
         {
             if (!IsUp) return;

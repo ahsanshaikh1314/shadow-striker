@@ -7,13 +7,12 @@ It never watches the game itself. It just listens for announcements on [[GameEve
 * _musicLevel: how loud the music was when the scene was built, so the volume setting can scale it.
 - Awake: Runs once when the scene loads. Remembers the music's built-in loudness, tells the music speaker to ignore the master volume (that knob is only for effects), applies your Music setting and starts the looping background track.
 - SetMusic: Sets the music volume to *built-in loudness × your Music setting*.
-- OnEnable: Starts listening: signs up for every announcement this class cares about (kill, spotted, healed, hit, level won, level lost, volume changed).
+- OnEnable: Starts listening: signs up for every announcement this class cares about (kill, spotted, healed, hit, player down, volume changed).
 - OnDisable: Stops listening: removes itself from all those lists so nobody tries to talk to a sound person who has left.
 - HandleGuardKilled: Runs when the game announces that a guard was taken down, and plays the takedown sound.
 - HandlePlayerSpotted: Runs when the game announces that a guard has seen you, and plays the short warning jingle.
 - HandlePlayerHealed: Runs when the game announces that you got health back, and plays the healing sound.
 - HandlePlayerHit: Runs when the game announces that you were hurt, and plays the "ouch" sound.
-- HandleLevelCleared: Runs when the game announces that a level is beaten, and plays the victory sound.
 - HandleLevelFailed: Runs when the game announces that you lost, and plays the defeat sound.
 - PlaySfx: Plays one short sound, as long as both the speaker and the sound file exist.
 
@@ -64,9 +63,6 @@ A **toy box of looks** (materials and a bomb shape) for things created while you
 
 @@ Core/GameEvents.cs
 @ The game's loudspeaker: announcements that any script can listen to.
-## FailReason
-The two ways you can lose a campaign level: touching a laser, or running out of health.
-
 ## GameEvents
 The game's **loudspeaker system**. When something important happens, one script makes an announcement here, and every script that signed up hears it. The announcer doesn't need to know who is listening.
 This is why, for example, the sound, camera shake, score and screen can all react to one takedown without the guard knowing any of them exist.
@@ -76,13 +72,11 @@ This is why, for example, the sound, camera shake, score and screen can all reac
 - RaisePlayerHit: Announces "the player just took this much damage".
 - RaisePlayerHiddenChanged: Announces "the player just became hidden" or "stopped being hidden".
 - RaiseGuardKilled: Announces "a guard was taken down" (and whether it was a boss).
-- RaiseLevelStarted: Shouts "level number N has started!" so every script that signed up to hear it can react.
-- RaiseLevelCleared: Shouts "level number N is beaten!" so the win screen, sounds and saving can react.
-- RaiseLevelFailed: Announces "the level is lost", with the reason.
+- RaiseLevelStarted: Shouts "a scene has begun (or begun again)!" so every script that signed up to hear it can react.
+- RaiseLevelFailed: Announces "the player is down".
 - RaiseGamePausedChanged: Announces "the game was paused" or "un-paused".
 - RaisePlayerSpotted: Shouts "someone has seen the player!" so sounds and other scripts can react.
 - RaisePlayerHealed: Shouts "the player just got health back" so the healing sound and effects can react.
-- RaiseCoinsChanged: Shouts the new number of coins, so the coin counter on screen can update.
 - RaiseStealthKill: Announces "a takedown nobody noticed" (this is what charges the super).
 - RaiseLeaving: Announces "the player is heading back to the menu", while everything still exists to be saved.
 - RaiseAlarmRaised: Shouts "the alarm has gone off!" to whoever is listening.
@@ -109,53 +103,33 @@ Makes hits **feel** good: a tiny freeze-frame ("hit-stop"), a camera shake and a
 - HitStopRoutine: Drops time to 5% speed for a split second, then restores it.
 
 @@ Core/GameManager.cs
-@ The referee of a level: pause, restart, winning, losing, coins and healing.
+@ The referee of a scene: pause, restart, death and the way back to the menu.
 ## GameState
-The four situations a level can be in: playing, paused, won or failed.
-
-## RunResult
-A small report card for a cleared campaign level: stars, coins earned, time, best time.
+The three situations a scene can be in: playing, paused or failed.
 
 ## GameManager
-The **referee** of a scene. It knows whether the game is playing, paused, won or lost, and handles restarting, healing, coins, stars and moving between levels. Only one exists at a time (a *singleton*), reachable from anywhere as `GameManager.Instance`.
-In endless mode the "win by killing the boss" rule is switched off, but it still pauses, restarts and keeps the clock.
-~ The referee blows the whistle to start, pauses for injuries, and keeps score, but never plays.
+The **referee** of a scene. It knows whether the game is playing, paused or over, and handles restarting and leaving for the menu. Only one exists at a time (a *singleton*), reachable from anywhere as `GameManager.Instance`.
+~ The referee blows the whistle to start and pauses for injuries, but never plays.
 * Instance: the one and only referee.
 * _resettables: every object that knows how to rewind itself for a quick restart.
-* _transientObjects: temporary things to delete on restart.
 * _isModalSuspended: true while a card-choice menu has frozen the game.
-- HealCost: The price of the next heal: 50 coins, doubling every time you use it in the same attempt.
-- CanHeal: Is healing allowed right now? Only in the campaign, while playing, alive, hurt and rich enough.
-- TotalLevels: How many levels there are (taken from the level list if there is one).
-- LevelRegistry: Lets other scripts look at the list of levels.
 - IsInputActive: Can you control your ninja right now? Only while playing and no menu is in the way.
 - IsTimeHeld: Answers: is the clock stopped right now, because the game is paused or a pop-up window is open?
-- Awake: The very first setup: makes sure it's the only referee, checks the save file version, calms the [[AlarmNet]], sets the frame rate, pre-builds effects, finds the guards and the player and adds [[GameFeel]].
-- Update: Every frame while playing: counts the clock up and lets the alarm count down (unless a card menu is open).
-- OnEnable: Starts listening for kills, being spotted and being hurt.
-- OnDisable: Stops listening, and makes sure time isn't left frozen.
-- Start: Sets the state to Playing, unfreezes time, zeroes the stats and announces that the level started.
+- Awake: The very first setup: makes sure it's the only referee, calms the [[AlarmNet]], sets the frame rate, pre-builds effects, lists what can rewind and adds [[GameFeel]].
+- Update: While playing: lets the alarm count down (unless a card menu is open).
+- OnDisable: Makes sure time isn't left frozen.
+- Start: Sets the state to Playing, unfreezes time and announces that the scene has started.
 - ApplyMobilePerformanceBudget: Reads the frame rate you picked (30 or 60 pictures a second) and tells the phone to use it, which saves battery.
 - GetSavedTargetFrameRate: Reads your saved choice of 30 or 60 frames per second.
 - SetTargetFrameRate: Saves a new frame-rate choice and applies it straight away.
 - ApplyPerformanceSettings: Actually tells Unity how many frames a second to draw.
 - RegisterResettable: "Add me to your rewind list." Guards, lasers, hiding spots and others call this.
-- RegisterTransientObject: Adds a thing to the "delete me when the level restarts" list, so temporary bits don't pile up.
-- TriggerFail: If the game is still on, marks it as lost and announces why.
+- TriggerFail: If the game is still on, marks it as lost and announces it.
 - PauseGame: If you are playing, freezes game time, marks the game as paused and announces it, so the pause menu can appear.
 - SetModalSuspended: Freezes or unfreezes time for a pop-up (endless mode's card choice), without showing the pause menu.
 - ResumeGame: If the game is paused, starts time again and announces it, so the pause menu can go away.
-- RestartLevel: Rewinds the level in place: clears shots and bombs, calms the alarm, deletes temporary objects and asks everything on the rewind list to reset. (It can reload the whole scene instead if that option is set.)
-- CollectPickup: A floor coin was picked up: pays it, but only the first time ever.
-- TryHeal: If allowed and you can pay, takes the coins and gives back 35 health.
-- LoadNextLevel: Goes to the next level, or back to the menu after the last one.
-- LoadLevel: Opens the level with this number. It looks the name up in the level list; if it isn't there, it tries "Level_01", "Level_02" and so on.
+- RestartLevel: Rewinds in place: clears shots and bombs, calms the alarm and asks everything on the rewind list to reset.
 - LoadMainMenu: Announces "leaving" (so things can save), then loads the menu.
-- HandleGuardKilled: In the campaign, taking down the boss wins: works out the score, unlocks the next level and announces victory.
-- HandlePlayerSpotted: Notes that you were seen (no "ghost" star this time).
-- HandlePlayerHit: Notes that you were hurt (no "ghost" star this time).
-- ResetRunStats: Zeroes the attempt's notes: seen, hurt, heals used, coins found, time.
-- ScoreRun: Fills in the report card: a star for winning, one for taking every guard, one for never being seen or hurt. Coins are paid only for stars you never earned before.
 - CollectSceneResettables: Looks through the whole scene for anything that can rewind itself and puts it on the list.
 
 @@ Core/GameTagsAndLayers.cs
@@ -219,20 +193,20 @@ Stores the **player's settings** (music and effect volume, vibration, screen sha
 - ResetStatics: Forgets who was listening when the game starts.
 
 @@ Core/RunModifiers.cs
-@ The "rule changes" sheet: everything endless mode changes about the normal rules.
+@ The "rule changes" sheet: everything a run changes about the normal rules.
 ## RunModifiers
-A **sheet of rule changes**. The campaign and endless mode share the same player and guards; everything endless changes (more speed, more damage, tougher enemies, what your sword does) is written here. In the campaign everything is left at "normal".
+A **sheet of rule changes**. A run and the tutorial share the same player and guards; everything a run changes (more speed, more damage, tougher enemies, what your sword does) is written here. In the tutorial everything is left at "normal".
 Reached anywhere as `RunModifiers.Active`.
 ~ Like house rules written on a card at the table: the board game is the same, the card changes how it plays.
-* Blade: your weapon and cards ([[Loadout]]); empty in the campaign.
+* Blade: your weapon and cards ([[Loadout]]); empty outside a run.
 * StrikeBonus: extra strike strength from levels and cards, all added together.
 * AmbushMultiplier: how much harder you hit someone who hasn't noticed you.
 * EnemyDamageMultiplier: how much harder enemies hit in the current room.
 - ctor: Builds the sheet of rule changes with everything set to "normal": no bonuses and no penalties yet.
 - EffectiveMoveSpeedMultiplier: Your real speed boost: the lasting bonus plus any temporary one, never below half speed.
-- StrikeDamage: How much a strike takes off a guard. The campaign counts whole hits; endless mode works out health points from your weapon, bonuses and whether it was an ambush.
+- StrikeDamage: How much a strike takes off a guard. The tutorial counts whole hits; a run works out health points from your weapon, bonuses and whether it was an ambush.
 - ResetGrowth: Erases everything the player has grown, so it can be added up again from scratch (your cards are re-applied after this).
-- ResetToNeutral: Erases *everything*, including enemy toughness: back to campaign rules.
+- ResetToNeutral: Erases *everything*, including enemy toughness: back to the plain rules.
 - ResetStaticState: Gives a brand-new sheet when the game starts.
 
 @@ Core/SoftSmoke.cs
@@ -283,17 +257,17 @@ Makes your ninja look like a **clear shimmer** while hidden in steam, dashing or
 ## PlayerAbilities
 Your two special moves:
 **Chime**: you throw a little bell. Guards who hear it walk over to look. Limited charges.
-**Super**: a big attack you charge by taking down guards *without being noticed* (3 kills fills it). There are three kinds: Shadow Dash, Whirlwind and Shadow Flurry.
+**Super**: a big attack you charge by taking down guards *without being noticed* (3 kills fills it), or by striking a boss from behind. There are three kinds: Shadow Dash, Whirlwind and Shadow Flurry.
 * Charges: chimes you have left.
 * Meter: how full the super is (0 to 3).
 * Casting: true while a super is happening.
 * Lesson: the tutorial can force a particular super.
-- Super: Which super you will use: the tutorial's, or endless mode's, or the one bought with coins in the campaign.
+- Super: Which super you will use: the tutorial's, or the one your cards give a run.
 - CanAct: Can you use an ability at all? Game running, you're alive and not already mid-super.
-- CanThrow: May you throw a chime? You need a charge, no chime already flying, and nobody (guard or turret) must have noticed you.
+- CanThrow: May you throw a chime? You need a charge and no chime already flying, and either nobody has noticed you or a boss fight is on.
 - CanCast: Is the super ready *and* is there someone in reach, so it is never wasted?
 - Awake: At the start, gets a link to the [[PlayerController]].
-- OnEnable: Starts listening for takedowns that nobody noticed, which charge your super.
+- OnEnable: Starts listening for takedowns that nobody noticed and back strikes on bosses, which charge your super.
 - OnDisable: Stops listening when switched off.
 - Start: Signs up with the referee, so a restart resets your abilities.
 - HandleStealthKill: An unnoticed kill: add one to the super meter.
@@ -315,7 +289,7 @@ Your two special moves:
 - CastSuper: Presses the super button: picks the targets, empties the meter and starts the attack.
 - FindTargets: Lists living guards the current super could reach with a clear line (no walls or glass), nearest first, limited by the super's type.
 - Strike: Performs the super: you blink behind each target and hit it (or spin), and nearby turrets switch off for a while.
-- SuperHits: How strong each blow is, counted in "strikes": bigger in endless mode, where guards have more health.
+- SuperHits: How strong each blow is, counted in "strikes": bigger in a run, where guards have more health.
 - Spin: The Whirlwind: your body spins like a top for 0.9 seconds, trailing blades, hitting each guard it passes once. You can still steer.
 - BlinkSpot: Finds where to appear: next to the target on your side, or behind it if a wall is there.
 - ResetState: Restart: stops any attack, restores 2 charges, empties the meter.

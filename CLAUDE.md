@@ -10,13 +10,12 @@ Read [`docs/project-state.md`](docs/project-state.md) for where the work stands,
 - Never batch-build or test on this folder while the editor may be open: use a scratch copy ([`docs/verification.md`](docs/verification.md)).
 - Verify a fix before calling it fixed, and say plainly what was not tested.
 
-## Design Rule: Campaign and Endless Stay Consistent
+## Design Rules
 
-**The campaign is on hold and may be removed (owner, 2026-12-25): work on and test endless mode only, and leave the campaign as it is.** Shared pieces should still not break it. This covers enemies, health and damage, abilities, hazards, pickups, level pieces and HUD. Before calling a feature done, say how it works in endless (`Scripts/Endless/`, `ShadowStrikeEndlessBuilder`), even if the endless part is built later.
+**The game is the endless run; the campaign was removed (owner, 2026-12-27).** The only other game scene is the tutorial (`Tutorial.unity`), which plays by the plain rules: `RunModifiers` neutral, one hit a guard. Shared pieces must keep it working.
 
-- Endless is its own roguelike: it adds growth (health points, levels, storm) on top of the shared pieces, off by default in `RunModifiers`. See [`docs/endless.md`](docs/endless.md).
-- Put behaviour in shared components, settings and prefabs, never in campaign-only code.
-- Do not assume a fixed level size, one boss or a win state: endless lays rooms end to end, may mirror them, and shifts the world origin.
+- A run is a roguelike: growth (health points, levels, storm) sits on top of the shared pieces, off by default in `RunModifiers`. See [`docs/endless.md`](docs/endless.md).
+- Do not assume a fixed level size, one boss or a win state: a run lays rooms end to end, may mirror them, and shifts the world origin.
 - Anything spawned or changed at runtime must reset and pool correctly (`IResettable`).
 
 ## Source of Truth
@@ -37,6 +36,6 @@ For subsystem behavior and the build workflow, see [`docs/`](docs/). These docs 
 
 ## Avoid Unless Needed
 
-Do not read `ProjectSettings/*.asset`, `Packages/*`, `.vscode/*`, or `*.meta` files unless the task specifically requires them. Do not read generated content under `Assets/_Game/Scenes/`, `Assets/_Game/Prefabs/`, `Assets/_Game/Art/`, `Assets/_Game/Data/`, or `Assets/_Game/Animations/` directly; use [`docs/asset-generation.md`](docs/asset-generation.md) for generated asset structure and [`docs/levels.md`](docs/levels.md) for level layouts. Third-party source packs under `Assets/` are separate from `_Game`; see [`docs/imported-assets.md`](docs/imported-assets.md).
+Do not read `ProjectSettings/*.asset`, `Packages/*`, `.vscode/*`, or `*.meta` files unless the task specifically requires them. Do not read generated content under `Assets/_Game/Scenes/`, `Assets/_Game/Prefabs/`, `Assets/_Game/Art/`, `Assets/_Game/Data/`, or `Assets/_Game/Animations/` directly; use [`docs/asset-generation.md`](docs/asset-generation.md) for generated asset structure and `Scripts/Editor/EndlessRooms.cs` for room layouts. Third-party source packs under `Assets/` are separate from `_Game`; see [`docs/imported-assets.md`](docs/imported-assets.md).
 
 `Assets/_Game/Scripts/Editor/*.cs` is not noise: it is the source of truth for prefab, material, and animation structure. Read it when [`docs/asset-generation.md`](docs/asset-generation.md) does not answer the question.

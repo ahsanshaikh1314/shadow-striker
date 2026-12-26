@@ -6,7 +6,7 @@ namespace ShadowStrike.Player
 {
     /// <summary>
     /// Controls ninja movement from the virtual joystick, hiding-spot stealth state,
-    /// 3-hit HP with post-hit invincibility frames, and in-place level reset.
+    /// health with post-hit invincibility frames, and resetting in place.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
     public class PlayerController : MonoBehaviour, IResettable
@@ -18,8 +18,6 @@ namespace ShadowStrike.Player
         private static readonly int AnimAttackIndexHash = Animator.StringToHash("AttackIndex");
         private static readonly int AnimHitHash = Animator.StringToHash("Hit");
         private static readonly int AnimDeadHash = Animator.StringToHash("Dead");
-        private static readonly int AnimCaughtHash = Animator.StringToHash("Caught");
-        private static readonly int AnimVictoryHash = Animator.StringToHash("Victory");
         private static readonly int EmissionColorProp = Shader.PropertyToID("_EmissionColor");
 
         [Header("Movement (Section 13.3)")]
@@ -123,17 +121,9 @@ namespace ShadowStrike.Player
             _flashPropBlock = new MaterialPropertyBlock();
         }
 
-        private void OnEnable()
-        {
-            GameEvents.OnLevelCleared += HandleLevelCleared;
-            GameEvents.OnLevelFailed += HandleLevelFailed;
-        }
+        private void OnEnable() => GameEvents.OnLevelFailed += HandleLevelFailed;
 
-        private void OnDisable()
-        {
-            GameEvents.OnLevelCleared -= HandleLevelCleared;
-            GameEvents.OnLevelFailed -= HandleLevelFailed;
-        }
+        private void OnDisable() => GameEvents.OnLevelFailed -= HandleLevelFailed;
 
         private void Start()
         {
@@ -194,11 +184,6 @@ namespace ShadowStrike.Player
             {
                 _rb.linearVelocity = Vector3.zero;
             }
-        }
-
-        public void SetJoystick(VirtualJoystick newJoystick)
-        {
-            joystick = newJoystick;
         }
 
         /// <summary>Holds a two-handed swing and stills the legs while the body spins.</summary>
@@ -316,7 +301,7 @@ namespace ShadowStrike.Player
                 {
                     animator.SetBool(AnimDeadHash, true);
                 }
-                GameManager.Instance?.TriggerFail(FailReason.OutOfHealth);
+                GameManager.Instance?.TriggerFail();
             }
         }
 
@@ -429,8 +414,6 @@ namespace ShadowStrike.Player
             if (animator != null)
             {
                 animator.SetBool(AnimDeadHash, false);
-                animator.SetBool(AnimCaughtHash, false);
-                animator.SetBool(AnimVictoryHash, false);
                 animator.Rebind();
                 animator.Update(0f);
             }
@@ -443,21 +426,7 @@ namespace ShadowStrike.Player
             }
         }
 
-        private void HandleLevelCleared(int levelNumber)
-        {
-            _moveInput = Vector2.zero;
-            if (_rb != null)
-            {
-                _rb.linearVelocity = Vector3.zero;
-            }
-            if (animator != null)
-            {
-                animator.SetFloat(AnimSpeedHash, 0f);
-                animator.SetBool(AnimVictoryHash, true);
-            }
-        }
-
-        private void HandleLevelFailed(FailReason reason)
+        private void HandleLevelFailed()
         {
             if (animator != null)
             {

@@ -1,0 +1,58 @@
+@@ Core/RunModifiers.cs
+## SuperType
+The three kinds of super: Shadow Dash, Whirlwind and Shadow Flurry.
+
+@@ Core/GameEvents.cs
+## GameEvents
+- RaiseBossBackstab: Announces that your blade has struck a boss from behind (which charges the super).
+
+@@ Editor/ShadowStrikeMenuBuilder.cs
+@ Builds the main menu scene, and the sounds and event system every scene needs.
+## ShadowStrikeMenuBuilder
+The **front-door builder** (editor only): it makes `MainMenu.unity` and lists the game's scenes for the phone build. It also hands the endless and tutorial builders their sounds and their event system.
+- BuildMainMenuScene: Makes a fresh menu scene with its camera, music, 3D stage and buttons, and saves it.
+- RegisterScenes: Puts the menu first in the build list, then endless mode and the tutorial.
+- WireGameAudio: Gives a scene's GameManager its music and sound effects.
+- CreateEventSystem: Adds the piece that turns taps into button presses.
+- FindActionRef: Finds one named input action.
+
+@@ Endless/Bosses/BossGuard.cs
+## BossGuard
+- InBossFight: Is this boss's fight on? While it is, you may throw a chime.
+- CanBeDazed: Can a chime stun hold it right now? (Some bosses say no at times.)
+- Daze: A chime stun: holds the boss still for a moment, but only once every 10 seconds, so it can't be locked down.
+- Dazed: What happens when the stun takes: it freezes mid-move and shows the gold ring.
+- IsSuperProof: Only a shield stops a super on a boss.
+- DropGuard: A super breaks through the moment's guard a boss puts up after a hit.
+
+@@ Endless/Bosses/CrescentTwin.cs
+## CrescentTwin
+- CanBeDazed: A Twin that has vanished in smoke can't be stunned.
+
+@@ Endless/Bosses/PuppetCopy.cs
+## PuppetCopy
+- Freeze: Stands still along with the real Puppeteer.
+- Daze: A copy ignores stuns of its own, or it would give the game away.
+
+@@ Endless/Bosses/Puppeteer.cs
+## Puppeteer
+- Dazed: With copies out, a stun freezes all of them together and shows no ring, so you can't tell which is real. It also lets go of anyone it is dragging.
+
+@@ Guards/GuardBase.cs
+## GuardBase
+- BossFight: Is any boss fighting right now?
+- InBossFight: True for a boss whose fight is on.
+- IsBehind: Is that spot in the guard's back arc?
+- IsSuperProof: Would a super find nothing to hit (guard already reeling, or shielded)?
+- DropGuard: Called as a super strikes; only bosses have a guard to drop.
+- EndStagger: Ends the moment a guard can't be hit after a blow.
+
+@@ Guards/GuardStatus.cs
+## GuardBase
+- IsDazed: Is this guard held still by a chime stun?
+- Daze: What a chime stun does: an ordinary guard is stunned.
+- Hold: Freezes the guard where it stands for so many seconds.
+
+@@ Player/PlayerAbilities.cs
+## PlayerAbilities
+- HandleBossBackstab: A strike on a boss from behind adds a third of the super (not the super's own blows).

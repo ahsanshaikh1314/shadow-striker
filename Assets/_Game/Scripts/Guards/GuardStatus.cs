@@ -31,6 +31,7 @@ namespace ShadowStrike.Guards
         private float _mending;
         private float _boltClock;
         private bool _guarded; // a shield that takes the first blow
+        private float _dazeLeft;
 
         public EliteTrait Trait { get; private set; }
         public bool IsPoisoned => _poisonLeft > 0f;
@@ -68,11 +69,20 @@ namespace ShadowStrike.Guards
             if (Sensor != null) Sensor.Decoy = decoy;
         }
 
-        /// <summary>How fast the guard acts: 1 is its own pace.</summary>
+        /// <summary>Held still where it stands by a chime stun. Only bosses are held this way; others are stunned.</summary>
+        public bool IsDazed => _dazeLeft > 0f;
+
+        /// <summary>What a card's chime stun does to a guard.</summary>
+        public virtual void Daze(float seconds) => Stun(seconds);
+
+        protected void Hold(float seconds) => _dazeLeft = Mathf.Max(_dazeLeft, seconds);
+
+        /// <summary>How fast the guard acts: 1 is its own pace, 0 while it is held still.</summary>
         public float Tempo
         {
             get
             {
+                if (IsDazed) return 0f;
                 float tempo = 1f;
                 float bite = isBoss ? 0.5f : 1f; // bosses shake off half of any slowing
                 if (IsPoisoned) tempo *= 1f - RunModifiers.Active.PoisonSlow * bite;
@@ -98,6 +108,7 @@ namespace ShadowStrike.Guards
 
         private void TickStatus(float deltaTime)
         {
+            _dazeLeft -= deltaTime;
             _slowLeft -= deltaTime;
             _unhurt += deltaTime;
             if (_poisonLeft > 0f) TickPoison(deltaTime);
@@ -167,6 +178,7 @@ namespace ShadowStrike.Guards
             _unhurt = 0f;
             _mending = 0f;
             _boltClock = 0f;
+            _dazeLeft = 0f;
             PoisonDose = 0;
             _guarded = Trait == EliteTrait.Shielded;
             SetDecoy(null);

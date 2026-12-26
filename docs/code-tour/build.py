@@ -243,10 +243,6 @@ class Names:
 
 # ------------------------------------------------------------------------------------ assembly
 
-CAMPAIGN = {"LevelPlans", "LevelRegistry", "LevelEntry", "LevelProgress", "LevelCard", "SuperShopController",
-            "CoinPickup", "KeyPickup", "KeyRing", "LockedDoor", "SuperShop", "ShadowStrikeLevelBuilder",
-            "ShadowStrikeLevelBuilder.LevelContext", "RunResult@Core"}
-
 
 def assemble(data, notes_result, content, glossary):
     type_about, type_analogy, field_notes, member_notes, file_about, *_ = notes_result
@@ -373,7 +369,6 @@ def assemble(data, notes_result, content, glossary):
         for f in t["fields"]:
             fields.append([f["name"], f["type"] or "", f["kind"], field_notes.get((t["id"], f["name"]), ""), f["line"],
                            f["doc"] or "", f["initializer"] or ""])
-        campaign = t["display"] in CAMPAIGN or (t["display"] == "RunResult" and t["ns"].endswith("Core"))
         o = {"n": t["display"], "k": t["kind"], "ns": t["ns"].replace("ShadowStrike.", ""), "f": file_index[t["file"]], "l": t["line"], "e": t["endLine"],
              "mods": t["modifiers"], "about": text, "analogy": type_analogy.get(t["id"], ""), "doc": t["doc"] or "",
              "base": t["baseName"] or "", "ifaces": t["interfaces"], "fields": fields,
@@ -389,8 +384,6 @@ def assemble(data, notes_result, content, glossary):
             o["mono"] = 1
         if t["isScriptable"]:
             o["so"] = 1
-        if campaign:
-            o["campaign"] = 1
         if len(t["partialFiles"]):
             o["more"] = [file_index[p] for p in t["partialFiles"]]
         out_types.append(o)

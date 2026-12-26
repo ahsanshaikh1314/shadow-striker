@@ -10,7 +10,7 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
 ~ Like the basic "how to be a guard" training every guard gets before learning their special weapon.
 * settings: the numbers for this kind of guard ([[GuardSettings]]).
 * All: the list of every guard currently in the level.
-* _hitsLeft: health. In the campaign it counts hits; in endless it is health points.
+* _hitsLeft: health. Health points in a run; one hit in the tutorial.
 * _errand: what special job it is on right now (none, alerted, investigating, searching, returning).
 * waypoints: the spots it walks between on patrol.
 - IgnoresBlasts: Can explosions hurt it? Normally yes (returns `false`); some guards say no.
@@ -20,7 +20,7 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
 - IsKilledOrDying: Has it already fallen, or is the killing blow on its way?
 - HitsLeft: How much health this guard still has.
 - FullHealth: How much health it has when completely unhurt.
-- IsArmoured: Answers: does it take more than one hit to beat?
+- IsArmoured: Answers: is it an armoured guard (bigger, and worth more)?
 - KindHealth: How much health this *kind* starts with in endless mode.
 - XpValue: How much XP (experience) you earn for beating it.
 - IsUnaware: True if it is calmly patrolling with no idea anyone is there.
@@ -73,9 +73,8 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
 - OnResetGuard: A hook so each kind can reset its own things.
 - IsOpenFromAnySide: A hook for "you may hit me from the front right now".
 - HoldsPosition: Does this one refuse to leave its post? Bosses do.
-- ClampToRoom: If it is meant to stay in a room, nudges a spot back inside it.
 - Alert: "Join the hunt!" Switches to the alerted errand and shows the "!". Returns false for those that never leave their post.
-- Distract: A noise! An unsuspecting guard walks over to investigate for some seconds.
+- Distract: A noise! An unsuspecting guard walks over to investigate for some seconds. Bosses never do.
 - ReturnToPost: Walks home along the floor plan (never through walls). In endless, if there's no way home, wherever it is becomes its new home.
 - SearchFor: "Go there, look around in all directions, then go home."
 - Search: The doing part of searching: walk to the spot, then look 0°, right, left and behind.
@@ -108,10 +107,7 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
 - LookForBodies: Every fifth of a second, checks whether it can see a fallen comrade it hasn't noticed before, and if so goes to look.
 - Notices: A body is noticed within 3 m all round, or a bit beyond the normal vision cone, if no wall hides it.
 - OnStaggered: A hook for kinds to cancel their attack when hit.
-- RefreshPips: Updates the little "II" hit markers above tough campaign guards.
 - ShiftOrigin: Moves all remembered positions when endless mode shifts the world.
-- IsDying: Answers: is it in the middle of being taken down?
-- KillWindUpTimer: Lets child classes read or change the strike countdown.
 - RebindSpawnPose: Gives the guard a new home position and (optionally) a new patrol route.
 - Station: Endless re-uses guards: places one at a new post, with a new patrol and look-around directions.
 - SetRank: Makes it ordinary, armoured or a champion (bigger, with a gold ring).
@@ -129,7 +125,7 @@ It is marked `abstract`: you can't make a "plain GuardBase", only a specific kin
 - IsPlayerInBackArcAndRange: **Can you strike?** You must be close enough (a little more if you are hidden), with no wall or glass between. In **Normal** mode any side will do. In **Hard** mode you must be behind the guard (the maths "dot product" says which side you are on), unless you are hidden and it is unhurt, it is stunned, or a boss is open or a card allows it.
 - EvaluateAutoKill: If you are in a position to strike, shows the red ring and starts the strike; you never press a button. Just after a strike there is a short pause before the next one can start.
 - BeginKillWindUp: Starts your strike: notes if it was an ambush, works out the damage (your weapon and cards decide) and plays the animation.
-- LandStrike: The blade lands: damage is applied, then your weapon and cards add their extra effects. It also starts a short pause before your next strike.
+- LandStrike: The blade lands: damage is applied, then your weapon and cards add their extra effects, and a short pause starts before your next strike. A hit on a boss from behind charges your super.
 - ResetDyingState: Cancels a takedown that was under way.
 - CompleteKill: The guard goes down: collision off, eyes off, smoke and sparks, fall animation, lights go out, and two announcements ("a guard fell").
 - SetTargetRingActive: Shows or hides the red "you can strike" ring.
@@ -167,7 +163,7 @@ This second part of [[GuardBase]] handles things that *linger* on a guard: poiso
 - Poison: Puts poison on it: a total amount spread over some seconds. A weaker dose never replaces a stronger one that is still working.
 - Slow: Makes it move and act more slowly for a while.
 - SetDecoy: Gives it something else to chase (an afterimage), or takes that away.
-- Tempo: Its speed of action: slowed by poison and slows (bosses only half as much), sped up by the Swift trait or a nearby Captain once roused.
+- Tempo: Its speed of action: slowed by poison and slows (bosses only half as much), sped up by the Swift trait or a nearby Captain once roused, and stopped while a chime stun holds it.
 - CaptainNear: Is there a living Captain champion within 6 m?
 - TickStatus: Each frame: counts down slows, applies poison, heals "Regenerating" champions and lets "Stormbound" ones call lightning on you, but only while you are not hidden.
 - TickPoison: Delivers poison damage in bites every half second (more if it hasn't noticed you, with a card).

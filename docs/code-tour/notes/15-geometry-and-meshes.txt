@@ -7,9 +7,9 @@ Builds the **little stage behind the main menu**: a corridor with your character
 - BuildSounds: Finds the five menu sounds and saves them for the game.
 
 @@ Editor/PlanGeometry.cs
-@ Turns plan pieces into real 3D objects, for campaign and endless alike.
+@ Turns plan pieces into real 3D objects, for rooms and the tutorial alike.
 ## PlanGeometry
-The **construction crew**: given a [[LevelPlan]] piece (floor, wall, window, crate, vent, laser, turret, pool, lightning plate) it creates the matching object. Both campaign levels and endless rooms use it, so they look and behave the same.
+The **construction crew**: given a [[LevelPlan]] piece (floor, wall, window, crate, vent, laser, turret, pool, lightning plate) it creates the matching object. Endless rooms and the tutorial use it, so they look and behave the same.
 ~ Like one set of building tools shared by two construction sites.
 * Shell: where floors and walls go.
 * Things: where interactive objects go.
@@ -23,7 +23,6 @@ The **construction crew**: given a [[LevelPlan]] piece (floor, wall, window, cra
 - Wall: A wall or window block; low walls still block sight as if full height.
 - Crate: Builds a crate or a pillar to hide behind, which you cannot walk through.
 - Pillars: Decorative posts at loose wall ends by doors.
-- Solid: Builds a solid block, such as a piece of wall, that stops both walking and seeing.
 - Block: The general "make a block with a collider" helper.
 - Wear: Hangs banners and drops rubble for decoration.
 - DoorSpot: Works out where a door sits: on the edge its two rooms share.

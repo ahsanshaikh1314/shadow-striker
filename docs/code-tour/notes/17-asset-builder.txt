@@ -19,7 +19,6 @@ Never hand-edit what it makes: change this code and rebuild.
 - CreateOrUpdateGuardSettings: Writes a guard's "stat card" file: how far it sees, how fast it walks and so on, with different numbers for gunners and bosses.
 - CreateOrUpdateHunterSettings: Writes the hunter's stat card: a gunner's card with the hunter's own sight and movement numbers.
 - CreateOrUpdateWeaponSettings: Writes a weapon's "stat card" file, which says how its shots behave.
-- CreateOrUpdateLevelRegistry: Writes the file that lists all the campaign levels in order.
 - BuildProjectilePrefab: Models a shot (bullet, arrow, dart, bolt or blade) with a trail.
 - TrailMaterial: Makes the soft, fading streak used for trails behind moving things.
 - BuildSkinPrefab: Builds the ready-made model of the player wearing one of the skins.
@@ -27,12 +26,11 @@ Never hand-edit what it makes: change this code and rebuild.
 - BuildPlayerPrefab: Assembles the player: body, physics, animations, abilities, ghost look and skins.
 - BuildSentinelPrefab: Assembles a Warden (or Warden boss) with its suspicion meter.
 - BuildGunnerPrefab: Puts together a shooting guard from all its parts: the same recipe makes the gunner, the hunter and the gunner boss.
-- AddGuardExtras: Adds hit pips, champion ring and warning material.
+- AddGuardExtras: Adds the champion ring and warning material.
 - KindSettings: Makes the stat card for a special enemy type.
 - KindWeapon: Makes the stat card for one kind of enemy shot: how much it hurts and how fast it flies.
 - BuildSpecialGuards: Creates sniper, lookout, spitter, bomber, ninja, reaver, gatling and demolisher.
 - BuildSpecialGuard: Assembles one of them with a coloured marker.
-- SetToughness: Gives a placed guard extra hits (and makes it bigger).
 - CreateSwitch: Builds a switch that turns turrets off, with glowing wires running to each of them.
 - Wire: Draws one straight piece of wire on the floor.
 - FlatBlock: Creates a flat box just for looks: nothing bumps into it.

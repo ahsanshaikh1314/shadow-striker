@@ -9,7 +9,7 @@ using static ShadowStrike.Editor.UiKit;
 
 namespace ShadowStrike.Editor
 {
-    /// <summary>Lays out the HUD both modes share and the main menu, from the pieces in UiKit. Colours come from UITheme.</summary>
+    /// <summary>Lays out the HUD a run and the tutorial share and the main menu, from the pieces in UiKit. Colours come from UITheme.</summary>
     public static class ShadowStrikeUIBuilder
     {
         // ------------------------------------------------------------------------------------ in the game
@@ -38,42 +38,23 @@ namespace ShadowStrike.Editor
             Image[] health = Bar("Health", safe, TopLeft, new Vector2(92f, -18f), new Vector2(480f, 60f), new Color(1f, 0.86f, 0.8f, 0.9f), new Color(0.42f, 0.86f, 0.3f, 1f), UITheme.Crimson);
             TMP_Text healthLabel = Words("HealthLabel", safe, "100", 42f, UITheme.Text, TopLeft, new Vector2(92f, -18f), new Vector2(480f, 60f));
             healthLabel.fontStyle = FontStyles.Bold;
-            TMP_Text level = Words("LevelLabel", safe, "LEVEL 01", 34f, UITheme.Text, TopLeft, new Vector2(40f, -92f), new Vector2(340f, 42f), TextAlignmentOptions.Left, 4f);
-            TMP_Text levelTitle = Words("TitleLabel", safe, "First Shadow", 28f, UITheme.Muted, TopLeft, new Vector2(40f, -132f), new Vector2(400f, 36f), TextAlignmentOptions.Left);
             Button pause = Square("PauseButton", safe, UiKit.Pause, TopRight, new Vector2(-26f, -26f), 88f);
 
-            Image hint = Picture("HintToast", safe, Band, new Color(0f, 0f, 0f, 0.85f), Top, new Vector2(0f, -190f), new Vector2(1060f, 110f));
-            TMP_Text hintLabel = Words("Label", hint.transform, string.Empty, 34f, UITheme.Text, Center, Vector2.zero, new Vector2(900f, 80f));
-            hint.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
-            HintToast toast = hint.gameObject.AddComponent<HintToast>();
-            Set(toast, "label", hintLabel);
-
-            Image hidden = Picture("HiddenBadge", safe, Band, new Color(0f, 0f, 0f, 0.6f), Top, new Vector2(0f, -300f), new Vector2(420f, 70f));
+            // Under the run's bars, which fill the top of the screen.
+            Image hidden = Picture("HiddenBadge", safe, Band, new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.63f), Vector2.zero, new Vector2(420f, 70f));
             hidden.rectTransform.pivot = Center;
             Words("Label", hidden.transform, "HIDDEN", 34f, new Color(0.4f, 0.95f, 0.88f, 1f), Center, Vector2.zero, new Vector2(300f, 50f), spacing: 14f);
             hidden.gameObject.AddComponent<PopIn>();
             hidden.gameObject.SetActive(false);
 
-            Image alarm = Picture("AlarmBar", safe, Band, new Color(0.3f, 0f, 0f, 0.75f), Top, new Vector2(0f, -385f), new Vector2(560f, 96f));
+            // Where a boss's health would be, clear of the player.
+            Image alarm = Picture("AlarmBar", safe, Band, new Color(0.3f, 0f, 0f, 0.75f), new Vector2(0.5f, 0.84f), Vector2.zero, new Vector2(560f, 96f));
             alarm.rectTransform.pivot = Center;
             Words("Label", alarm.transform, "ALARM", 38f, new Color(1f, 0.42f, 0.36f, 1f), Center, new Vector2(0f, 10f), new Vector2(400f, 50f), spacing: 16f);
             Image alarmFill = Line("Track", alarm.transform, Center, new Vector2(0f, -26f), new Vector2(300f, 5f), UITheme.Crimson);
             alarm.gameObject.SetActive(false);
 
             BuildJoystick(safe);
-            Vector2 aboveZone = new Vector2(0f, 0.34f);
-
-            // The campaign's coins and healing, above the joystick zone on the left: the right side belongs to the abilities
-            RectTransform purse = Area("Purse", safe, aboveZone, new Vector2(24f, 158f), new Vector2(230f, 72f));
-            purse.pivot = Vector2.zero;
-            Picture("Icon", purse, UiKit.Coin, UITheme.Gold, new Vector2(0f, 0.5f), Vector2.zero, Vector2.one * 52f);
-            TMP_Text coins = Words("CoinsLabel", purse, "50", 42f, UITheme.Gold, new Vector2(0f, 0.5f), new Vector2(64f, 0f), new Vector2(150f, 56f), TextAlignmentOptions.Left);
-            Button heal = Plain("HealButton", safe, null, aboveZone, new Vector2(24f, 24f), new Vector2(300f, 116f));
-            ((RectTransform)heal.transform).pivot = Vector2.zero;
-            Icon("Heart", heal.transform, UiKit.Heart, UITheme.Crimson, new Vector2(-92f, 0f), 54f);
-            Words("Amount", heal.transform, "+35", 34f, UITheme.Text, Center, new Vector2(-32f, 0f), new Vector2(70f, 56f));
-            Icon("Coin", heal.transform, UiKit.Coin, UITheme.Gold, new Vector2(34f, 0f), 38f);
-            TMP_Text price = Words("PriceLabel", heal.transform, "50", 36f, UITheme.Text, Center, new Vector2(92f, 0f), new Vector2(76f, 56f));
 
             // Abilities, stacked up the right edge over the dash, where the thumb sweeps: pictures and rings, no words.
             // The chime counts, the super's runes light up as it charges. The chime is dragged to aim, so it stands on top,
@@ -110,41 +91,16 @@ namespace ShadowStrike.Editor
             GoesBack(settingsDone, 20);
             GoesBack(buffsDone, 20);
 
-            // Won, in the campaign
-            GameObject winPanel = Overlay("WinPanel", canvas.transform, new Vector2(940f, 1300f), "COMPLETE", out Transform winCard, out _);
-            TMP_Text winSubtitle = Words("Subtitle", winCard, "Level 2 unlocked", 36f, UITheme.Muted, Center, new Vector2(0f, 400f), new Vector2(800f, 56f));
-            var stars = new Image[3];
-            var objectives = new TMP_Text[3];
-            string[] objectiveText = { "Target down", "Every guard down", "Unseen, unhurt" };
-            for (int i = 0; i < 3; i++)
-            {
-                stars[i] = Icon($"Star_{i + 1}", winCard, UiKit.Star, UITheme.Gold, new Vector2((i - 1) * 225f, i == 1 ? 275f : 245f), i == 1 ? 200f : 160f);
-                PopIn pop = stars[i].gameObject.AddComponent<PopIn>();
-                Set(pop, "delay", 0.25f + i * 0.22f);
-                Set(pop, "duration", 0.35f);
-                Set(pop, "startScale", 0f);
-                objectives[i] = Words($"Objective_{i + 1}", winCard, objectiveText[i], 40f, UITheme.Text, Center, new Vector2(0f, 80f - i * 64f), new Vector2(700f, 56f));
-            }
-            TMP_Text winTime = Words("TimeLabel", winCard, string.Empty, 34f, UITheme.Muted, Center, new Vector2(0f, -135f), new Vector2(800f, 50f));
-            TMP_Text winCoins = Words("CoinsEarnedLabel", winCard, string.Empty, 46f, UITheme.Gold, Center, new Vector2(0f, -195f), new Vector2(800f, 60f));
-            Button next = Chief("NextLevelButton", winCard, "NEXT", Center, new Vector2(0f, -330f), new Vector2(720f, 160f));
-            Button winReplay = Plain("ReplayButton", winCard, "REPLAY", Center, new Vector2(-185f, -500f), new Vector2(350f, 122f));
-            Button winMenu = Plain("MenuButton", winCard, "MENU", Center, new Vector2(185f, -500f), new Vector2(350f, 122f));
-
-            // Lost. The dimmed backdrop is itself a retry button.
-            GameObject failPanel = Overlay("FailPanel", canvas.transform, new Vector2(840f, 800f), "DETECTED", out Transform failCard, out TMP_Text failTitle);
+            // Fallen. The dimmed backdrop is itself a retry button.
+            GameObject failPanel = Overlay("FailPanel", canvas.transform, new Vector2(840f, 800f), "TAKEN DOWN", out Transform failCard, out _);
             Button tapAnywhere = failPanel.AddComponent<Button>();
             tapAnywhere.transition = Selectable.Transition.None;
-            TMP_Text failReason = Words("ReasonLabel", failCard, string.Empty, 38f, UITheme.Muted, Center, new Vector2(0f, 118f), new Vector2(700f, 56f));
+            Words("ReasonLabel", failCard, "You ran out of health", 38f, UITheme.Muted, Center, new Vector2(0f, 118f), new Vector2(700f, 56f));
             Button retry = Chief("RetryButton", failCard, "AGAIN", Center, new Vector2(0f, -30f), new Vector2(620f, 176f));
             Button failMenu = Plain("MenuButton", failCard, "MAIN MENU", Center, new Vector2(0f, -216f), new Vector2(620f, 128f));
-            GoesBack(winMenu);
             GoesBack(failMenu);
 
             HUDController hud = canvas.AddComponent<HUDController>();
-            Set(hud, "levelLabel", level);
-            Set(hud, "levelTitleLabel", levelTitle);
-            Set(hud, "hintToast", toast);
             Set(hud, "hpTrail", health[0]);
             Set(hud, "hpPoison", health[1]);
             Set(hud, "hpFill", health[2]);
@@ -162,28 +118,14 @@ namespace ShadowStrike.Editor
             Set(hud, "buffsButton", pauseBuffs);
             Set(hud, "buffsPanel", buffsSheet.gameObject);
             Set(hud, "buffsBack", buffsDone);
-            Set(hud, "healButton", heal);
-            Set(hud, "healPriceLabel", price);
-            Set(hud, "coinsLabel", coins);
             Set(hud, "pausePanel", pausePanel);
-            Set(hud, "winPanel", winPanel);
             Set(hud, "failPanel", failPanel);
-            Set(hud, "winSubtitleLabel", winSubtitle);
-            Set(hud, "winStars", stars);
-            Set(hud, "winObjectiveLabels", objectives);
-            Set(hud, "winTimeLabel", winTime);
-            Set(hud, "winCoinsLabel", winCoins);
-            Set(hud, "failTitleLabel", failTitle);
-            Set(hud, "failReasonLabel", failReason);
             Set(hud, "resumeButton", resume);
             Set(hud, "settingsButton", pauseSettings);
             Set(hud, "settingsPanel", settingsSheet);
             Set(hud, "settingsBack", settingsDone);
             Set(hud, "pauseRestartButton", pauseRestart);
             Set(hud, "pauseMenuButton", pauseMenu);
-            Set(hud, "nextLevelButton", next);
-            Set(hud, "winReplayButton", winReplay);
-            Set(hud, "winMenuButton", winMenu);
             Set(hud, "failOneTapRestartButton", tapAnywhere);
             Set(hud, "failRetryButton", retry);
             Set(hud, "failMenuButton", failMenu);
@@ -222,13 +164,8 @@ namespace ShadowStrike.Editor
 
         // ------------------------------------------------------------------------------------ the menu
 
-        // Off for a play test of whether endless mode is wanted on its own (owner, 2026-12-26). The campaign, and the
-        // supers shop that only the campaign uses, are still built but have no button. Set to true and rebuild to
-        // bring them back.
-        private static readonly bool ShowCampaign = false;
-
         /// <summary>Builds the menu canvas in the currently open scene.</summary>
-        public static void BuildMainMenu(LevelRegistry registry, MenuStage stage)
+        public static void BuildMainMenu(MenuStage stage)
         {
             UiKit.Prepare();
             GameObject canvas = UiKit.Canvas("MenuCanvas", 0);
@@ -252,7 +189,7 @@ namespace ShadowStrike.Editor
             Words("TitleBottom", main, "STRIKE", 66f, UITheme.Crimson, Top, new Vector2(0f, -290f), new Vector2(700f, 76f), spacing: 74f);
             Flourish(main, Top, new Vector2(0f, -384f), 460f, UITheme.Crimson);
 
-            // Endless mode leads; the campaign, when shown, waits behind a smaller button.
+            // The run leads.
             Button endless = Chief("EndlessButton", main, null, Bottom, new Vector2(0f, 300f), new Vector2(900f, 214f));
             TMP_Text endlessLabel = Words("Label", endless.transform, "PLAY", 92f, UITheme.Text, Center, new Vector2(0f, 14f), new Vector2(700f, 110f), spacing: 24f);
             TMP_Text endlessDetail = Words("Detail", endless.transform, string.Empty, 30f, UITheme.Gold, Center, new Vector2(0f, -62f), new Vector2(700f, 40f), spacing: 4f);
@@ -274,32 +211,21 @@ namespace ShadowStrike.Editor
             Button hardMode = Mode("HardButton", "HARD", 156f, out Image hardMark);
             TMP_Text modeHint = Words("ModeHint", main, string.Empty, 28f, UITheme.Text, Bottom, new Vector2(0f, 642f), new Vector2(900f, 40f), spacing: 4f);
 
-            // The row under PLAY shares its width between the buttons that are shown.
-            int across = ShowCampaign ? 6 : 4, placed = 0;
-            float wide = ShowCampaign ? 170f : 220f;
-            Button Small(string name, string label, Sprite icon, bool shown = true)
+            // The row under PLAY shares its width between four buttons.
+            const float Wide = 220f;
+            int placed = 0;
+            Button Small(string name, string label, Sprite icon)
             {
-                float x = shown ? (placed++ - (across - 1) * 0.5f) * (wide + 8f) : 0f;
-                Button button = Plain(name, main, null, Bottom, new Vector2(x, 70f), new Vector2(wide, 190f));
+                Button button = Plain(name, main, null, Bottom, new Vector2((placed++ - 1.5f) * (Wide + 8f), 70f), new Vector2(Wide, 190f));
                 Icon("Icon", button.transform, icon, UITheme.Text, new Vector2(0f, 24f), 74f);
                 Words("Label", button.transform, label, 25f, UITheme.Muted, Center, new Vector2(0f, -56f), new Vector2(184f, 38f), spacing: 2f);
                 Voice(button, UiSound.Page);
-                button.gameObject.SetActive(shown);
                 return button;
             }
             Button skins = Small("SkinsButton", "SKINS", UiKit.Mask);
-            Button supers = Small("SupersButton", "SUPERS", UiKit.Burst, ShowCampaign);
             Button records = Small("RecordsButton", "RECORDS", UiKit.Medal);
-            Button levels = Small("LevelSelectButton", "CAMPAIGN", UiKit.Compass, ShowCampaign);
             Button buffs = Small("BuffsButton", "BUFFS", UiKit.Gem);
             Button tutorial = Small("TutorialButton", "TUTORIAL", UiKit.Compass);
-
-            RectTransform select = SubPage("LevelSelectPanel", safe, "CAMPAIGN", 0.98f, out Button back);
-            RectTransform tally = Area("Stars", select, TopRight, new Vector2(-36f, -46f), new Vector2(220f, 70f));
-            Picture("Icon", tally, UiKit.Star, UITheme.Gold, new Vector2(1f, 0.5f), Vector2.zero, Vector2.one * 50f);
-            TMP_Text starTotal = Words("StarsLabel", tally, "0/45", 40f, UITheme.Text, new Vector2(1f, 0.5f), new Vector2(-62f, 0f), new Vector2(150f, 56f), TextAlignmentOptions.Right);
-            RectTransform grid = LevelGrid(select);
-            LevelCard template = BuildLevelCard(select);
 
             RectTransform settingsPage = SubPage("SettingsPanel", safe, "SETTINGS", 0.95f, out Button settingsBack);
             Image sheet = Frame("Sheet", settingsPage, Center, new Vector2(0f, -30f), new Vector2(900f, 1340f));
@@ -311,10 +237,7 @@ namespace ShadowStrike.Editor
             RectTransform buffsPage = Buffs(safe, out Button buffsBack);
 
             MainMenuController controller = canvas.AddComponent<MainMenuController>();
-            Set(controller, "levelRegistry", registry);
             Set(controller, "mainPanel", main.gameObject);
-            Set(controller, "levelSelectPanel", select.gameObject);
-            Set(controller, "openLevelSelectButton", levels);
             Set(controller, "endlessButton", endless);
             Set(controller, "endlessDetailLabel", endlessDetail);
             Set(controller, "endlessLabel", endlessLabel);
@@ -337,15 +260,9 @@ namespace ShadowStrike.Editor
             Set(controller, "tutorialButton", tutorial);
             Set(controller, "resetProgressButton", reset);
             Set(controller, "resetProgressLabel", resetLabel);
-            Set(controller, "backToMainButton", back);
             Set(controller, "coinsLabel", coins);
-            Set(controller, "starsLabel", starTotal);
-            Set(controller, "levelButtonContainer", grid);
-            Set(controller, "levelCardTemplate", template);
 
-            BuildSuperShop(canvas, safe, main, supers);
             BuildSkinShop(canvas, safe, main, skins, stage);
-            select.gameObject.SetActive(false);
             settingsPage.gameObject.SetActive(false);
             recordsPage.gameObject.SetActive(false);
             buffsPage.gameObject.SetActive(false);
@@ -456,89 +373,6 @@ namespace ShadowStrike.Editor
             Voice(back, UiSound.Page);
             GoesBack(back);
             return page;
-        }
-
-        private static RectTransform LevelGrid(Transform select)
-        {
-            RectTransform scroll = Stretch("LevelScrollView", select);
-            scroll.offsetMin = new Vector2(40f, 24f);
-            scroll.offsetMax = new Vector2(-40f, -210f);
-            ScrollRect scrollRect = scroll.gameObject.AddComponent<ScrollRect>();
-            scrollRect.horizontal = false;
-            RectTransform viewport = Stretch("Viewport", scroll);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.gameObject.AddComponent<Image>().color = Color.clear; // lets drags start in the gaps
-            scrollRect.viewport = viewport;
-            RectTransform grid = Stretch("LevelGrid", viewport);
-            grid.anchorMin = new Vector2(0f, 1f);
-            grid.pivot = new Vector2(0.5f, 1f);
-            GridLayoutGroup layout = grid.gameObject.AddComponent<GridLayoutGroup>();
-            layout.cellSize = new Vector2(460f, 250f);
-            layout.spacing = new Vector2(24f, 24f);
-            layout.padding = new RectOffset(0, 0, 12, 24);
-            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            layout.constraintCount = 2;
-            layout.childAlignment = TextAnchor.UpperCenter;
-            grid.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            scrollRect.content = grid;
-            return grid;
-        }
-
-        private static LevelCard BuildLevelCard(Transform parent)
-        {
-            Button button = Plain("LevelCardTemplate", parent, null, Center, Vector2.zero, new Vector2(460f, 250f));
-            TMP_Text number = Words("Number", button.transform, "01", 80f, UITheme.Text, Center, new Vector2(0f, 56f), new Vector2(420f, 90f));
-            TMP_Text title = Words("Title", button.transform, "Title", 32f, UITheme.Muted, Center, new Vector2(0f, -12f), new Vector2(400f, 44f));
-            RectTransform row = Stretch("Stars", button.transform);
-            var stars = new Image[3];
-            for (int i = 0; i < 3; i++) stars[i] = Icon($"Star_{i + 1}", row, UiKit.Star, UITheme.Gold, new Vector2((i - 1) * 70f, -72f), 56f);
-            Image lockIcon = Icon("Lock", button.transform, UiKit.Lock, UITheme.Muted, new Vector2(0f, -72f), 58f);
-            LevelCard card = button.gameObject.AddComponent<LevelCard>();
-            Set(card, "background", button.GetComponent<Image>());
-            Set(card, "button", button);
-            Set(card, "numberLabel", number);
-            Set(card, "titleLabel", title);
-            Set(card, "starRow", row.gameObject);
-            Set(card, "stars", stars);
-            Set(card, "lockIcon", lockIcon.gameObject);
-            button.gameObject.SetActive(false);
-            return card;
-        }
-
-        private static void BuildSuperShop(GameObject canvas, Transform safe, RectTransform main, Button open)
-        {
-            RectTransform shop = SubPage("SuperShopPanel", safe, "SUPERS", 0.95f, out Button back);
-            TMP_Text coins = Coins(shop, TopRight, new Vector2(-36f, -46f));
-            int count = SuperShop.Names.Length;
-            Sprite[] icons = { UiKit.Dagger, UiKit.Compass, UiKit.Burst };
-            var buttons = new Button[count];
-            var states = new TMP_Text[count];
-            var marks = new Image[count];
-            for (int i = 0; i < count; i++)
-            {
-                buttons[i] = Plain($"SuperCard_{i + 1}", shop, null, Center, new Vector2(0f, 400f - i * 320f), new Vector2(960f, 280f));
-                Transform card = buttons[i].transform;
-                marks[i] = Stretch("Mark", card).gameObject.AddComponent<Image>();
-                marks[i].sprite = Chosen;
-                marks[i].type = Image.Type.Sliced;
-                marks[i].raycastTarget = false;
-                Medallion("Medallion", card, new Vector2(-340f, 0f), 200f, out Image icon).color = UITheme.Crimson;
-                icon.sprite = icons[i];
-                Words("Name", card, SuperShop.Names[i].ToUpperInvariant(), 54f, UITheme.Text, Center, new Vector2(110f, 62f), new Vector2(640f, 70f), TextAlignmentOptions.Left, 3f);
-                Words("Description", card, SuperShop.Descriptions[i], 36f, UITheme.Muted, Center, new Vector2(110f, 2f), new Vector2(640f, 50f), TextAlignmentOptions.Left);
-                states[i] = Words("State", card, string.Empty, 40f, UITheme.Text, Center, new Vector2(110f, -66f), new Vector2(640f, 54f), TextAlignmentOptions.Left, 3f);
-                Voice(buttons[i], UiSound.None); // the shop itself answers, by whether it could be paid
-            }
-            SuperShopController controller = canvas.AddComponent<SuperShopController>();
-            Set(controller, "mainPanel", main.gameObject);
-            Set(controller, "shopPanel", shop.gameObject);
-            Set(controller, "openButton", open);
-            Set(controller, "backButton", back);
-            Set(controller, "coinsLabel", coins);
-            Set(controller, "cardButtons", buttons);
-            Set(controller, "cardStates", states);
-            Set(controller, "cardMarks", marks);
-            shop.gameObject.SetActive(false);
         }
 
         private static void BuildSkinShop(GameObject canvas, Transform safe, RectTransform main, Button open, MenuStage stage)
