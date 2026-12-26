@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using ShadowStrike.Level;
 using UnityEngine;
 
 namespace ShadowStrike.Guards

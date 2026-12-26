@@ -28,7 +28,7 @@ Everything under `Assets/_Game/Scenes`, `Assets/_Game/Prefabs`, `Assets/_Game/Ar
 - `Player/` -> `ShadowStrike.Player`
 - `Guards/` -> `ShadowStrike.Guards`
 - `Hazards/` -> `ShadowStrike.Hazards`
-- `Level/` -> `ShadowStrike.Level`
+- `Progress/` -> `ShadowStrike.Progress` (what is kept between runs: coins, skins, the tutorial)
 - `UI/` -> `ShadowStrike.UI`
 - `Editor/` -> `ShadowStrike.Editor`
 

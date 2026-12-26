@@ -1,6 +1,6 @@
 using ShadowStrike.Core;
 using ShadowStrike.Endless;
-using ShadowStrike.Level;
+using ShadowStrike.Progress;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;

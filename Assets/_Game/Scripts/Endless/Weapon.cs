@@ -1,6 +1,6 @@
 using ShadowStrike.Core;
-using ShadowStrike.Level;
 using ShadowStrike.Player;
+using ShadowStrike.Progress;
 using UnityEngine;
 
 namespace ShadowStrike.Endless

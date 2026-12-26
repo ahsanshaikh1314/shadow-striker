@@ -1,4 +1,4 @@
-using ShadowStrike.Level;
+using ShadowStrike.Progress;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
 using ShadowStrike.Hazards;
-using ShadowStrike.Level;
 using UnityEngine;
 
 namespace ShadowStrike.Endless

@@ -1,6 +1,5 @@
 using System;
 using ShadowStrike.Core;
-using ShadowStrike.Level;
 using ShadowStrike.Player;
 using TMPro;
 using UnityEngine;

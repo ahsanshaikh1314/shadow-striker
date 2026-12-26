@@ -1,7 +1,7 @@
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
-using ShadowStrike.Level;
 using ShadowStrike.Player;
+using ShadowStrike.Progress;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ShadowStrike.Level
+namespace ShadowStrike.Progress
 {
     /// <summary>Whether the player has been shown the ropes, or has been let off them.</summary>
     public static class TutorialProgress

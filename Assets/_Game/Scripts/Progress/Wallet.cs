@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ShadowStrike.Level
+namespace ShadowStrike.Progress
 {
     /// <summary>
     /// Persistent in-game coins, spent on skins: a small starting balance, then what each run pays.

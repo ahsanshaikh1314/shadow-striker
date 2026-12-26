@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ShadowStrike.Level
+namespace ShadowStrike.Progress
 {
     /// <summary>Who the player looks like. Skins are bought with coins and change nothing but looks.</summary>
     public static class SkinShop

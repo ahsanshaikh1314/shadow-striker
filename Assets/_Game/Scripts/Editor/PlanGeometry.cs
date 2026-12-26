@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Hazards;
-using ShadowStrike.Level;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;

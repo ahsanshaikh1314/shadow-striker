@@ -1,6 +1,5 @@
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
-using ShadowStrike.Level;
 using UnityEngine;
 
 namespace ShadowStrike.Endless

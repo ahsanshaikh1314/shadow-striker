@@ -12,7 +12,7 @@ What the game is and where it stands: [project-state.md](project-state.md). Rule
 
 | Path | What |
 |---|---|
-| `Assets/_Game/Scripts/` | All game code. `Core/`, `Player/`, `Guards/`, `Hazards/`, `Level/`, `Endless/`, `UI/` |
+| `Assets/_Game/Scripts/` | All game code. `Core/`, `Player/`, `Guards/`, `Hazards/`, `Progress/`, `Endless/`, `UI/` |
 | `Assets/_Game/Scripts/Editor/` | Builders: the **source of truth** for every scene, prefab, material, mesh and animation controller |
 | `Assets/_Game/{Scenes,Prefabs,Art,Data,Animations,Audio,Resources}` | Generated. Never hand-edit; committed to git |
 | `Assets/_Game/ArtSource/`, `Assets/_Game/Shaders/` | Hand-made input: rigged characters, ground pictures, shaders |
@@ -29,7 +29,7 @@ Common changes:
 | Difficulty and pacing | `Endless/EndlessModeConfig.cs` (the builder resets the asset to the code's values), `RoomFiller.cs` | compile |
 | A room | `Editor/EndlessRooms.cs` | `Tools/RoomCheck`, then rebuild |
 | Menus or HUD | `Editor/ShadowStrikeUIBuilder.cs`, `EndlessHudBuilder.cs`, `UiKit.cs` | rebuild |
-| Looks, weapons in hand, skins | `Editor/CharacterLooks.cs`, `Level/SkinShop.cs` | rebuild |
+| Looks, weapons in hand, skins | `Editor/CharacterLooks.cs`, `Progress/SkinShop.cs` | rebuild |
 | A setting | `Core/Preferences.cs`, `UI/SettingRow.cs`, `SettingsRows` in the UI builder | rebuild |
 
 ## Building and checking

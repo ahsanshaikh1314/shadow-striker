@@ -1,8 +1,7 @@
 ﻿using System.Collections.Generic;
-using ShadowStrike.Core;
 using UnityEngine;
 
-namespace ShadowStrike.Level
+namespace ShadowStrike.Core
 {
     /// <summary>
     /// Small grid pathfinder over one level, used by guards that leave their posts.
