@@ -136,7 +136,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 
 **How it fits together:** `Loadout` holds the weapon and the cards and is the run's `IBlade` (`RunModifiers.Active.Blade`, null in the tutorial). `GuardBase` asks it whether a guard may be struck from the front, how hard a strike lands, and tells it when one has. Lasting effects are added up afresh by `Loadout.Recompute` whenever anything changes; passing ones (`Card.Live`) every frame. Harm that is not the blade goes through `GuardBase.Jolt`, which holds a guard up for half a second instead of throwing it.
 
-**Poison, slows, decoys and traits** live on the guard (`Guards/GuardStatus.cs`). Poison ticks through `Sap`; slows and traits scale the time a guard acts by (`Tempo`); a decoy is handed to its `VisionSensor`, so every guard that uses its sensor goes for it.
+**Poison, slows, decoys and traits** live on the guard (`Guards/GuardBase.Status.cs`). Poison ticks through `Sap`; slows and traits scale the time a guard acts by (`Tempo`); a decoy is handed to its `VisionSensor`, so every guard that uses its sensor goes for it.
 
 **To add a card**, write its class next to the others, with its numbers beside its words, and list it in `CardCatalog`.
 

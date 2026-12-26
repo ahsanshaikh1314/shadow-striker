@@ -4,6 +4,8 @@ All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind
 
 ## Shared behaviour (`GuardBase`)
 
+One class in several files in `Guards/`: `GuardBase.cs` (fields, the frame's update, reset and pooling), then `.Movement` (patrols, paths), `.Errands` (alarm, noises, searching), `.Strikes` (being struck by the player), `.Damage` (health, stuns, death), `.Status` (poison, slows, champion traits) and `.Animation` (legs, chest and head).
+
 - **Sight** (`VisionSensor`): range, half angle, then a linecast at eye height against `Obstacle` (glass is see-through). Hidden players are never seen. Checked every 5 physics ticks, staggered.
 - **Auto-kill:** within 1.5 m with no wall or glass between, landing 0.06 s after it begins (times the weapon's `WindUp`). Hard mode needs the player behind the guard; endless normal mode and the tutorial allow any side (`RunModifiers.AnySide`). From a hiding spot: any side and 1.8 m, unless the guard has already been hit. A red ring flashes under the guard as the blow lands.
 - **Toughness:** ordinary guards 1 hit, armoured 2 (shown as pips), bosses 1 (levels 1-4), 2 (5-9), 3 (10+). Surviving a hit throws the guard back up to 1.5 m and leaves it untouchable for 0.55 s, facing the attacker, after which it fights or searches.
