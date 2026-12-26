@@ -1,4 +1,5 @@
-<!-- Approved by the project owner on 2026-12-25. Update the phase table as phases are finished. -->
+<!-- Approved by the project owner on 2026-12-25. -->
+> **Historical.** All phases are built and much has changed since. For current behaviour read [endless.md](endless.md) and [project-state.md](project-state.md).
 
 # Shadow Strike: endless mode as a roguelike
 

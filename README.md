@@ -6,7 +6,7 @@ Mobile 3D stealth-assassin game built with Unity 6 (`6000.6.6f1`), URP, targetin
 
 1. Open the project in Unity `6000.6.6f1`.
 2. Run **Shadow Strike > Build Everything (Full Setup)**. It configures tags, layers and Android settings, then generates all data, prefabs, scenes (`MainMenu`, `Level_01`-`Level_15`, `EndlessMode`) and adds them to the build.
-3. Open `Assets/_Game/Scenes/MainMenu.unity` and press **Play**. Drag in the bottom third to move (or use `WASD`/arrows); drag the Chime button to aim.
+3. Open `Assets/_Game/Scenes/MainMenu.unity` and press **Play**. Drag in the bottom third to move (or use `WASD`/arrows); drag the Chime button to aim. The menu's PLAY starts endless mode, which is what is being worked on; the campaign is on hold.
 
 ## Code (`Assets/_Game/Scripts/`)
 
@@ -25,4 +25,4 @@ Never hand-edit generated assets: change a builder and rebuild. After changing a
 
 ## Documentation
 
-Start with [docs/project-state.md](docs/project-state.md). See also [guards](docs/guards.md), [player](docs/player.md), [levels](docs/levels.md), [hazards](docs/hazards.md), [build pipeline](docs/build-pipeline.md), [verification](docs/verification.md) and [asset licences](LICENSES.md).
+Start with [docs/project-state.md](docs/project-state.md), then [docs/handoff.md](docs/handoff.md) for how to work on it. See also [endless mode](docs/endless.md), [asset generation](docs/asset-generation.md), [guards](docs/guards.md), [player](docs/player.md), [levels](docs/levels.md), [hazards](docs/hazards.md), [build pipeline](docs/build-pipeline.md), [verification](docs/verification.md) and [asset licences](LICENSES.md).

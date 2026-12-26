@@ -49,6 +49,8 @@ With the editor open there may not be memory for a second Unity. To only compile
 
 The in-game test scripts lived in temporary session folders and are not in the repository.
 
+Before copying generated folders back, mirror the real ones into the scratch copy (or check `git status`), so that a rebuild does not overwrite changes someone else has made.
+
 ## Performance
 
 One test run takes about 1.7 GB of memory. Check what is free before running two at once.

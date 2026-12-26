@@ -13,7 +13,7 @@ The following folders are third-party source packs under `Assets/`. They are not
 
 ## Quick-Lookup Folder
 
-`Possible Assets/` holds the original models: the four characters are rigged from here by `Tools/CharacterRig`, and the spider (turrets) and Shanks (shrine statues) are copied to `Assets/_Game/ArtSource/`. It comes with reference screenshots in `Possible Assets/images/`. It is not under `Assets/`, is not imported into Unity by path alone, and should not be assumed to be runtime-ready or compatible.
+`Possible Assets/` holds the original models: the four characters are rigged from here by `Tools/CharacterRig` (the stylized ninja is no longer used in the game), and the spider (turrets) and Shanks (shrine statues) are copied to `Assets/_Game/ArtSource/`. It comes with reference screenshots in `Possible Assets/images/`. It is not under `Assets/`, is not imported into Unity by path alone, and should not be assumed to be runtime-ready or compatible.
 
 | Candidate file | Matching lookup image |
 |---|---|
