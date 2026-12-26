@@ -70,7 +70,7 @@ namespace ShadowStrike.Core
         {
             CurrentState = GameState.Playing;
             Time.timeScale = 1f;
-            GameEvents.RaiseLevelStarted();
+            GameEvents.RaiseRunStarted();
         }
 
         private void ApplyMobilePerformanceBudget()
@@ -110,7 +110,7 @@ namespace ShadowStrike.Core
             }
         }
 
-        public void TriggerFail()
+        public void FailRun()
         {
             if (CurrentState != GameState.Playing)
             {
@@ -119,7 +119,7 @@ namespace ShadowStrike.Core
 
             CurrentState = GameState.Failed;
             Time.timeScale = 1f;
-            GameEvents.RaiseLevelFailed();
+            GameEvents.RaiseRunFailed();
         }
 
         public void PauseGame()
@@ -153,7 +153,7 @@ namespace ShadowStrike.Core
         }
 
         /// <summary>Puts everything back where it was, without loading the scene again.</summary>
-        public void RestartLevel()
+        public void RestartRun()
         {
             _isModalSuspended = false;
             Time.timeScale = 1f;
@@ -173,7 +173,7 @@ namespace ShadowStrike.Core
 
             CurrentState = GameState.Playing;
             GameEvents.RaiseGamePausedChanged(false);
-            GameEvents.RaiseLevelStarted();
+            GameEvents.RaiseRunStarted();
         }
 
         public void LoadMainMenu()

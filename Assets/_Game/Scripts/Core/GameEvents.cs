@@ -13,8 +13,8 @@ namespace ShadowStrike.Core
         public static event Action<int> OnPlayerHit;
         public static event Action<bool> OnPlayerHiddenChanged;
         public static event Action<bool> OnGuardKilled;
-        public static event Action OnLevelStarted;   // a scene has begun, or begun again
-        public static event Action OnLevelFailed;    // the player is down
+        public static event Action OnRunStarted;   // a run (or the tutorial) has begun, or begun again
+        public static event Action OnRunFailed;    // the player is down
         public static event Action<bool> OnGamePausedChanged;
         public static event Action OnPlayerSpotted;
         public static event Action OnPlayerHealed;
@@ -35,8 +35,8 @@ namespace ShadowStrike.Core
             OnPlayerHit = null;
             OnPlayerHiddenChanged = null;
             OnGuardKilled = null;
-            OnLevelStarted = null;
-            OnLevelFailed = null;
+            OnRunStarted = null;
+            OnRunFailed = null;
             OnGamePausedChanged = null;
             OnPlayerSpotted = null;
             OnPlayerHealed = null;
@@ -55,8 +55,8 @@ namespace ShadowStrike.Core
         public static void RaisePlayerHit(int damage) => OnPlayerHit?.Invoke(damage);
         public static void RaisePlayerHiddenChanged(bool isHidden) => OnPlayerHiddenChanged?.Invoke(isHidden);
         public static void RaiseGuardKilled(bool isBoss) => OnGuardKilled?.Invoke(isBoss);
-        public static void RaiseLevelStarted() => OnLevelStarted?.Invoke();
-        public static void RaiseLevelFailed() => OnLevelFailed?.Invoke();
+        public static void RaiseRunStarted() => OnRunStarted?.Invoke();
+        public static void RaiseRunFailed() => OnRunFailed?.Invoke();
         public static void RaiseGamePausedChanged(bool isPaused) => OnGamePausedChanged?.Invoke(isPaused);
         public static void RaisePlayerSpotted() => OnPlayerSpotted?.Invoke();
         public static void RaisePlayerHealed() => OnPlayerHealed?.Invoke();

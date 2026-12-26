@@ -160,7 +160,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnDraftOpened += HandleDraftOpened;
             EndlessEvents.OnStatusesChanged += HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged += HandleObjectiveChanged;
-            GameEvents.OnLevelStarted += HandleLevelStarted;
+            GameEvents.OnRunStarted += HandleRunStarted;
             GameEvents.OnPlayerHit += HandlePlayerHit;
             GameEvents.OnGamePausedChanged += HandlePaused;
         }
@@ -180,7 +180,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnDraftOpened -= HandleDraftOpened;
             EndlessEvents.OnStatusesChanged -= HandleStatusesChanged;
             EndlessEvents.OnObjectiveChanged -= HandleObjectiveChanged;
-            GameEvents.OnLevelStarted -= HandleLevelStarted;
+            GameEvents.OnRunStarted -= HandleRunStarted;
             GameEvents.OnPlayerHit -= HandlePlayerHit;
             GameEvents.OnGamePausedChanged -= HandlePaused;
         }
@@ -309,7 +309,7 @@ namespace ShadowStrike.Endless
             hurtFlash.color = flash;
         }
 
-        private void HandleLevelStarted()
+        private void HandleRunStarted()
         {
             if (nightmareRoot != null) nightmareRoot.SetActive(false);
             CloseDraft();

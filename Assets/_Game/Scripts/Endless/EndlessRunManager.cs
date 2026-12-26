@@ -84,7 +84,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnRoomEntered += HandleRoomEntered;
             EndlessEvents.OnGateOpened += HandleGateOpened;
             EndlessEvents.OnPrizeTaken += HandlePrizeTaken;
-            GameEvents.OnLevelFailed += HandleLevelFailed;
+            GameEvents.OnRunFailed += HandleRunFailed;
             EndlessEvents.OnBossWarning += HandleBossWarning;
             EndlessEvents.OnBossBeaten += HandleBossBeaten;
             GameEvents.OnLeaving += Leave;
@@ -98,7 +98,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnRoomEntered -= HandleRoomEntered;
             EndlessEvents.OnGateOpened -= HandleGateOpened;
             EndlessEvents.OnPrizeTaken -= HandlePrizeTaken;
-            GameEvents.OnLevelFailed -= HandleLevelFailed;
+            GameEvents.OnRunFailed -= HandleRunFailed;
             EndlessEvents.OnBossWarning -= HandleBossWarning;
             EndlessEvents.OnBossBeaten -= HandleBossBeaten;
             GameEvents.OnLeaving -= Leave;
@@ -349,7 +349,7 @@ namespace ShadowStrike.Endless
         /// <summary>What a run pays, once, when it ends.</summary>
         public static int CoinsFor(int metres, int bosses) => metres / MetresPerCoin + bosses * CoinsPerBoss;
 
-        private void HandleLevelFailed()
+        private void HandleRunFailed()
         {
             RunSave.Clear();
             _saved = null;

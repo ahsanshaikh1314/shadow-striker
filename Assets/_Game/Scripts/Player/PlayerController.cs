@@ -121,9 +121,9 @@ namespace ShadowStrike.Player
             _flashPropBlock = new MaterialPropertyBlock();
         }
 
-        private void OnEnable() => GameEvents.OnLevelFailed += HandleLevelFailed;
+        private void OnEnable() => GameEvents.OnRunFailed += HandleRunFailed;
 
-        private void OnDisable() => GameEvents.OnLevelFailed -= HandleLevelFailed;
+        private void OnDisable() => GameEvents.OnRunFailed -= HandleRunFailed;
 
         private void Start()
         {
@@ -301,7 +301,7 @@ namespace ShadowStrike.Player
                 {
                     animator.SetBool(AnimDeadHash, true);
                 }
-                GameManager.Instance?.TriggerFail();
+                GameManager.Instance?.FailRun();
             }
         }
 
@@ -426,7 +426,7 @@ namespace ShadowStrike.Player
             }
         }
 
-        private void HandleLevelFailed()
+        private void HandleRunFailed()
         {
             if (animator != null)
             {

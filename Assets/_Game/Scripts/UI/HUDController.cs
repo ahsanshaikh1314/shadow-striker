@@ -150,8 +150,8 @@ namespace ShadowStrike.UI
             GameEvents.OnAbilitiesChanged += RefreshAbilities;
             GameEvents.OnPlayerHPChanged += HandleHPChanged;
             GameEvents.OnPlayerHiddenChanged += HandleHiddenChanged;
-            GameEvents.OnLevelStarted += HandleLevelStarted;
-            GameEvents.OnLevelFailed += HandleLevelFailed;
+            GameEvents.OnRunStarted += HandleRunStarted;
+            GameEvents.OnRunFailed += HandleRunFailed;
             GameEvents.OnGamePausedChanged += HandlePausedChanged;
         }
 
@@ -160,8 +160,8 @@ namespace ShadowStrike.UI
             GameEvents.OnAbilitiesChanged -= RefreshAbilities;
             GameEvents.OnPlayerHPChanged -= HandleHPChanged;
             GameEvents.OnPlayerHiddenChanged -= HandleHiddenChanged;
-            GameEvents.OnLevelStarted -= HandleLevelStarted;
-            GameEvents.OnLevelFailed -= HandleLevelFailed;
+            GameEvents.OnRunStarted -= HandleRunStarted;
+            GameEvents.OnRunFailed -= HandleRunFailed;
             GameEvents.OnGamePausedChanged -= HandlePausedChanged;
         }
 
@@ -174,10 +174,10 @@ namespace ShadowStrike.UI
             Bind(settingsBack, () => settingsPanel.SetActive(false));
             Bind(buffsButton, () => buffsPanel.SetActive(true));
             Bind(buffsBack, () => buffsPanel.SetActive(false));
-            Bind(pauseRestartButton, () => GameManager.Instance?.RestartLevel());
+            Bind(pauseRestartButton, () => GameManager.Instance?.RestartRun());
             Bind(pauseMenuButton, () => GameManager.Instance?.LoadMainMenu());
-            Bind(failOneTapRestartButton, () => GameManager.Instance?.RestartLevel());
-            Bind(failRetryButton, () => GameManager.Instance?.RestartLevel());
+            Bind(failOneTapRestartButton, () => GameManager.Instance?.RestartRun());
+            Bind(failRetryButton, () => GameManager.Instance?.RestartRun());
             Bind(failMenuButton, () => GameManager.Instance?.LoadMainMenu());
         }
 
@@ -186,7 +186,7 @@ namespace ShadowStrike.UI
             if (button != null) button.onClick.AddListener(action);
         }
 
-        private void HandleLevelStarted()
+        private void HandleRunStarted()
         {
             HideAllOverlays();
             // Cards belong to a run: the tutorial has none to show.
@@ -210,7 +210,7 @@ namespace ShadowStrike.UI
             if (buffsPanel != null) buffsPanel.SetActive(false);
         }
 
-        private void HandleLevelFailed()
+        private void HandleRunFailed()
         {
             HideAllOverlays();
             if (failPanel != null) _pendingPanel = StartCoroutine(ShowPanelRoutine(failPanel));

@@ -50,7 +50,7 @@ namespace ShadowStrike.Core
             GameEvents.OnPlayerSpotted += HandlePlayerSpotted;
             GameEvents.OnPlayerHealed += HandlePlayerHealed;
             GameEvents.OnPlayerHit += HandlePlayerHit;
-            GameEvents.OnLevelFailed += HandleLevelFailed;
+            GameEvents.OnRunFailed += HandleRunFailed;
         }
 
         private void OnDisable()
@@ -60,14 +60,14 @@ namespace ShadowStrike.Core
             GameEvents.OnPlayerSpotted -= HandlePlayerSpotted;
             GameEvents.OnPlayerHealed -= HandlePlayerHealed;
             GameEvents.OnPlayerHit -= HandlePlayerHit;
-            GameEvents.OnLevelFailed -= HandleLevelFailed;
+            GameEvents.OnRunFailed -= HandleRunFailed;
         }
 
         private void HandleGuardKilled(bool isBoss) => PlaySfx(killClip);
         private void HandlePlayerSpotted() => PlaySfx(spottedClip);
         private void HandlePlayerHealed() => PlaySfx(healClip);
         private void HandlePlayerHit(int damage) => PlaySfx(hitClip);
-        private void HandleLevelFailed() => PlaySfx(failClip);
+        private void HandleRunFailed() => PlaySfx(failClip);
 
         public void PlaySfx(AudioClip clip)
         {
