@@ -29,7 +29,7 @@ namespace ShadowStrike.Editor
                 Slash("Nodachi", (u, v, torn) => Edge(v, 0.88f, 0.09f) + 0.85f * Wake(u, v, 0.88f, 0.85f, torn))
             };
             art.smoke = StageKit.Soft("Mat_Smoke", StageKit.Picture("smoke_07"), Color.white, light: false, order: 5);
-            art.spark = StageKit.Soft("Mat_Spark", ShadowStrikeAssetBuilder.SoftSpot(), new Color(2.4f, 2.4f, 2.4f, 1f), light: true, order: 12);
+            art.spark = StageKit.Soft("Mat_Spark", MaterialBuilder.SoftSpot(), new Color(2.4f, 2.4f, 2.4f, 1f), light: true, order: 12);
             var iron = PropMesh.Matt("#23252F");
             art.bomb = new PropMesh().Ball(Vector3.zero, 0.2f, iron, 10).Ring(Vector3.zero, 0.202f, 0.045f, PropMesh.Glow(new Color(1f, 0.42f, 0.12f)), default, 14)
                 .Tube(new Vector3(0f, 0.21f, 0f), 0.06f, 0.05f, 0.07f, PropMesh.Matt("#6B7188")).Tube(new Vector3(0.02f, 0.29f, 0f), 0.012f, 0.012f, 0.12f, PropMesh.Matt("#8A6B44"), new Vector3(0f, 0f, -18f), 4)

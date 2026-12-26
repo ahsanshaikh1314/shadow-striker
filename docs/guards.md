@@ -1,6 +1,6 @@
 # Guards and enemies
 
-All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind lives in `FloorPlan.Vision`. Change builders, then run **Build Everything**.
+All numbers are the values written by `GuardDataBuilder`; sight per kind lives in `FloorPlan.Vision`. Change builders, then run **Build Everything**.
 
 ## Shared behaviour (`GuardBase`)
 
@@ -36,7 +36,7 @@ One class in several files in `Guards/`: `GuardBase.cs` (fields, the frame's upd
 | Gunner boss `B` | 8.5 m, 40° | Three-bullet fan (30), chases at 1.8 m/s inside its room |
 | Turret `turret` | 6.5 m, 22° | Sweeps ±45°, fires after 0.6 s, 15 damage, cannot be killed; some have a floor switch that turns them off for good |
 
-Each weapon has a shot of its own (`ShadowStrikeAssetBuilder.BuildProjectilePrefab`): bullet, rifle tracer, arrow, dart, turret bolt, spinning blade. A `Projectile` sweeps the ground it covers each frame, so speed cannot carry it through anyone.
+Each weapon has a shot of its own (`ProjectileBuilder.BuildProjectilePrefab`): bullet, rifle tracer, arrow, dart, turret bolt, spinning blade. A `Projectile` sweeps the ground it covers each frame, so speed cannot carry it through anyone.
 
 ## Endless
 

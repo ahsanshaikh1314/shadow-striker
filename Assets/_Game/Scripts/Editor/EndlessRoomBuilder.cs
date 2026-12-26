@@ -22,12 +22,12 @@ namespace ShadowStrike.Editor
 
         public static List<EndlessChunkDefinition> BuildAll(string dataRoot, string prefabsRoot)
         {
-            _barrier = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
-            _lampLit = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampLit.mat", Bright(new Color(1f, 0.55f, 0.2f, 1f)), transparent: false);
-            _lampSpent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_LampSpent.mat", new Color(0.16f, 0.17f, 0.22f, 1f), transparent: false);
-            _gold = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Seal.mat", new Color(1f, 0.78f, 0.25f, 1f), transparent: false);
-            _goldUsed = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_SwitchUsed.mat", new Color(0.3f, 0.33f, 0.4f, 1f), transparent: false);
-            _accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Zone_1_Accent.mat", Bright(Zones[0].Accent), transparent: false);
+            _barrier = MaterialBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
+            _lampLit = MaterialBuilder.CreateUnlitMaterial("Mat_Endless_LampLit.mat", Bright(new Color(1f, 0.55f, 0.2f, 1f)), transparent: false);
+            _lampSpent = MaterialBuilder.CreateUnlitMaterial("Mat_Endless_LampSpent.mat", new Color(0.16f, 0.17f, 0.22f, 1f), transparent: false);
+            _gold = MaterialBuilder.CreateUnlitMaterial("Mat_Endless_Seal.mat", new Color(1f, 0.78f, 0.25f, 1f), transparent: false);
+            _goldUsed = MaterialBuilder.CreateUnlitMaterial("Mat_SwitchUsed.mat", new Color(0.3f, 0.33f, 0.4f, 1f), transparent: false);
+            _accent = MaterialBuilder.CreateUnlitMaterial("Mat_Zone_1_Accent.mat", Bright(Zones[0].Accent), transparent: false);
 
             StageKit.Begin();
             var rooms = new List<EndlessChunkDefinition>();
@@ -68,16 +68,16 @@ namespace ShadowStrike.Editor
             for (int i = 0; i < Zones.Length; i++)
             {
                 ZoneColours zone = Zones[i];
-                Texture2D palette = ShadowStrikeAssetBuilder.CreatePaletteTexture($"Palette_Zone_{i + 1}.png", new Dictionary<int, Color>
+                Texture2D palette = MaterialBuilder.CreatePaletteTexture($"Palette_Zone_{i + 1}.png", new Dictionary<int, Color>
                 {
                     { StageKit.Wall, zone.Wall }, { StageKit.Trim, zone.Wall * 0.78f },
                     { StageKit.Ridge, zone.Wall * 1.35f }, { StageKit.Crate, zone.Crate }, { StageKit.Frame, zone.Crate * 0.55f }, { StageKit.Gate, zone.Gate }, { StageKit.Glow, zone.Accent }
                 });
                 looks[i] = new ZoneLook
                 {
-                    rooms = ShadowStrikeAssetBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette, zone.Earth),
+                    rooms = MaterialBuilder.CreateLitMaterial($"Mat_Zone_{i + 1}.mat", palette, zone.Earth),
                     ground = StageKit.Ground($"Mat_Zone_{i + 1}_Ground", zone.Stone, zone.Gravel, zone.Earth),
-                    accent = ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", Bright(zone.Accent), transparent: false),
+                    accent = MaterialBuilder.CreateUnlitMaterial($"Mat_Zone_{i + 1}_Accent.mat", Bright(zone.Accent), transparent: false),
                     outside = StageKit.Ground($"Mat_Zone_{i + 1}_Outside", Color.Lerp(zone.Stone, zone.Earth, 0.5f) * 1.1f, zone.Earth * 1.6f, zone.Earth * 1.15f),
                     light = zone.Light,
                     background = zone.Background
@@ -308,7 +308,7 @@ namespace ShadowStrike.Editor
 
         private static void BuildShrine(GameObject root, Transform things, FloorPlan plan)
         {
-            Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.025f), transparent: true);
+            Material stone = MaterialBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.025f), transparent: true);
             Transform altar = Child(things, "Altar");
             altar.position = new Vector3(plan.Altar.X, 0f, plan.Altar.Z);
             PlanGeometry.Primitive("Circle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.02f, 0f), new Vector3(7.4f, 0.01f, 7.4f));
@@ -374,7 +374,7 @@ namespace ShadowStrike.Editor
         }
 
         private static Material Prize(string name, RewardType reward) =>
-            ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_Prize_{name}.mat", RewardPedestal.ColourOf(reward), transparent: false);
+            MaterialBuilder.CreateUnlitMaterial($"Mat_Prize_{name}.mat", RewardPedestal.ColourOf(reward), transparent: false);
 
         private static Transform Icon(Transform parent, string name) => Child(parent, name);
 
@@ -384,7 +384,7 @@ namespace ShadowStrike.Editor
             obj.transform.SetParent(parent, false);
             obj.transform.SetPositionAndRotation(position, Quaternion.Euler(CameraTilt, 0f, 0f));
             TextMeshPro text = obj.GetComponent<TextMeshPro>();
-            text.font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
+            text.font = FontBuilder.GetOrCreateTmpFont();
             text.fontSize = size;
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
@@ -480,7 +480,7 @@ namespace ShadowStrike.Editor
                 Color theme = i == 0 ? CrimsonWarning : AzureWarning;
                 Theme(pair[i], i == 0 ? "Crimson" : "Azure", theme);
                 // The whirl's flight lines: the warning's own shader, but with hardly any edge to it.
-                Material spokes = ShadowStrikeAssetBuilder.CreateSightMaterial($"Mat_Endless_Spoke_{(i == 0 ? "Crimson" : "Azure")}.mat",
+                Material spokes = MaterialBuilder.CreateSightMaterial($"Mat_Endless_Spoke_{(i == 0 ? "Crimson" : "Azure")}.mat",
                     new Color(theme.r, theme.g, theme.b, 0.36f), "Shadow Strike/Warning");
                 spokes.SetFloat("_Rim", 0.14f);
                 Set(pair[i], "spokeMaterial", spokes);
@@ -580,8 +580,8 @@ namespace ShadowStrike.Editor
             foreach (PuppetCopy copy in copies) Theme(copy, "Puppeteer", magenta); // their bombs are the same as its own
             Set(boss, "guns", guns.ToArray());
             Set(boss, "mineMaterial", bomb);
-            Set(boss, "printMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.62f, 0.5f, 0.72f, 0.42f), transparent: true));
-            Set(boss, "threadMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Thread.mat", new Color(2.6f, 0.55f, 2.4f, 1f), transparent: false)); // bright enough to bloom
+            Set(boss, "printMaterial", MaterialBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.62f, 0.5f, 0.72f, 0.42f), transparent: true));
+            Set(boss, "threadMaterial", MaterialBuilder.CreateUnlitMaterial("Mat_Endless_Thread.mat", new Color(2.6f, 0.55f, 2.4f, 1f), transparent: false)); // bright enough to bloom
             return boss;
         }
 
@@ -590,7 +590,7 @@ namespace ShadowStrike.Editor
         // Each boss marks the floor, and strikes it, in its own colour.
         private static void Theme(GuardBase guard, string name, Color colour)
         {
-            Set(guard, "telegraphMaterial", ShadowStrikeAssetBuilder.CreateSightMaterial($"Mat_Warning_{name}.mat",
+            Set(guard, "telegraphMaterial", MaterialBuilder.CreateSightMaterial($"Mat_Warning_{name}.mat",
                 new Color(colour.r, colour.g, colour.b, 0.45f), "Shadow Strike/Warning"));
         }
 
@@ -612,7 +612,7 @@ namespace ShadowStrike.Editor
             body.FindProperty("animator").objectReferenceValue = ShadowStrikeAnimationBuilder.AttachCharacter(visual, role);
             body.ApplyModifiedPropertiesWithoutUndo();
             PlanGeometry.Primitive("KindMarker", PrimitiveType.Cube, visual,
-                ShadowStrikeAssetBuilder.CreateUnlitMaterial($"Mat_BossMarker_{ColorUtility.ToHtmlStringRGB(marker)}.mat", marker, transparent: false),
+                MaterialBuilder.CreateUnlitMaterial($"Mat_BossMarker_{ColorUtility.ToHtmlStringRGB(marker)}.mat", marker, transparent: false),
                 new Vector3(0f, CharacterLooks.TopOf(role) + 0.35f, 0f), Vector3.one * 0.24f, new Vector3(45f, 0f, 45f));
             foreach (Transform part in visual.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = obj.layer;
             return guard;

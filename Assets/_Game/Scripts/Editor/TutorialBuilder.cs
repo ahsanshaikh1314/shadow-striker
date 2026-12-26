@@ -110,7 +110,7 @@ namespace ShadowStrike.Editor
             foreach (FloorPlan.Guard planned in plan.Guards) guards.Add(Guard(planned, things));
 
             // The gates look and stop sight as endless mode's do.
-            Material bars = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
+            Material bars = MaterialBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
             var gates = new GameObject[GateLines.Length];
             for (int i = 0; i < gates.Length; i++)
             {

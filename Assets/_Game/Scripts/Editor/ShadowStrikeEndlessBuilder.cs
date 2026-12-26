@@ -121,7 +121,7 @@ namespace ShadowStrike.Editor
         }
 
         private static Material CreateUnlitMaterial(string fileName, Color color, bool transparent) =>
-            ShadowStrikeAssetBuilder.CreateUnlitMaterial(fileName, color, transparent);
+            MaterialBuilder.CreateUnlitMaterial(fileName, color, transparent);
 
         // Cloud seen from above: solid at the back, breaking into wisps toward the front edge (top of the
         // picture). It tiles sideways, so it can roll for ever.
@@ -463,6 +463,6 @@ namespace ShadowStrike.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        private static TMP_FontAsset LoadTmpFont() => ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
+        private static TMP_FontAsset LoadTmpFont() => FontBuilder.GetOrCreateTmpFont();
     }
 }

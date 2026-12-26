@@ -38,7 +38,7 @@ namespace ShadowStrike.Editor
 
         public static void Prepare()
         {
-            _font = ShadowStrikeAssetBuilder.GetOrCreateTmpFont();
+            _font = FontBuilder.GetOrCreateTmpFont();
             Directory.CreateDirectory(ArtRoot);
             AssetDatabase.Refresh();
 

@@ -1,5 +1,9 @@
 # Asset Generation
 
+## Where the asset builder's work is
+
+`ShadowStrikeAssetBuilder.BuildAllAssetsAndPrefabs` runs the steps in order; each is made by a builder in `Editor/`: `MaterialBuilder` (palette, materials, palette meshes), `FontBuilder`, `GuardDataBuilder` (guard and weapon numbers), `ProjectileBuilder`, `PlayerPrefabBuilder` (player and skins), `GuardPrefabBuilder`, `HazardPrefabBuilder` (turrets, switches, lasers, hiding spots) and `PrefabKit` (small shared parts).
+
 ## Palette and UVs
 
 Palette 64×64; 4×4 16×16 cells, row 0 bottom.
@@ -21,7 +25,7 @@ Palette meshes clone primitives; all UVs pin to cell center: `((index % 4 + .5)/
 `UiKit` cuts the pieces out of the Bloodlines pack (framed buttons with pressed and disabled faces, pointed bars redrawn to size, rings that fill, square icon frames, check boxes, frames) and icons out of the Modern GDR sheet, all into `Art/UI/`, and has a function for each kind of widget. `ShadowStrikeUIBuilder` lays out `GameHUD` (with the pause menu's settings and the death panel), the main menu, its skins, settings, records and buff tree pages; `EndlessHudBuilder` endless mode's HUD, cards and summary. Colours are in `Scripts/UI/UITheme.cs`; rebuild after changing them.
 
 - **Style:** one framed red button to a screen, everything else grey; numbers and icons before words; in a run only thin lines and bare numbers, with one soft shade along the top edge instead of plates. Cards say what they do in six words or fewer.
-- The font is Ibarra Real Nova SemiBold (`GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it. The owner has ruled out the pack's gothic font and Jost.
+- The font is Ibarra Real Nova SemiBold (`FontBuilder.GetOrCreateTmpFont`), made once and then kept, with LiberationSans behind it. The owner has ruled out the pack's gothic font and Jost.
 - `PortraitBuilder` photographs bosses and skins from their models. It needs a graphics card, so a `-nographics` build keeps the pictures it finds.
 - `MenuStageBuilder` builds the corridor behind the menu, with the worn skin in it, and picks the menus' sounds (`Resources/UiSounds.asset`; any button with `PressFeedback` plays them).
 

@@ -249,7 +249,7 @@ namespace ShadowStrike.Editor
             {
                 if (byId.TryGetValue(item.Colour, out List<TurretHazard> wired))
                 {
-                    ShadowStrikeAssetBuilder.CreateSwitch(Things, new Vector3(item.X, 0f, item.Z), wired);
+                    HazardPrefabBuilder.CreateSwitch(Things, new Vector3(item.X, 0f, item.Z), wired);
                 }
             }
         }
@@ -257,7 +257,7 @@ namespace ShadowStrike.Editor
         public GameObject Pool(FloorPlan.Area area)
         {
             Material slime = StageKit.Liquid("Mat_PoisonPool", new Color(0.36f, 0.78f, 0.16f, 0.62f));
-            Material bubble = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Poison.mat", new Color(0.55f, 1.5f, 0.4f, 1f), transparent: false);
+            Material bubble = MaterialBuilder.CreateUnlitMaterial("Mat_Poison.mat", new Color(0.55f, 1.5f, 0.4f, 1f), transparent: false);
             GameObject root = new GameObject("PoisonPool");
             root.transform.SetParent(Things, false);
             root.transform.position = new Vector3(area.X, 0f, area.Z);
@@ -284,8 +284,8 @@ namespace ShadowStrike.Editor
         public GameObject Plate(FloorPlan.Area area)
         {
             const float BoltHeight = 6f;
-            Material glow = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_ThunderPlate.mat", new Color(0.4f, 0.6f, 1f, 0.4f), transparent: true);
-            Material flash = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_ThunderBolt.mat", new Color(0.88f, 0.95f, 1f, 1f), transparent: false);
+            Material glow = MaterialBuilder.CreateUnlitMaterial("Mat_ThunderPlate.mat", new Color(0.4f, 0.6f, 1f, 0.4f), transparent: true);
+            Material flash = MaterialBuilder.CreateUnlitMaterial("Mat_ThunderBolt.mat", new Color(0.88f, 0.95f, 1f, 1f), transparent: false);
             GameObject root = new GameObject("ThunderPlate");
             root.transform.SetParent(Things, false);
             root.transform.position = new Vector3(area.X, 0f, area.Z);
