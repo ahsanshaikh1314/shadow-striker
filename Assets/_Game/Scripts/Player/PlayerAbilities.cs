@@ -45,8 +45,11 @@ namespace ShadowStrike.Player
         private readonly List<GuardBase> _targets = new List<GuardBase>();
         private readonly List<GuardBase> _swept = new List<GuardBase>();
 
+        /// <summary>When set, the super cast is this one whatever is equipped. For the tutorial.</summary>
+        public SuperType? Lesson { get; set; }
+
         // Endless mode hands out its own; what was bought with coins stays in the campaign.
-        private static SuperType Super => RunModifiers.Active.IsEndlessMode ? RunModifiers.Active.Super : SuperShop.Equipped;
+        private SuperType Super => Lesson ?? (RunModifiers.Active.IsEndlessMode ? RunModifiers.Active.Super : SuperShop.Equipped);
 
         public int Charges { get; private set; } = ChargesPerLevel;
         public int Meter { get; private set; }

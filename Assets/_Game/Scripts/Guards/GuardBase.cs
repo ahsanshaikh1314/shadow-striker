@@ -162,6 +162,13 @@ namespace ShadowStrike.Guards
         public bool HasBody => CurrentState == GuardState.Dead && _leftBody;
         /// <summary>Hunting whoever struck it.</summary>
         public bool IsSearching => _errand == Errand.Search;
+        /// <summary>Gone to see what made a noise.</summary>
+        public bool IsInvestigating => _errand == Errand.Investigate;
+        /// <summary>
+        /// When set, the automatic strike only lands while this says so. The tutorial holds a guard back with it
+        /// until what that guard is there to teach has been done.
+        /// </summary>
+        public System.Func<bool> StrikeRule { get; set; }
         /// <summary>True while nothing can hurt the guard, such as a Ninja mid-dash.</summary>
         public bool IsInvulnerable => _reactTimer > 0f || IsShielded || IsGuarding;
         /// <summary>True while a guard that was just hit cannot be hit again, without being stopped by it.</summary>
@@ -1338,7 +1345,7 @@ namespace ShadowStrike.Guards
 
         private void EvaluateAutoKill()
         {
-            bool eligible = IsPlayerInBackArcAndRange() && CanBeAutoKilled();
+            bool eligible = (StrikeRule == null || StrikeRule()) && IsPlayerInBackArcAndRange() && CanBeAutoKilled();
             SetTargetRingActive(eligible);
 
             if (eligible)

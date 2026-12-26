@@ -21,7 +21,7 @@
 
 ## Tutorial
 
-`TutorialBuilder` makes `Tutorial.unity`, a corridor of six rooms (plan inside the builder) with a gate after each lesson; `TutorialDirector` runs it and the player cannot fall there. PLAY leads to it only for someone with no run behind them (`TutorialProgress`, records and saved run). SKIP or F9 leaves it, F9 in the menu turns it off, TUTORIAL in the menu replays it, and resetting progress makes the player new again.
+`TutorialBuilder` makes `Tutorial.unity`, a corridor of six rooms (plan inside the builder) with a gate after each lesson; `TutorialDirector` runs it and the player cannot fall there. Each lesson's guard carries a `GuardBase.StrikeRule`, so it can only be taken the way it teaches, and the lesson's super is Shadow Flurry (`PlayerAbilities.Lesson`) so that it takes all three; a run's own Shadow Dash takes one. PLAY leads to it only for someone with no run behind them (`TutorialProgress`, records and saved run). SKIP or F9 leaves it, F9 in the menu turns it off, TUTORIAL in the menu replays it, and resetting progress makes the player new again.
 
 ## Screen and controls
 

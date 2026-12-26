@@ -4,6 +4,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Tutorial can't be skipped by accident:** the steam guard can only be struck from the steam, the chime guard only once the chime has drawn him, and the last three only by the super, which takes all of them there. The words follow what the guard is doing.
 - **Tutorial:** a new player's first PLAY walks them through walking, striking, steam, the chime, the dash and the super, then the card schools. SKIP or F9 leaves it; F9 in the menu turns it off; the menu's TUTORIAL button replays it.
 - **Nightmare has a face:** a full screen for each rank (number, name, newcomer, what changes), NIGHTMARE II and a red mark on the HUD, and a NIGHTMARES page behind the records.
 - **Boss colours:** each boss marks the floor in its own colour, and every floor strike flashes, throws sparks and, on circles, sends a ring out. The ring at a Twin's feet during a whirl now cuts.

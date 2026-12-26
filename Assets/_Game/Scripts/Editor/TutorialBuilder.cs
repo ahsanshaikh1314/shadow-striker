@@ -45,9 +45,9 @@ namespace ShadowStrike.Editor
             box -2.6 33 1.2 1.2
             box 2.6 33 1.2 1.2
             laser 0 49 7.6
-            look S -1.6 61 N
-            look S 1.6 61 N
-            look S 0 63.5 N";
+            look S -1 59.3 N
+            look S 1 59.3 N
+            look S 0 60.2 N";
 
         private static readonly float[] GateLines = { 8f, 18f, 30f, 44f, 54f };
 

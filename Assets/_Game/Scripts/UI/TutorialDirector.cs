@@ -14,6 +14,9 @@ namespace ShadowStrike.UI
     /// Runs the tutorial: one thing to learn at a time down a corridor, each behind a gate that opens once the one
     /// before is done, and at the end a word about the cards of endless mode. It can be left at any time, by the
     /// SKIP button or F9. The player cannot fall here. The scene is laid out by TutorialBuilder.
+    ///
+    /// No lesson can be skipped over by accident: each guard can only be struck the way it is there to teach
+    /// (from the steam, after the chime, or by the super alone).
     /// </summary>
     [DefaultExecutionOrder(100)] // after GameManager, which starts the clock
     public class TutorialDirector : MonoBehaviour
@@ -22,6 +25,7 @@ namespace ShadowStrike.UI
 
         private const float MovedFar = 3.5f;   // metres walked before the first gate opens
         private const float CardsAfter = 1.4f; // seconds to watch the super land
+        private const float HeardWithin = 1.5f; // of a throw, after which he plainly did not hear it
 
         [Header("The corridor")]
         [Tooltip("Opened in turn, as Move, Strike, Steam, Chime and Dash are done.")]
@@ -57,6 +61,8 @@ namespace ShadowStrike.UI
         private bool _dashed;
         private int _charges;
         private float _wait;
+        private bool _lured;    // the chime has drawn its guard off, which is what lets him be struck
+        private float _thrownAt;
 
         private void Start()
         {
@@ -64,6 +70,11 @@ namespace ShadowStrike.UI
             _abilities = _player.GetComponent<PlayerAbilities>();
             _dash = _player.GetComponent<PlayerDash>();
             if (_dash != null) _dash.Ended += HandleDashed;
+            if (steamGuard != null) steamGuard.StrikeRule = () => _player.IsHidden;
+            if (chimeGuard != null) chimeGuard.StrikeRule = () => _lured;
+            foreach (GuardBase guard in superGuards) if (guard != null) guard.StrikeRule = () => false;
+            // The super of a run takes one guard. The lesson's takes all three, so none is left standing.
+            _abilities.Lesson = SuperType.ShadowFlurry;
             beginButton.onClick.AddListener(Begin);
             playButton.onClick.AddListener(Leave);
             skipButton.onClick.AddListener(Leave);
@@ -119,7 +130,8 @@ namespace ShadowStrike.UI
                 case Step.Chime:
                     _abilities.Restore(2, _abilities.Meter);
                     _charges = _abilities.Charges;
-                    Say("CHIME", "Drag the bell to one side of him, let go");
+                    _thrownAt = -1f;
+                    Say("CHIME", "Only the bell opens him. Drag it beside him");
                     break;
                 case Step.Dash:
                     _dashed = false;
@@ -127,7 +139,7 @@ namespace ShadowStrike.UI
                     break;
                 case Step.Super:
                     _abilities.FillMeter();
-                    Say("SUPER", "Unseen kills charge it. Get close and tap");
+                    Say("SUPER", "Unseen kills charge it. Get close to all three, tap");
                     break;
                 case Step.Cards:
                     _wait = CardsAfter;
@@ -188,7 +200,9 @@ namespace ShadowStrike.UI
                 case Step.Steam:
                     if (!Down(steamGuard))
                     {
-                        Say("STEAM", _player.IsHidden ? "Wait here. Strike as he passes" : "Stand in the steam: no one can see you");
+                        if (_player.IsHidden) Say("STEAM", "Wait here. Strike as he passes");
+                        else if (GuardBase.AnyoneAware) Say("SEEN!", "Get into the steam: he will lose you");
+                        else Say("STEAM", "Stand in the steam. Only from there can you take him");
                         return;
                     }
                     Open(2);
@@ -198,10 +212,7 @@ namespace ShadowStrike.UI
                 case Step.Chime:
                     if (!Down(chimeGuard))
                     {
-                        if (GuardBase.AnyoneAware) Say("SEEN!", "Break away. The chime needs you unseen");
-                        else if (_abilities.Charges < _charges) Say("NOW", "He went to look. Take his back");
-                        else Say("CHIME", "Drag the bell to one side of him, let go");
-                        if (_abilities.Charges == 0) _abilities.AddCharge(); // there is always another to try with
+                        Chime();
                         return;
                     }
                     Open(3);
@@ -220,10 +231,18 @@ namespace ShadowStrike.UI
                     break;
 
                 case Step.Super:
-                    bool used = _abilities.Meter < PlayerAbilities.MeterFull && !_abilities.Casting;
-                    if (!used && !System.Array.TrueForAll(superGuards, Down)) return;
-                    Enter(Step.Cards);
-                    Point(null);
+                    if (_abilities.Casting) return;
+                    if (System.Array.TrueForAll(superGuards, Down))
+                    {
+                        Enter(Step.Cards);
+                        return;
+                    }
+                    // Cast from too far off to reach them all: it is given again.
+                    if (_abilities.Meter < PlayerAbilities.MeterFull)
+                    {
+                        _abilities.FillMeter();
+                        Say("SUPER", "Again, on the ones still standing");
+                    }
                     break;
 
                 case Step.Cards:
@@ -234,6 +253,27 @@ namespace ShadowStrike.UI
                     GameManager.Instance?.SetModalSuspended(true);
                     break;
             }
+        }
+
+        // What is said follows what the guard is doing, so that it is never about something already past.
+        private void Chime()
+        {
+            if (_abilities.Charges < _charges) _thrownAt = Time.time; // a stone has just left the hand
+            if (chimeGuard.IsInvestigating) _lured = true;
+            if (_abilities.Charges == 0) _abilities.AddCharge();       // there is always another to try with
+            _charges = _abilities.Charges;
+
+            if (_lured)
+            {
+                Point(null);
+                if (chimeGuard.IsInvestigating) Say("NOW", "He went to look. Take his back");
+                else Say("NOW", "Get behind him and strike");
+                return;
+            }
+            Point(chimeButton);
+            if (GuardBase.AnyoneAware) Say("SEEN!", "Go back out of sight. The bell needs you unseen");
+            else if (_thrownAt < 0f) Say("CHIME", "Only the bell opens him. Drag it beside him");
+            else if (Time.time - _thrownAt > HeardWithin) Say("CHIME", "He did not hear that. Throw closer to him");
         }
 
         private static bool Down(GuardBase guard) => guard == null || guard.CurrentState == GuardState.Dead;
