@@ -73,6 +73,7 @@ namespace ShadowStrike.Endless
                 ClearMarks();
                 PlayAnimation("Strike");
                 CharacterVfxHelper.SpawnSlashArc(transform.position, transform.rotation, new Color(1f, 0.55f, 0.25f, 1f), CleaveRadius);
+                Impact(shape);
                 Strikes(shape, CleaveDamage);
                 if (blow < blows - 1) yield return Approach(2f, 6f, 0.2f);
             }
@@ -106,6 +107,7 @@ namespace ShadowStrike.Endless
             if (end != null && System.Array.IndexOf(pillars, end) >= 0)
             {
                 CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(1f, 0.85f, 0.4f, 1f), 14, 1f);
+                Impact(FloorShape.Disc(transform.position, 1.6f));
                 Open(StunSeconds);
                 yield return null;
                 yield break;
@@ -160,9 +162,7 @@ namespace ShadowStrike.Endless
                 bool struck = false;
                 for (int i = 0; i < count; i++)
                 {
-                    Vector3 way = Quaternion.Euler(0f, (i - (count - 1) * 0.5f) * WaveSpread, 0f) * aim;
-                    for (float along = 2f; along < ClearWay(way, WaveLength, 0.2f, out _); along += 2.2f)
-                        CharacterVfxHelper.SpawnSmokePuff(transform.position + way * along, new Color(1f, 0.55f, 0.25f, 1f), 3, 0.4f);
+                    Impact(lanes[i]); // the floor splits open along each
                     if (!struck) struck = Strikes(lanes[i], WaveDamage);
                 }
                 yield return Wait(0.25f);
@@ -176,7 +176,7 @@ namespace ShadowStrike.Endless
             yield return Wait(0.9f);
             ClearMarks();
             PlayAnimation("Strike");
-            CharacterVfxHelper.SpawnSmokePuff(shape.Origin, new Color(1f, 0.55f, 0.2f, 1f), 16, SlamRadius * 0.6f);
+            Impact(shape);
             Strikes(shape, SlamDamage, wallsShelter: false);
         }
     }

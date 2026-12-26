@@ -20,6 +20,7 @@ namespace ShadowStrike.Endless
         private const int Blades = 5;
         private const float BladeSpread = 14f;
         private const int Whirled = 10;
+        private const int SpinDamage = 12;      // the ring at its feet: the blades still in the twin's hands
         private const float SpokeStart = 1.8f;  // the faint lines the blades of a whirl will fly along:
         private const float SpokeEnd = 6f;      // from the edge of the ring at its feet to here,
         private const float SpokeWidth = 0.22f; // this wide
@@ -176,6 +177,11 @@ namespace ShadowStrike.Endless
                 ClearMarks();
                 PlayAnimation("Fire");
                 for (int i = 0; i < count; i++) Projectile.Spawn(bladePrefab, transform.position + ways[i] * 0.75f + Vector3.up, ways[i], blades);
+                // Whoever is inside the ring as they leave is cut.
+                FloorShape spin = FloorShape.Disc(transform.position, SpokeStart);
+                Impact(spin);
+                for (int i = 0; i < 4; i++) CharacterVfxHelper.SpawnSlashArc(transform.position, Quaternion.Euler(0f, i * 90f + start, 0f), new Color(1f, 0.55f, 0.75f, 1f), SpokeStart);
+                Strikes(spin, SpinDamage);
             }
         }
 

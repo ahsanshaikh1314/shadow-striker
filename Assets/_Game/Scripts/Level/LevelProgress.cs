@@ -114,6 +114,7 @@ namespace ShadowStrike.Level
             Wallet.Reset();
             SuperShop.Reset();
             SkinShop.Reset();
+            TutorialProgress.Reset(); // wiped clean, the player is new again
         }
     }
 }

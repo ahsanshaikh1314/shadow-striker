@@ -10,7 +10,6 @@ namespace ShadowStrike.Hazards
         private const float StepRadius = 0.8f;
 
         [SerializeField] private TurretHazard[] turrets = new TurretHazard[0];
-        [SerializeField] private Renderer plate;
         [SerializeField] private Material liveMaterial;
         [SerializeField] private Material usedMaterial;
 
@@ -32,7 +31,7 @@ namespace ShadowStrike.Hazards
             if (offset.sqrMagnitude > StepRadius * StepRadius) return;
 
             _used = true;
-            if (plate != null) plate.sharedMaterial = usedMaterial;
+            Light(usedMaterial);
             foreach (TurretHazard turret in turrets)
             {
                 if (turret != null) turret.PowerDown(float.MaxValue);
@@ -42,7 +41,13 @@ namespace ShadowStrike.Hazards
         public void ResetState()
         {
             _used = false;
-            if (plate != null) plate.sharedMaterial = liveMaterial;
+            Light(liveMaterial);
+        }
+
+        // The plate and the wires drawn from it, which are all that hangs under it, go dark and come on together.
+        private void Light(Material material)
+        {
+            foreach (Renderer part in GetComponentsInChildren<Renderer>(true)) part.sharedMaterial = material;
         }
     }
 }

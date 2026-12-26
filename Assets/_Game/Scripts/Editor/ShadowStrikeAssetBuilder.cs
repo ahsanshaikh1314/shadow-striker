@@ -969,7 +969,7 @@ namespace ShadowStrike.Editor
             root.transform.SetParent(parent, false);
             root.transform.position = position;
 
-            Renderer plate = FlatBlock("Plate", root.transform, live, position + Vector3.up * 0.04f, new Vector3(1.1f, 0.08f, 1.1f));
+            FlatBlock("Plate", root.transform, live, position + Vector3.up * 0.04f, new Vector3(1.1f, 0.08f, 1.1f));
             foreach (TurretHazard turret in wired)
             {
                 Vector3 to = turret.transform.position;
@@ -983,7 +983,6 @@ namespace ShadowStrike.Editor
             SerializedProperty list = so.FindProperty("turrets");
             list.arraySize = wired.Count;
             for (int i = 0; i < wired.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = wired[i];
-            so.FindProperty("plate").objectReferenceValue = plate;
             so.FindProperty("liveMaterial").objectReferenceValue = live;
             so.FindProperty("usedMaterial").objectReferenceValue = used;
             so.ApplyModifiedPropertiesWithoutUndo();

@@ -155,7 +155,7 @@ namespace ShadowStrike.Endless
             }
             _hexMarks[number].Hide();
             if (!Fighting || CurrentState == GuardState.Dead) yield break;
-            CharacterVfxHelper.SpawnSmokePuff(disc.Origin, new Color(1f, 0.2f, 0.25f, 1f), 12, HexRadius * 0.7f);
+            Impact(disc);
             Strikes(disc, HexDamage, wallsShelter: false);
         }
 
@@ -437,6 +437,9 @@ namespace ShadowStrike.Endless
             foreach (AttackTelegraph mark in _marks) if (mark != null) mark.Hide();
             foreach (AttackTelegraph hint in _hints) if (hint != null) hint.Hide();
         }
+
+        /// <summary>What is seen as a marked patch is struck.</summary>
+        protected void Impact(in FloorShape shape) => FloorImpact.Play(shape, telegraphMaterial);
 
         /// <summary>Hurts the player if they are in the shape, and no wall or pillar is in between.</summary>
         protected bool Strikes(in FloorShape shape, int damage, bool wallsShelter = true)

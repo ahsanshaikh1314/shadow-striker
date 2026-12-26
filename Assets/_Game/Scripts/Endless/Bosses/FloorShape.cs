@@ -23,6 +23,19 @@ namespace ShadowStrike.Endless
         /// <summary>The way a lane or wedge points, and how far it goes.</summary>
         public Vector3 Forward => _forward;
         public float Length => _reach;
+        public bool IsDisc => _form == Form.Wedge && _halfAngle >= 180f;
+        /// <summary>Roughly how much floor it covers, in square metres.</summary>
+        public float Area => _form == Form.Lane ? _reach * _width
+            : (_reach * _reach - (_form == Form.Band ? _inner * _inner : 0f)) * Mathf.Min(180f, _halfAngle) * Mathf.Deg2Rad;
+
+        /// <summary>A spot inside it: <paramref name="share"/> runs from its near end to its far end.</summary>
+        public Vector3 Somewhere(float share)
+        {
+            if (_form == Form.Lane) return Origin + _forward * (_reach * share) + Vector3.Cross(Vector3.up, _forward) * (_width * (Random.value - 0.5f));
+            float near = _form == Form.Band ? _inner : 0f;
+            float out_ = Mathf.Sqrt(Mathf.Lerp(near * near, _reach * _reach, share));
+            return Origin + Quaternion.Euler(0f, Random.Range(-_halfAngle, _halfAngle), 0f) * _forward * out_;
+        }
 
         public static FloorShape Lane(Vector3 origin, Vector3 direction, float length, float width) =>
             new FloorShape { _form = Form.Lane, Origin = origin, _forward = Flat(direction), _reach = length, _width = width };

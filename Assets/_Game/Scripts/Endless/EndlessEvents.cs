@@ -22,7 +22,8 @@ namespace ShadowStrike.Endless
         public static event Action OnBossBeaten;                                     // once a fight, however many bosses
         public static event Action OnBossWarning;                                    // a new warning has been drawn
         public static event Action<int, float> OnStreakChanged;                      // streakCount, multiplier
-        public static event Action<string> OnStatusBanner;                           // transient callout text
+        public static event Action<string> OnStatusBanner;
+        public static event Action<int> OnNightmare; // the rank just entered                           // transient callout text
 
         public static void RaiseXPChanged(int xp, int xpToNext, int runLevel) => OnXPChanged?.Invoke(xp, xpToNext, runLevel);
         public static void RaiseDraftOpened(Draft draft) => OnDraftOpened?.Invoke(draft);
@@ -41,6 +42,7 @@ namespace ShadowStrike.Endless
         public static void RaiseBossBeaten() => OnBossBeaten?.Invoke();
         public static void RaiseBossWarning() => OnBossWarning?.Invoke();
         public static void RaiseStreakChanged(int streakCount, float multiplier) => OnStreakChanged?.Invoke(streakCount, multiplier);
+        public static void RaiseNightmare(int rank) => OnNightmare?.Invoke(rank);
         public static void RaiseStatusBanner(string message) => OnStatusBanner?.Invoke(message);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

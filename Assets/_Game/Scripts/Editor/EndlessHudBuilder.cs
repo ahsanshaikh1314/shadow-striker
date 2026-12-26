@@ -46,6 +46,7 @@ namespace ShadowStrike.Editor
             Set(hud, "recordsRoot", records.gameObject);
             Set(hud, "recordsBack", back);
             records.gameObject.SetActive(false);
+            Nightmare(safe, hud);
             Set(hud, "hurtFlash", Glow("HurtFlash", 1f));
             return hud;
         }
@@ -61,6 +62,9 @@ namespace ShadowStrike.Editor
 
             Set(hud, "distanceText", Words("DistanceText", run, "0", 58f, UITheme.Text, TopRight, new Vector2(-136f, -22f), new Vector2(330f, 62f), TextAlignmentOptions.Right));
             Set(hud, "tierText", Words("TierText", run, "ZONE 1", 26f, UITheme.Muted, TopRight, new Vector2(-136f, -82f), new Vector2(330f, 34f), TextAlignmentOptions.Right, 8f));
+            // Lit beside the label only in Nightmare; the HUD slides it up against the words.
+            Image mark = Picture("NightmareMark", run, DiamondFull, new Color(1f, 0.22f, 0.22f, 1f), TopRight, new Vector2(-380f, -88f), Vector2.one * 24f);
+            Set(hud, "nightmareMark", mark.rectTransform);
 
             Image storm = Line("Storm", run, Top, new Vector2(0f, -134f), new Vector2(1020f, 4f), UITheme.Muted);
             Set(hud, "stormFill", storm);
@@ -103,13 +107,21 @@ namespace ShadowStrike.Editor
         // ready is listed above the stick.
         private static void DashAndStatus(Transform run, EndlessHUDController hud)
         {
-            Button dash = Round("DashButton", run, UiKit.Dash, new Color(0.2f, 0.88f, 0.8f, 1f), new Vector2(1f, 0f), new Vector2(-170f, 240f), 244f, false, out Image ring);
-            ((RectTransform)dash.transform).pivot = Center;
-            // It acts as the finger lands, so it is no ordinary button and has its own way of answering.
-            Object.DestroyImmediate(dash.GetComponent<PressFeedback>());
-            Object.DestroyImmediate(dash);
-            Set(ring.transform.parent.gameObject.AddComponent<DashButton>(), "ring", ring);
+            Dash(run);
             Set(hud, "statusText", Words("Statuses", run, string.Empty, 28f, UITheme.Text, new Vector2(0f, 0.345f), new Vector2(30f, 0f), new Vector2(560f, 240f), TextAlignmentOptions.BottomLeft, 3f));
+        }
+
+        /// <summary>The dash button, which the tutorial has too.</summary>
+        internal static RectTransform Dash(Transform parent)
+        {
+            Button dash = Round("DashButton", parent, UiKit.Dash, new Color(0.2f, 0.88f, 0.8f, 1f), new Vector2(1f, 0f), new Vector2(-170f, 240f), 244f, false, out Image ring);
+            ((RectTransform)dash.transform).pivot = Center;
+            GameObject plate = dash.gameObject;
+            // It acts as the finger lands, so it is no ordinary button and has its own way of answering.
+            Object.DestroyImmediate(plate.GetComponent<PressFeedback>());
+            Object.DestroyImmediate(dash);
+            Set(plate.AddComponent<DashButton>(), "ring", ring);
+            return (RectTransform)plate.transform;
         }
 
         private static void Cards(Transform safe, EndlessHUDController hud)
@@ -193,6 +205,51 @@ namespace ShadowStrike.Editor
             Set(hud, "skipButton", skip);
             Set(hud, "skipText", skipText);
             Set(hud, "recordsButton", records);
+        }
+
+        // The whole screen goes dark and red as a rank of Nightmare begins: its number, its name, who joins.
+        private static void Nightmare(Transform safe, EndlessHUDController hud)
+        {
+            var red = new Color(1f, 0.24f, 0.22f, 1f);
+            RectTransform page = Page("Nightmare", safe);
+            Backdrop(page, 0.97f);
+            Image low = Stretch("Embers", page, -400f).gameObject.AddComponent<Image>();
+            low.sprite = FadeUp;
+            low.color = new Color(0.55f, 0.02f, 0.05f, 0.75f);
+            Image high = Stretch("Dusk", page, -400f).gameObject.AddComponent<Image>();
+            high.sprite = FadeDown;
+            high.color = new Color(0.3f, 0f, 0.04f, 0.65f);
+            low.raycastTarget = high.raycastTarget = false;
+
+            Words("Heading", page, "NIGHTMARE", 92f, UITheme.Text, Center, new Vector2(0f, 640f), new Vector2(1000f, 110f), spacing: 30f);
+            Flourish(page, Center, new Vector2(0f, 560f), 620f, red);
+            TMP_Text rank = Words("Rank", page, "I", 300f, red, Center, new Vector2(0f, 360f), new Vector2(900f, 320f), spacing: 12f);
+            Image face = Icon("Face", page, null, Color.white, new Vector2(0f, -10f), 440f);
+            face.preserveAspect = true;
+            TMP_Text name = Words("Name", page, string.Empty, 66f, UITheme.Gold, Center, new Vector2(0f, -300f), new Vector2(980f, 80f), spacing: 8f);
+            TMP_Text about = Words("About", page, string.Empty, 40f, UITheme.Text, Center, new Vector2(0f, -450f), new Vector2(940f, 190f));
+            about.lineSpacing = 16f;
+            Button go = Chief("FaceItButton", page, "FACE IT", Center, new Vector2(0f, -690f), new Vector2(620f, 160f));
+
+            // Each part lands after the one before.
+            float wait = 0.12f;
+            foreach (Component part in new Component[] { rank, face, name, about, go })
+            {
+                PopIn pop = part.gameObject.AddComponent<PopIn>();
+                Set(pop, "delay", wait);
+                Set(pop, "duration", 0.3f);
+                Set(pop, "startScale", part == (Component)rank ? 2.2f : 0.85f);
+                wait += 0.14f;
+            }
+
+            Set(hud, "nightmareRoot", page.gameObject);
+            Set(hud, "nightmareRank", rank);
+            Set(hud, "nightmareName", name);
+            Set(hud, "nightmareAbout", about);
+            Set(hud, "nightmareFace", face);
+            Set(hud, "nightmareFaces", ShadowStrikeUIBuilder.NightmareFaces());
+            Set(hud, "nightmareButton", go);
+            page.gameObject.SetActive(false);
         }
 
         private static void Summary(Transform safe, EndlessHUDController hud)

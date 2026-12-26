@@ -9,7 +9,6 @@ namespace ShadowStrike.Endless
     {
         private const float StepRadius = 0.8f;
 
-        [SerializeField] private Renderer plate;
         [SerializeField] private Material liveMaterial;
         [SerializeField] private Material usedMaterial;
 
@@ -22,7 +21,13 @@ namespace ShadowStrike.Endless
         public void Rearm()
         {
             IsPressed = false;
-            plate.sharedMaterial = liveMaterial;
+            Light(liveMaterial);
+        }
+
+        // The plate and the line to the gate, which are all that hangs under it, go dull and shine together.
+        private void Light(Material material)
+        {
+            foreach (Renderer part in GetComponentsInChildren<Renderer>(true)) part.sharedMaterial = material;
         }
 
         private void Update()
@@ -32,7 +37,7 @@ namespace ShadowStrike.Endless
             offset.y = 0f;
             if (offset.sqrMagnitude > StepRadius * StepRadius) return;
             IsPressed = true;
-            plate.sharedMaterial = usedMaterial;
+            Light(usedMaterial);
             CharacterVfxHelper.SpawnSmokePuff(transform.position, new Color(1f, 0.85f, 0.3f, 1f), 8, 0.7f);
         }
     }

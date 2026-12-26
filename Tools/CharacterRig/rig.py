@@ -1,5 +1,5 @@
 """
-Gives the four statue models in "Possible Assets" a skeleton, and writes them where the Unity builder reads them.
+Gives the three statue models in "Possible Assets" a skeleton, and writes them where the Unity builder reads them.
 Needs numpy, scipy and Pillow. Run from anywhere:
 
     python rig.py                 all of them, into Assets/_Game/ArtSource/Characters
@@ -43,12 +43,6 @@ MODELS = {
         arm=[[(-.32, .58, -.15), (-.40, .27, -.14), (-.455, .05, -.10), (-.46, -.08, -.04)], [(.32, .58, -.15), (.40, .27, -.14), (.455, .05, -.10), (.46, -.08, -.04)]],
         leg=[[(-.12, .08, -.11), (-.235, -.36, -.12), (-.30, -.76, -.15), (-.33, -.90, .02)], [(.12, .08, -.11), (.235, -.36, -.12), (.30, -.76, -.15), (.33, -.90, .02)]],
         side=[[(-.225, .46), (-.35, .0)], [(.225, .46), (.35, .0)]]),
-    "stylized-ninja": dict(file="stylized-ninja-character.glb",
-        hips=(-.05, .0, .15), spine=(-.06, .14, .17), chest=(-.08, .30, .19), neck=(-.09, .62, .24), head=(-.09, .68, .32), top=(-.09, .94, .34),
-        arm=[[(-.33, .53, .20), (-.50, .29, .24), (-.62, .06, .45), (-.66, -.10, .52)], [(.17, .53, .20), (.42, .34, .24), (.41, .05, .45), (.40, -.10, .51)]],
-        leg=[[(-.17, -.05, .12), (-.54, -.40, .06), (-.51, -.82, -.20), (-.64, -.91, -.13)], [(.08, -.05, .15), (.40, -.40, .44), (.565, -.82, .38), (.61, -.92, .55)]],
-        side=[[(-.29, .40), (-.44, .05)], [(.20, .40), (.31, .05)]], low=-.165,
-        stay=[((-.55, .92, .08), (.75, -.14, -.17), .075, "Chest"), ((-.03, .23, .30), (.30, .03, -.10), .05, "Hips"), ((.0, .22, -.12), (.2, .08, -.68), .06, "Hips")]),
 }
 
 
@@ -284,7 +278,6 @@ def write(name, P, N, U, F, X, B, picture, blade=None):
     glow = np.clip((top - .55) / .3, 0, 1) * np.clip(((top - bottom) / np.maximum(top, .01) - .35) / .3, 0, 1)
     if name == "cyber-samurai" or name == "cyber-ninja": glow *= (a[..., 2] > a[..., 0]) | ((a[..., 0] > .8) & (a[..., 1] < .35) & (name == "cyber-samurai"))
     if name == "samurai-mech": glow = np.clip((a[..., 0] - .85) / .1, 0, 1) * np.clip((a[..., 1] - .35) / .3, 0, 1)
-    if name == "stylized-ninja": glow = np.clip((a[..., 0] - .8) / .1, 0, 1) * (a[..., 1] < .55) * (a[..., 1] > .12)
     Image.fromarray((glow * 255).astype("uint8")).save(os.path.join(OUT, name + "_glow.png"))
 
 
@@ -313,7 +306,7 @@ def without_crumbs(P, F, keep):
 def main():
     args = sys.argv[1:]
     if "--menu" in args:
-        for name in ("cyber-ninja", "stylized-ninja", "cyber-samurai"):
+        for name in ("cyber-ninja", "cyber-samurai"):
             menu_pictures(name)
         return
     sheet = args[args.index("--sheet") + 1] if "--sheet" in args else None

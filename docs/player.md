@@ -19,6 +19,10 @@
 - **Stars:** boss killed; every guard killed; never spotted and never hurt.
 - **Saves:** `LevelProgress.EnsureSaveVersion` clears progress once when the level set changes (currently version 2). "Reset progress" also clears supers and the endless record.
 
+## Tutorial
+
+`TutorialBuilder` makes `Tutorial.unity`, a corridor of six rooms (plan inside the builder) with a gate after each lesson; `TutorialDirector` runs it and the player cannot fall there. PLAY leads to it only for someone with no run behind them (`TutorialProgress`, records and saved run). SKIP or F9 leaves it, F9 in the menu turns it off, TUTORIAL in the menu replays it, and resetting progress makes the player new again.
+
 ## Screen and controls
 
 The joystick floats under the left thumb (it rests bottom left). Dash (largest, bottom corner), super and, on top, chime are stacked up the right edge (`ShadowStrikeUIBuilder`, `EndlessHudBuilder`). In the menu, dragging anywhere off a button spins the character (`MenuStage`). The player idles with arms low, and each sword is aimed from that pose so that it points forward, down and out (`CharacterLooks.Holds`).

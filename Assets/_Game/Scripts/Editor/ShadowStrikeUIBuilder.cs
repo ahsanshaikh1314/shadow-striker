@@ -238,8 +238,8 @@ namespace ShadowStrike.Editor
             newRun.gameObject.SetActive(false);
 
             // The row under PLAY shares its width between the buttons that are shown.
-            int across = ShowCampaign ? 5 : 3, placed = 0;
-            float wide = ShowCampaign ? 200f : 294f;
+            int across = ShowCampaign ? 6 : 4, placed = 0;
+            float wide = ShowCampaign ? 170f : 220f;
             Button Small(string name, string label, Sprite icon, bool shown = true)
             {
                 float x = shown ? (placed++ - (across - 1) * 0.5f) * (wide + 8f) : 0f;
@@ -255,6 +255,7 @@ namespace ShadowStrike.Editor
             Button records = Small("RecordsButton", "RECORDS", UiKit.Medal);
             Button levels = Small("LevelSelectButton", "CAMPAIGN", UiKit.Compass, ShowCampaign);
             Button buffs = Small("BuffsButton", "BUFFS", UiKit.Gem);
+            Button tutorial = Small("TutorialButton", "TUTORIAL", UiKit.Compass);
 
             RectTransform select = SubPage("LevelSelectPanel", safe, "CAMPAIGN", 0.98f, out Button back);
             RectTransform tally = Area("Stars", select, TopRight, new Vector2(-36f, -46f), new Vector2(220f, 70f));
@@ -291,6 +292,7 @@ namespace ShadowStrike.Editor
             Set(controller, "buffsButton", buffs);
             Set(controller, "buffsPanel", buffsPage.gameObject);
             Set(controller, "buffsBack", buffsBack);
+            Set(controller, "tutorialButton", tutorial);
             Set(controller, "resetProgressButton", reset);
             Set(controller, "resetProgressLabel", resetLabel);
             Set(controller, "backToMainButton", back);
@@ -585,7 +587,54 @@ namespace ShadowStrike.Editor
             Set(records, "faces", faces);
             Set(records, "names", names);
             Set(records, "times", times);
+            Nightmares(page, records);
             return page;
+        }
+
+        /// <summary>The newcomer of each rank of Nightmare, in the order of Nightmares.Names.</summary>
+        internal static Sprite[] NightmareFaces() => new[]
+        {
+            PortraitBuilder.Of(CharacterRole.Reaver), PortraitBuilder.Of(CharacterRole.Gatling),
+            PortraitBuilder.Of(CharacterRole.Demolisher), PortraitBuilder.Of(CharacterRole.Shogun)
+        };
+
+        // A page behind the records: each rank of Nightmare, what it brings and how far the player has got with it.
+        private static void Nightmares(RectTransform page, RecordsPage records)
+        {
+            Button open = Plain("NightmaresButton", page, "NIGHTMARES", Bottom, new Vector2(0f, 34f), new Vector2(560f, 116f), 38f);
+            Voice(open, UiSound.Page);
+
+            RectTransform sheet = Stretch("Nightmares", page);
+            Backdrop(sheet, 1f);
+            UiKit.Title(sheet, "NIGHTMARES");
+            Button back = Square("BackButton", sheet, UiKit.Back, TopLeft, new Vector2(32f, -32f), 92f);
+            Voice(back, UiSound.Page);
+
+            Sprite[] pictures = NightmareFaces();
+            int count = Endless.Nightmares.Told;
+            var faces = new Image[count];
+            var names = new TMP_Text[count];
+            var abouts = new TMP_Text[count];
+            var states = new TMP_Text[count];
+            for (int i = 0; i < count; i++)
+            {
+                int rank = i + 1;
+                Image plate = Plate($"Rank_{rank}", sheet, Top, new Vector2(0f, -240f - i * 390f), new Vector2(1000f, 370f));
+                faces[i] = Icon("Face", plate.transform, pictures[i], Color.white, new Vector2(-340f, 20f), 270f);
+                string numeral = Endless.Nightmares.Roman(rank) + (rank == count ? "+" : string.Empty);
+                Words("Rank", plate.transform, numeral, 56f, new Color(1f, 0.3f, 0.28f, 1f), Center, new Vector2(-340f, -140f), new Vector2(260f, 64f));
+                names[i] = Words("Name", plate.transform, Endless.Nightmares.Names[i], 42f, UITheme.Text, Center, new Vector2(140f, 128f), new Vector2(640f, 56f), TextAlignmentOptions.Left, 3f);
+                abouts[i] = Words("About", plate.transform, Endless.Nightmares.About(rank), 32f, UITheme.Muted, Center, new Vector2(140f, 4f), new Vector2(640f, 170f), TextAlignmentOptions.Left);
+                abouts[i].lineSpacing = 12f;
+                states[i] = Words("State", plate.transform, string.Empty, 34f, UITheme.Gold, Center, new Vector2(140f, -130f), new Vector2(640f, 46f), TextAlignmentOptions.Left, 2f);
+            }
+
+            Set(records, "nightmaresButton", open);
+            Set(records, "nightmaresPage", sheet.gameObject);
+            Set(records, "nightmaresBack", back);
+            Set(records, "nightmareFaces", faces);
+            Set(records, "nightmareStates", states);
+            sheet.gameObject.SetActive(false);
         }
 
         /// <summary>Zone, kills and bosses, side by side: a number over its name.</summary>

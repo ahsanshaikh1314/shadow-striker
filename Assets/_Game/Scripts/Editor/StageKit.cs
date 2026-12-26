@@ -197,6 +197,15 @@ namespace ShadowStrike.Editor
 
         public static Material Glass() => MaterialOf("Mat_Glass", "Shadow Strike/Glass");
 
+        /// <summary>For the copy of the player that a dash leaves behind.</summary>
+        public static Material Decoy(string name, Color colour)
+        {
+            Material material = MaterialOf(name, "Shadow Strike/Decoy");
+            material.renderQueue = -1; // the shader's own
+            material.SetColor("_BaseColor", colour);
+            return material;
+        }
+
         private static Material MaterialOf(string name, string shader)
         {
             string path = $"{ShadowStrikeAssetBuilder.MaterialsRoot}/{name}.mat";

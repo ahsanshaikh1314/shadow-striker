@@ -144,7 +144,7 @@ namespace ShadowStrike.Endless
                     return;
                 }
                 Unwarn(TollMark);
-                ShadowStrike.Core.CharacterVfxHelper.SpawnSmokePuff(_toll.Origin, new Color(1f, 0.82f, 0.4f, 1f), 12, TollRadius * 0.6f);
+                Impact(_toll);
                 Strikes(_toll, TollDamage, wallsShelter: false);
                 if (--_tolls > 0) Mark();
                 return;

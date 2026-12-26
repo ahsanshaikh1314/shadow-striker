@@ -11,20 +11,11 @@ The following folders are third-party source packs under `Assets/`. They are not
 | `Same Gev Dudios/Sci-Fi Robots Bundle/` | Robot materials, models, prefabs, textures and demo scenes | `CharacterModelBuilder` makes light copies for enemies and bosses |
 | `Timofei Shukshin/UI Sounds Pack - SFX/` | 31 WAV UI sound clips named `WAV_UI-001.wav` through `WAV_UI-032.wav`, with no gap at 015 | Five clips, chosen in `MenuStageBuilder` |
 
-## Quick-Lookup Folder
+**Trimmed (2026-12-26):** art that no builder reads and nothing points at was deleted from these packs (demo scenes and prefabs, unused textures, materials, animations). It is in git history; take it from there, or from the pack, before using something new. Code and licence files stayed.
 
-`Possible Assets/` holds the original models: the four characters are rigged from here by `Tools/CharacterRig` (the stylized ninja is no longer used in the game), and the spider (turrets) and Shanks (shrine statues) are copied to `Assets/_Game/ArtSource/`. It comes with reference screenshots in `Possible Assets/images/`. It is not under `Assets/`, is not imported into Unity by path alone, and should not be assumed to be runtime-ready or compatible.
+## Source Models
 
-| Candidate file | Matching lookup image |
-|---|---|
-| `stylized-ninja-character.glb` | `images/Stylized ninja.png` |
-| `cyber-ninja-character.glb` | `images/Cyber ninja.png` |
-| `cyber-samurai-character.glb` | `images/Cyber samurai.png` |
-| `armored-samurai-mech.glb` | `images/Samurai mecha.png` |
-| `LowPoly_SpiderBot_Rzenn.fbx` | `images/robots.png` |
-| `Shanks.fbx` | No exact filename match found |
-
-Additional screenshots cover the imported pack/library references: `adjustable slash.png`, `Bloodlines UI (2).png`, `Bloodlines UI (3).png`, `Bloodlines UI.png`, `Maze modular.png`, and `Modern RPg icon.png`.
+`Possible Assets/` holds the originals of the three statue characters, `cyber-ninja-character.glb`, `cyber-samurai-character.glb` and `armored-samurai-mech.glb`, rigged from there by `Tools/CharacterRig`. It is not under `Assets/` and Unity does not import it. The spider (turrets) and Shanks (shrine statues) live in `Assets/_Game/ArtSource/` as `SpiderBot.fbx` and `Armour.fbx`.
 
 ## Integration Rule
 

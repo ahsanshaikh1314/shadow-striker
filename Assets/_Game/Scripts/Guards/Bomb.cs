@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ShadowStrike.Core;
+using ShadowStrike.Endless;
 using ShadowStrike.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,6 +18,7 @@ namespace ShadowStrike.Guards
         private const float ArcHeight = 2.5f;
 
         private AttackTelegraph _circle;
+        private Material _marker;
         private Vector3 _from;
         private Vector3 _to;
         private float _time;
@@ -47,6 +49,8 @@ namespace ShadowStrike.Guards
             bomb._damage = damage;
             bomb.transform.position = bomb._from;
             bomb.gameObject.SetActive(true);
+            bomb._marker = marker;
+            bomb._circle.Wear(marker); // pooled: the last one to throw it may have been another colour
             bomb._circle.Disc(bomb._to, radius);
             Live.Add(bomb);
         }
@@ -107,6 +111,7 @@ namespace ShadowStrike.Guards
         private void Explode()
         {
             CharacterVfxHelper.SpawnSmokePuff(_to, new Color(1f, 0.55f, 0.15f, 1f), 10, _radius);
+            FloorImpact.Play(FloorShape.Disc(_to, _radius), _marker);
             int walls = LayerMask.GetMask(GameTagsAndLayers.LayerObstacle, GameTagsAndLayers.LayerGlass);
 
             PlayerController player = FindAnyObjectByType<PlayerController>();

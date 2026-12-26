@@ -3,6 +3,7 @@ using ShadowStrike.Endless;
 using ShadowStrike.Level;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -43,6 +44,8 @@ namespace ShadowStrike.UI
         [SerializeField] private Button buffsButton;
         [SerializeField] private GameObject buffsPanel;
         [SerializeField] private Button buffsBack;
+        [Tooltip("Goes through the tutorial again.")]
+        [SerializeField] private Button tutorialButton;
 
         [Header("Resetting")]
         [SerializeField] private Button resetProgressButton;
@@ -74,6 +77,7 @@ namespace ShadowStrike.UI
             Wire(settingsButton, settingsBack, settingsPanel);
             Wire(recordsButton, recordsBack, recordsPanel);
             Wire(buffsButton, buffsBack, buffsPanel);
+            if (tutorialButton != null) tutorialButton.onClick.AddListener(() => SceneManager.LoadScene(TutorialProgress.Scene));
         }
 
         private void Wire(Button open, Button back, GameObject page)
@@ -95,6 +99,12 @@ namespace ShadowStrike.UI
 
         private void Update()
         {
+            // For testing: F9 lets this player off the tutorial.
+            if (Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
+            {
+                TutorialProgress.MarkDone();
+                if (endlessDetailLabel != null) endlessDetailLabel.text = "TUTORIAL OFF";
+            }
             if (_newRunTimer > 0f)
             {
                 _newRunTimer -= Time.unscaledDeltaTime;
@@ -191,6 +201,13 @@ namespace ShadowStrike.UI
 
         private void OnEndlessClicked()
         {
+            // Someone who has never run is shown how first; once in the game they are not asked again.
+            if (!TutorialProgress.Done && !RunSave.Exists && EndlessProgress.BestDistance == 0 && Application.CanStreamedLevelBeLoaded(TutorialProgress.Scene))
+            {
+                SceneManager.LoadScene(TutorialProgress.Scene);
+                return;
+            }
+            TutorialProgress.MarkDone();
             RunSave.Resume = RunSave.Exists;
             SceneManager.LoadScene(EndlessSceneName);
         }
@@ -204,6 +221,7 @@ namespace ShadowStrike.UI
                 ShowNewRun(true);
                 return;
             }
+            TutorialProgress.MarkDone(); // they have run before
             RunSave.Clear();
             OnEndlessClicked();
         }

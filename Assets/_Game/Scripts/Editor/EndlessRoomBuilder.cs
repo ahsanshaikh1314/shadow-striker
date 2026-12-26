@@ -266,7 +266,6 @@ namespace ShadowStrike.Editor
             Line(root, corner, to);
 
             SealPlate lever = root.gameObject.AddComponent<SealPlate>();
-            Set(lever, "plate", plate.GetComponent<Renderer>());
             Set(lever, "liveMaterial", _gold);
             Set(lever, "usedMaterial", _goldUsed);
             return lever;
@@ -463,6 +462,7 @@ namespace ShadowStrike.Editor
         {
             IronShogun boss = MakeBoss<IronShogun>(fight, "Guard_Boss_Sentinel", "IronShogun", CharacterRole.Shogun, fight.North(6f), 550, 120, new Color(1f, 0.5f, 0.15f));
             Set(boss, "pillars", fight.Crates);
+            Theme(boss, "Shogun", new Color(1f, 0.52f, 0.06f));
             return boss;
         }
 
@@ -471,15 +471,18 @@ namespace ShadowStrike.Editor
             Projectile blade = AssetDatabase.LoadAssetAtPath<Projectile>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/Shot_Blade.prefab");
             WeaponSettings blades = AssetDatabase.LoadAssetAtPath<WeaponSettings>($"{ShadowStrikeAssetBuilder.DataRoot}/TwinWeapon.asset");
             var pair = new CrescentTwin[2];
-            // The whirl's flight lines: the warning's own shader, but with hardly any edge to it.
-            Material spokes = ShadowStrikeAssetBuilder.CreateSightMaterial("Mat_Endless_Spoke.mat", new Color(1f, 0.55f, 0.7f, 0.36f), "Shadow Strike/Warning");
-            spokes.SetFloat("_Rim", 0.14f);
             for (int i = 0; i < 2; i++)
             {
                 pair[i] = MakeBoss<CrescentTwin>(fight, "Guard_Boss", i == 0 ? "TwinDancer" : "TwinThrower", i == 0 ? CharacterRole.CrimsonTwin : CharacterRole.AzureTwin,
                     fight.North(5f, i == 0 ? -3f : 3f), 290, 60, i == 0 ? new Color(1f, 0.25f, 0.3f) : new Color(0.3f, 0.6f, 1f));
                 Set(pair[i], "bladePrefab", blade);
                 Set(pair[i], "blades", blades);
+                Color theme = i == 0 ? CrimsonWarning : AzureWarning;
+                Theme(pair[i], i == 0 ? "Crimson" : "Azure", theme);
+                // The whirl's flight lines: the warning's own shader, but with hardly any edge to it.
+                Material spokes = ShadowStrikeAssetBuilder.CreateSightMaterial($"Mat_Endless_Spoke_{(i == 0 ? "Crimson" : "Azure")}.mat",
+                    new Color(theme.r, theme.g, theme.b, 0.36f), "Shadow Strike/Warning");
+                spokes.SetFloat("_Rim", 0.14f);
                 Set(pair[i], "spokeMaterial", spokes);
             }
             Set(pair[0], "partner", pair[1]);
@@ -512,6 +515,7 @@ namespace ShadowStrike.Editor
             }
             BellAbbess boss = MakeBoss<BellAbbess>(fight, "Guard_Boss", "BellAbbess", CharacterRole.Abbess, fight.North(2f), 525, 140, new Color(0.8f, 0.55f, 1f));
             Set(boss, "bells", bells.ToArray());
+            Theme(boss, "Abbess", new Color(1f, 0.76f, 0.2f));
             return boss;
         }
 
@@ -529,6 +533,7 @@ namespace ShadowStrike.Editor
             }
             StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", CharacterRole.StormCaller, pads[0].position, 560, 130, new Color(0.35f, 0.75f, 1f));
             Set(boss, "pads", pads.ToArray());
+            Theme(boss, "Caller", new Color(0.4f, 0.82f, 1f));
             return boss;
         }
 
@@ -562,11 +567,23 @@ namespace ShadowStrike.Editor
             }
 
             Set(boss, "copies", copies);
+            var magenta = new Color(0.95f, 0.22f, 0.9f);
+            Theme(boss, "Puppeteer", magenta);
+            foreach (PuppetCopy copy in copies) Theme(copy, "Puppeteer", magenta); // their bombs are the same as its own
             Set(boss, "guns", guns.ToArray());
             Set(boss, "mineMaterial", bomb);
             Set(boss, "printMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Footprint.mat", new Color(0.62f, 0.5f, 0.72f, 0.42f), transparent: true));
             Set(boss, "threadMaterial", ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Thread.mat", new Color(2.6f, 0.55f, 2.4f, 1f), transparent: false)); // bright enough to bloom
             return boss;
+        }
+
+        private static readonly Color CrimsonWarning = new Color(1f, 0.2f, 0.34f), AzureWarning = new Color(0.22f, 0.5f, 1f);
+
+        // Each boss marks the floor, and strikes it, in its own colour.
+        private static void Theme(GuardBase guard, string name, Color colour)
+        {
+            Set(guard, "telegraphMaterial", ShadowStrikeAssetBuilder.CreateSightMaterial($"Mat_Warning_{name}.mat",
+                new Color(colour.r, colour.g, colour.b, 0.45f), "Shadow Strike/Warning"));
         }
 
         // A campaign boss's prefab, with its script exchanged for an endless one, and a body and marker of its own.

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ShadowStrike.Core;
 using ShadowStrike.Guards;
+using ShadowStrike.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -21,6 +22,8 @@ namespace ShadowStrike.Endless
         private const float CounterShare = 3f;
 
         private readonly Dictionary<GuardBase, float> _drawn = new Dictionary<GuardBase, float>(); // and for how long
+        private readonly List<(MeshFilter part, Mesh baked)> _parts = new List<(MeshFilter, Mesh)>(); // used again each time
+        private Material _material;
         private Loadout _run;
         private float _left;
         private float _look;
@@ -31,33 +34,75 @@ namespace ShadowStrike.Endless
             var obj = new GameObject("Afterimage");
             obj.transform.SetParent(run.transform, false);
             obj.SetActive(false);
-            Part(obj.transform, PrimitiveType.Capsule, material, new Vector3(0f, 0.75f, 0f), new Vector3(0.6f, 0.7f, 0.45f));
-            Part(obj.transform, PrimitiveType.Sphere, material, new Vector3(0f, 1.6f, 0f), Vector3.one * 0.42f);
             Afterimage image = obj.AddComponent<Afterimage>();
             image._run = run;
+            image._material = material;
             return image;
-        }
-
-        private static void Part(Transform parent, PrimitiveType type, Material material, Vector3 position, Vector3 size)
-        {
-            GameObject part = GameObject.CreatePrimitive(type);
-            Destroy(part.GetComponent<Collider>());
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localScale = size;
-            MeshRenderer look = part.GetComponent<MeshRenderer>();
-            look.sharedMaterial = material;
-            look.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         public void Appear(Vector3 at, float seconds)
         {
             Clear();
-            transform.position = at;
+            transform.SetPositionAndRotation(at, Quaternion.identity);
+            Copy(_run.Player);
             _left = seconds;
             _look = 0f;
             _strike = StrikeEvery * 0.5f;
             gameObject.SetActive(true);
+        }
+
+        // The player as they stand this moment: the body caught in its pose, and whatever is in their hands.
+        private void Copy(PlayerController player)
+        {
+            int used = 0;
+            Transform body = player != null ? player.Visual : null;
+            if (body != null)
+            {
+                foreach (Renderer source in body.GetComponentsInChildren<Renderer>(false))
+                {
+                    Mesh mesh = null;
+                    var skinned = source as SkinnedMeshRenderer;
+                    MeshFilter still = skinned == null ? source.GetComponent<MeshFilter>() : null;
+                    if (skinned == null && (still == null || !(source is MeshRenderer))) continue;
+
+                    if (used == _parts.Count) _parts.Add((Part(), new Mesh { name = "Afterimage" }));
+                    (MeshFilter part, Mesh baked) = _parts[used++];
+                    if (skinned != null)
+                    {
+                        skinned.BakeMesh(baked, true);
+                        mesh = baked;
+                    }
+                    else mesh = still.sharedMesh;
+
+                    // Placed as it lies from the player, so that the copy stands where it is put.
+                    Transform from = source.transform;
+                    part.transform.position = transform.position + (from.position - player.transform.position);
+                    part.transform.rotation = from.rotation;
+                    part.transform.localScale = from.lossyScale;
+                    part.sharedMesh = mesh;
+                    var look = part.GetComponent<MeshRenderer>();
+                    var all = new Material[mesh != null ? mesh.subMeshCount : 1];
+                    for (int i = 0; i < all.Length; i++) all[i] = _material;
+                    look.sharedMaterials = all;
+                    part.gameObject.SetActive(true);
+                }
+            }
+            for (int i = used; i < _parts.Count; i++) _parts[i].part.gameObject.SetActive(false);
+        }
+
+        private MeshFilter Part()
+        {
+            var part = new GameObject("Part", typeof(MeshFilter), typeof(MeshRenderer));
+            part.transform.SetParent(transform, false);
+            var look = part.GetComponent<MeshRenderer>();
+            look.shadowCastingMode = ShadowCastingMode.Off;
+            look.receiveShadows = false;
+            return part.GetComponent<MeshFilter>();
+        }
+
+        private void OnDestroy()
+        {
+            foreach ((MeshFilter _, Mesh baked) in _parts) Destroy(baked);
         }
 
         public void Clear()

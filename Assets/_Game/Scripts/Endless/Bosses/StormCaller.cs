@@ -105,6 +105,7 @@ namespace ShadowStrike.Endless
                     Unwarn(landed);
                     Vector3 at = shapes[landed].Origin;
                     if (_lightning != null) _lightning.Arc(at + Vector3.up * 6f, at);
+                    Impact(shapes[landed]);
                     Strikes(shapes[landed], BoltDamage, wallsShelter: false);
                     if (SecondHalf) Charge(shapes[landed]);
                     landed++;
@@ -132,6 +133,7 @@ namespace ShadowStrike.Endless
             {
                 Unwarn(i);
                 if (_lightning != null) _lightning.Arc(shapes[i].Origin + Vector3.up * 6f, shapes[i].Origin);
+                Impact(shapes[i]);
                 if (!struck) struck = Strikes(shapes[i], BoltDamage, wallsShelter: false);
             }
             FloorShape last = FloorShape.Disc(middle, BoltRadius);
@@ -139,6 +141,7 @@ namespace ShadowStrike.Endless
             yield return Wait(BoltWarning * 0.7f);
             Unwarn(0);
             if (_lightning != null) _lightning.Arc(middle + Vector3.up * 6f, middle);
+            Impact(last);
             Strikes(last, BoltDamage, wallsShelter: false);
         }
 

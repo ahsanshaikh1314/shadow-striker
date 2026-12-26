@@ -13,6 +13,8 @@ namespace ShadowStrike.Endless
         private const string BestZoneKey = Prefix + "BestZone";
         private const string BossKey = Prefix + "Fastest_";
         private const string WeaponKey = Prefix + "Weapon_";
+        private const string NightmareVisitsKey = Prefix + "NightmareVisits_";
+        private const string NightmareBossesKey = Prefix + "NightmareBosses_";
 
         /// <summary>The bosses' names, as their arenas announce them.</summary>
         public static readonly string[] Bosses = { "IRON SHOGUN", "CRESCENT TWINS", "BELL ABBESS", "STORM CALLER", "PUPPETEER" };
@@ -25,11 +27,45 @@ namespace ShadowStrike.Endless
         public static float FastestKill(string boss) => PlayerPrefs.GetFloat(BossKey + boss, 0f);
         public static int BestWith(Weapon weapon) => PlayerPrefs.GetInt(WeaponKey + weapon.Name, 0);
 
+        /// <summary>The deepest rank of Nightmare ever reached; 0 if none.</summary>
+        public static int DeepestNightmare
+        {
+            get
+            {
+                int deepest = EndlessZones.NightmareRank(BestZone);
+                // A rank entered in a run that has not ended yet counts too.
+                for (int rank = Nightmares.Told; rank > deepest; rank--) if (NightmareVisits(rank) > 0) return rank;
+                return deepest;
+            }
+        }
+        // Counted by the ranks that are told apart, so every rank past the last shares its figures.
+        public static int NightmareVisits(int rank) => PlayerPrefs.GetInt(NightmareVisitsKey + Nightmares.Index(rank), 0);
+        public static int NightmareBosses(int rank) => PlayerPrefs.GetInt(NightmareBossesKey + Nightmares.Index(rank), 0);
+
+        public static void RecordNightmare(int rank)
+        {
+            if (rank <= 0) return;
+            PlayerPrefs.SetInt(NightmareVisitsKey + Nightmares.Index(rank), NightmareVisits(rank) + 1);
+            PlayerPrefs.Save();
+        }
+
+        public static void RecordNightmareBoss(int rank)
+        {
+            if (rank <= 0) return;
+            PlayerPrefs.SetInt(NightmareBossesKey + Nightmares.Index(rank), NightmareBosses(rank) + 1);
+            PlayerPrefs.Save();
+        }
+
         public static void Reset()
         {
             foreach (string key in new[] { BestDistanceKey, BestKillsKey, BestBossesKey, BestZoneKey }) PlayerPrefs.DeleteKey(key);
             foreach (string boss in Bosses) PlayerPrefs.DeleteKey(BossKey + boss);
             foreach (Weapon weapon in Weapon.All) PlayerPrefs.DeleteKey(WeaponKey + weapon.Name);
+            for (int i = 0; i < Nightmares.Told; i++)
+            {
+                PlayerPrefs.DeleteKey(NightmareVisitsKey + i);
+                PlayerPrefs.DeleteKey(NightmareBossesKey + i);
+            }
             PlayerPrefs.Save();
         }
 

@@ -44,6 +44,18 @@ namespace ShadowStrike.Endless
         [SerializeField] private TMP_Text introName;
         [SerializeField] private TMP_Text introHint;
 
+        [Header("Entering a Nightmare")]
+        [SerializeField] private GameObject nightmareRoot;
+        [SerializeField] private TMP_Text nightmareRank;
+        [SerializeField] private TMP_Text nightmareName;
+        [SerializeField] private TMP_Text nightmareAbout;
+        [SerializeField] private Image nightmareFace;
+        [Tooltip("The newcomer of each rank, in the order of Nightmares.Names.")]
+        [SerializeField] private Sprite[] nightmareFaces = new Sprite[0];
+        [SerializeField] private Button nightmareButton;
+        [Tooltip("The mark beside the zone's name while in Nightmare.")]
+        [SerializeField] private RectTransform nightmareMark;
+
         [Header("Status Banner")]
         [SerializeField] private GameObject bannerRoot;
         [SerializeField] private TMP_Text bannerText;
@@ -85,6 +97,8 @@ namespace ShadowStrike.Endless
         [SerializeField] private Image hurtFlash;
 
         private const float SummaryDelay = 1.2f; // the fall is seen before it is counted up
+        private const float NightmareLockSeconds = 1f;
+        private static readonly Color NightmareRed = new Color(1f, 0.3f, 0.3f, 1f);
 
         private Draft _draft;
         private float _summaryIn;
@@ -106,6 +120,9 @@ namespace ShadowStrike.Endless
             }
             rerollButton.onClick.AddListener(() => Answer(Draft.Rerolled));
             skipButton.onClick.AddListener(() => Answer(Draft.Skipped));
+            if (nightmareButton != null) nightmareButton.onClick.AddListener(LeaveNightmareScreen);
+            if (nightmareRoot != null) nightmareRoot.SetActive(false);
+            if (nightmareMark != null) nightmareMark.gameObject.SetActive(false);
             summaryButton.onClick.AddListener(() =>
             {
                 if (Time.unscaledTime >= _answerableAt) summaryRoot.SetActive(false);
@@ -138,6 +155,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnBossMilestoneUpdated += HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged += HandleStreakChanged;
             EndlessEvents.OnStatusBanner += HandleStatusBanner;
+            EndlessEvents.OnNightmare += HandleNightmare;
             EndlessEvents.OnBossIntro += HandleBossIntro;
             EndlessEvents.OnDraftOpened += HandleDraftOpened;
             EndlessEvents.OnStatusesChanged += HandleStatusesChanged;
@@ -157,6 +175,7 @@ namespace ShadowStrike.Endless
             EndlessEvents.OnBossMilestoneUpdated -= HandleBossMilestoneUpdated;
             EndlessEvents.OnStreakChanged -= HandleStreakChanged;
             EndlessEvents.OnStatusBanner -= HandleStatusBanner;
+            EndlessEvents.OnNightmare -= HandleNightmare;
             EndlessEvents.OnBossIntro -= HandleBossIntro;
             EndlessEvents.OnDraftOpened -= HandleDraftOpened;
             EndlessEvents.OnStatusesChanged -= HandleStatusesChanged;
@@ -292,6 +311,7 @@ namespace ShadowStrike.Endless
 
         private void HandleLevelStarted(int levelNumber)
         {
+            if (nightmareRoot != null) nightmareRoot.SetActive(false);
             CloseDraft();
             _summaryIn = 0f;
             if (summaryRoot != null) summaryRoot.SetActive(false);
@@ -320,7 +340,42 @@ namespace ShadowStrike.Endless
         private void HandleRunMetricsChanged(int distanceMeters, int tier, int kills)
         {
             if (distanceText != null) distanceText.text = $"{distanceMeters:N0}<size=60%> m</size>";
-            if (tierText != null) tierText.text = $"ZONE {tier}";
+            ShowTier(tier);
+        }
+
+        // Past the fifth zone the label counts Nightmares instead, in red, with a mark beside it.
+        private void ShowTier(int tier)
+        {
+            if (tierText == null) return;
+            int rank = EndlessZones.NightmareRank(tier);
+            tierText.text = rank == 0 ? $"ZONE {tier}" : $"NIGHTMARE {Nightmares.Roman(rank)}";
+            tierText.color = rank == 0 ? UITheme.Muted : NightmareRed;
+            if (nightmareMark == null) return;
+            nightmareMark.gameObject.SetActive(rank > 0);
+            if (rank > 0) nightmareMark.anchoredPosition = new Vector2(tierText.rectTransform.anchoredPosition.x - tierText.preferredWidth - 14f, nightmareMark.anchoredPosition.y);
+        }
+
+        // The screen that stops the run as a new rank begins.
+        private void HandleNightmare(int rank)
+        {
+            if (nightmareRoot == null) return;
+            nightmareRank.text = Nightmares.Roman(rank);
+            nightmareName.text = Nightmares.Name(rank);
+            nightmareAbout.text = Nightmares.About(rank);
+            int face = Nightmares.Index(rank);
+            Sprite picture = face < nightmareFaces.Length ? nightmareFaces[face] : null;
+            nightmareFace.sprite = picture;
+            nightmareFace.enabled = picture != null;
+            nightmareRoot.SetActive(true);
+            _answerableAt = Time.unscaledTime + NightmareLockSeconds;
+            GameManager.Instance?.SetModalSuspended(true);
+        }
+
+        private void LeaveNightmareScreen()
+        {
+            if (Time.unscaledTime < _answerableAt) return; // a thumb already on its way down does not count
+            nightmareRoot.SetActive(false);
+            if (_draft == null) GameManager.Instance?.SetModalSuspended(false);
         }
 
         private void HandleStormProximityChanged(float danger01)

@@ -58,6 +58,7 @@ namespace ShadowStrike.Editor
             CreateOrUpdateModeConfig(rooms, EndlessRoomBuilder.BuildLooks());
             BuildEndlessScene();
             RegisterSceneInBuildSettings();
+            TutorialBuilder.Build(); // after endless mode, whose looks and dash it borrows
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -395,7 +396,7 @@ namespace ShadowStrike.Editor
             loadoutSo.FindProperty("smokeFloorMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_SmokeFloor.mat", new Color(0.36f, 0.32f, 0.62f, 0.42f), transparent: true);
             loadoutSo.FindProperty("poisonMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_PoisonCloud.mat", new Color(0.55f, 0.95f, 0.25f, 0.34f), transparent: true);
             loadoutSo.FindProperty("spikeMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Spike.mat", new Color(0.75f, 0.95f, 0.45f, 1f), transparent: false);
-            loadoutSo.FindProperty("afterimageMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Afterimage.mat", new Color(0.7f, 0.85f, 1f, 0.5f), transparent: true);
+            loadoutSo.FindProperty("afterimageMaterial").objectReferenceValue = StageKit.Decoy("Mat_Endless_Afterimage", new Color(0.55f, 0.78f, 1f, 0.3f));
             loadoutSo.FindProperty("crowMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_Crow.mat", new Color(0.55f, 0.3f, 0.75f, 1f), transparent: false);
             loadoutSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -426,7 +427,7 @@ namespace ShadowStrike.Editor
         }
 
         // Only endless mode has the dash, so it is added here and not to the player's prefab.
-        private static void AddDash(GameObject playerObj)
+        internal static void AddDash(GameObject playerObj)
         {
             SerializedObject dash = new SerializedObject(playerObj.AddComponent<PlayerDash>());
             dash.FindProperty("trailMaterial").objectReferenceValue = CreateUnlitMaterial("Mat_Endless_DashTrail.mat", new Color(0.35f, 0.92f, 0.95f, 0.5f), transparent: true);

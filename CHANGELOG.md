@@ -4,6 +4,12 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Tutorial:** a new player's first PLAY walks them through walking, striking, steam, the chime, the dash and the super, then the card schools. SKIP or F9 leaves it; F9 in the menu turns it off; the menu's TUTORIAL button replays it.
+- **Nightmare has a face:** a full screen for each rank (number, name, newcomer, what changes), NIGHTMARE II and a red mark on the HUD, and a NIGHTMARES page behind the records.
+- **Boss colours:** each boss marks the floor in its own colour, and every floor strike flashes, throws sparks and, on circles, sends a ring out. The ring at a Twin's feet during a whirl now cuts.
+- **The decoy a dash leaves** is a see-through copy of you in your pose.
+- **Plate wires** go dark with their plate.
+- **Unused art removed:** 437 files (93 MB) from the asset packs, the old stylized ninja and old generated files.
 - **Endless only, for a play test:** the CAMPAIGN and SUPERS buttons are hidden from the menu (the supers only ever counted in the campaign). `ShowCampaign` in `ShadowStrikeUIBuilder` brings them back.
 - **Chime button moved** above the super, larger, with room to drag every way. The campaign's coins and heal button moved to the left.
 - **Three real swords:** a curved katana, hooked twin fangs and a long nodachi in forged steel, each its own model. The old glowing blades are LIGHT BLADES on the skins page, 200 coins. Weapon icons redrawn to match.

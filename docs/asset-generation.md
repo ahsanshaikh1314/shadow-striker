@@ -71,6 +71,10 @@ Bloom is a volume in the endless scene (`Art/Glow.asset`, made by `GlowProfile`)
 
 `CharacterRole.Player`, `StylizedNinja` and `WhiteSamurai` are the three skins (Cyber Ninja, Kunoichi, White Samurai). The second is now the Catherine robot in black, pearl and teal; its role keeps the old name, and the `stylized-ninja` model is no longer used. Only statue models have `_menu_*` pictures, so robots skip the menu's close-up. `rig.py` cuts the held swords off the statues, sparing red and silver armour, and keeps small loose parts the cut never touched. The hand grip is the middle of each model's own hand (`CharacterModelBuilder.Fist`).
 
+## Tutorial scene
+
+`TutorialBuilder` (run at the end of the endless build) lays `Tutorial.unity` out from a plan of its own with endless mode's first colours, the shared HUD and its own canvas.
+
 ## Primitive Fallback
 
 Fallback meshes: Floor, Wall, Crate, NinjaBody, NinjaScarf, SentinelBody, GunnerBody, BossCrown, WeaponSteel, SkinHead, Visor. Player: NinjaBody `(0,.75,0)`, SkinHead `(0,1.55,0)`, Hood `(0,1.62,-.02)`, Scarf `(0,1.32,-.15)`. Guards: role body `(0,.78,0)`, SkinHead `(0,1.58,0)`, Visor `(0,1.62,.16)`; bosses add BossCrown `(0,1.96,0)`. Gunner adds WeaponSteel `(.32,1,.45)`.

@@ -33,6 +33,7 @@ namespace ShadowStrike.Endless
         private float _settle;
         private bool _roomSpent;      // its prize is taken or its boss beaten, so a resume starts at the next
         private bool _started;
+        private int _resumedZone;     // the zone a run was taken up in, already counted when first reached
         private bool _resetting;      // the run's parts are being set up afresh, one after another
 
         private int _difficultyTier = 1;
@@ -134,6 +135,7 @@ namespace ShadowStrike.Endless
                 RunSave.Clear();
                 return;
             }
+            _resumedZone = save.zone;
             _resuming = _saved = save; // health, supers and the spot wait for the player's own setting up, which undoes them
         }
 
@@ -231,6 +233,7 @@ namespace ShadowStrike.Endless
             }
             _settle = 0f;
             _roomSpent = false;
+            _resumedZone = 0;
             _difficultyTier = 1;
             _maxDistanceMeters = 0;
             _metricsTimer = 0f;
@@ -259,11 +262,17 @@ namespace ShadowStrike.Endless
             ApplyTierScaling();
             string named = streamer != null && streamer.CurrentRoom != null ? streamer.CurrentRoom.Theme.Name : string.Empty;
             int rank = EndlessZones.NightmareRank(zone);
-            EndlessEvents.RaiseStatusBanner(rank == 0 ? $"ZONE {zone}: {named}" : $"NIGHTMARE {rank}: {NewIn(rank)}");
+            if (rank == 0)
+            {
+                EndlessEvents.RaiseStatusBanner($"ZONE {zone}: {named}");
+                return;
+            }
+            // A screen of its own announces each rank, and the records count the visit.
+            if (zone != _resumedZone) EndlessProgress.RecordNightmare(rank);
+            Play(epicClip, 0.8f);
+            player.ClearInput();
+            EndlessEvents.RaiseNightmare(rank);
         }
-
-        private static string NewIn(int rank) => rank == 1 ? "REAVERS HUNT" : rank == 2 ? "GATLINGS ARRIVE"
-            : rank == 3 ? "DEMOLISHERS ARRIVE" : "NO MERCY";
 
         private void HandleGateOpened(EndlessChunkInstance room)
         {
@@ -289,6 +298,7 @@ namespace ShadowStrike.Endless
 
         private void HandleBossBeaten()
         {
+            EndlessProgress.RecordNightmareBoss(EndlessZones.NightmareRank(_difficultyTier));
             _roomSpent = true;
             _settle = SettleSeconds;
             Play(victoryClip, 0.8f);

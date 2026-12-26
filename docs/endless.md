@@ -30,6 +30,8 @@ The rank is how many zones past the fifth you are (`EndlessZones.NightmareRank`)
 
 Shots fly 12% faster a rank (up to 45%), shooters aim 10% quicker a rank (down to 65%), and the room's budget grows 2 points a rank (up to 6). The numbers are in `EndlessRunManager.ApplyTierScaling` and `RoomFiller`. The newcomers never see further or wider than whoever they replace, so the route check still holds.
 
+Each rank opens with a screen of its own (`Nightmares` holds its words; the HUD builder lays it out), the HUD counts the rank in red, and the records have a page of them.
+
 **Bosses** get a layer of their own on top (`BossGuard.Hex`): ground that bursts under you, up to three in a row, and from rank 3 a ring with one gap. It pauses while the boss is open. Their own attacks also grow with the rank (more cleaves and charges, bolts and beams, blades and a second fan, rings, helpers, bombs).
 
 ## Rooms
@@ -65,6 +67,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 - **Health:** the number in the table is what the boss is built with; endless multiplies it by 2.5 (`bossHealthScale`) and by the growth per room.
 - **Shared rules** (`BossGuard`): a hit does not stop a boss or restart its attack; it cannot be hurt again for 1.6 s (`GuardSeconds`, shorter with Twin Fangs). While open (gold ring) it stands helpless and can be struck from any side, 0.9 s apart. Bosses keep `BodyRadius` clear of walls (the Shogun 0.8 m). It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
 - **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
+- **Colour and impact:** each boss's warning material has its own colour (`EndlessRoomBuilder.Theme`); call `Impact(shape)` as a patch is struck and `FloorImpact` shows it in that colour.
 - **Aiming:** `Square` turns a boss all the way round to you and `AimLane` lets a lane follow before it holds. A plain `Turn` is timed and can stop short of anyone behind.
 - **Harm inside a step** can end the fight there and then (the Thorns card strikes back). Do it last, or check `Fighting` after it.
 - **The arena** (`BossArenaController`) takes several bosses, adds up their health for one bar, shows the name card and raises `OnBossBeaten` once, which is what counts a boss and pays a relic.

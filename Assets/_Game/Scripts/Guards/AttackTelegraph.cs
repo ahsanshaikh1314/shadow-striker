@@ -75,6 +75,12 @@ namespace ShadowStrike.Guards
 
         public bool IsShown => _renderer != null && _renderer.enabled;
 
+        /// <summary>For a shape that is shared, such as a bomb's: draws it in another thrower's colour.</summary>
+        public void Wear(Material material)
+        {
+            if (_renderer != null && material != null) _renderer.sharedMaterial = material;
+        }
+
         public void Hide()
         {
             if (_renderer != null) _renderer.enabled = false;

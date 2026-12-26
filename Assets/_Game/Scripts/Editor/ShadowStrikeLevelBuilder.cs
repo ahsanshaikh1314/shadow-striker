@@ -72,6 +72,11 @@ namespace ShadowStrike.Editor
                 buildScenes.Add(new EditorBuildSettingsScene(endlessPath, true));
             }
 
+            if (System.IO.File.Exists(TutorialBuilder.ScenePath))
+            {
+                buildScenes.Add(new EditorBuildSettingsScene(TutorialBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

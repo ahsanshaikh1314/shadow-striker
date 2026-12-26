@@ -10,7 +10,9 @@ Shadow Strike is a portrait mobile stealth-assassin game (Unity `6000.6.6f1`, UR
 
 Everything is on `main`. Endless is feature-complete as planned and has had several rounds of the owner's notes from play.
 
-The latest round (2026-12-26): the chime button moved above the super; the Puppeteer's hook and threads made visible and damaging; the Twins' blade rings marked faintly; Bell Abbess health cut to 525; the Iron Shogun's aim fixed; three steel swords, with the old light blades sold on the skins page; floor normal maps and puddles; the campaign hidden from the menu. **Only checked lightly:** the scripts and changed shaders compile, and the floor and swords were judged from renders made outside Unity. The owner is play testing it.
+The latest round (2026-12-26): the chime button moved above the super; the Puppeteer's hook and threads made visible and damaging; the Twins' blade rings marked faintly; Bell Abbess health cut to 525; the Iron Shogun's aim fixed; three steel swords, with the old light blades sold on the skins page; floor normal maps and puddles; the campaign hidden from the menu. The owner is play testing it.
+
+The round after that (same day, **only compiled; needs Build Everything**): a tutorial, a screen and records page for Nightmares, boss warnings in each boss's colour with impacts, a decoy that looks like the player, plate wires that go dark, and unused art removed.
 
 What is in it:
 
@@ -22,6 +24,7 @@ What is in it:
 | Saved runs (CONTINUE), records, buff tree | built | [endless.md](endless.md) |
 | Characters, rooms, land round the rooms, effects, UI | built | [asset-generation.md](asset-generation.md) |
 | Settings: volumes, vibration, shake, glow, 60 frames, floor shine, front strikes | built | [player.md](player.md) |
+| Tutorial (`Tutorial.unity`), for a player who has never run | built, never played | [player.md](player.md) |
 | Campaign (15 levels) | on hold and hidden from the menu (`ShowCampaign` in `ShadowStrikeUIBuilder`); shares the pieces, not played since the overhauls | [levels.md](levels.md) |
 
 ## Decisions made by the project owner
