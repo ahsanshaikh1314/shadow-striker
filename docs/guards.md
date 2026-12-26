@@ -8,9 +8,9 @@ One class in several files in `Guards/`: `GuardBase.cs` (fields, the frame's upd
 
 - **Sight** (`VisionSensor`): range, half angle, then a linecast at eye height against `Obstacle` (glass is see-through). Hidden players are never seen. Checked every 5 physics ticks, staggered.
 - **Auto-kill:** within 1.5 m with no wall or glass between, landing 0.06 s after it begins (times the weapon's `WindUp`). Hard mode needs the player behind the guard; endless normal mode and the tutorial allow any side (`RunModifiers.AnySide`). From a hiding spot: any side and 1.8 m, unless the guard has already been hit. A red ring flashes under the guard as the blow lands.
-- **Toughness:** ordinary guards 1 hit, armoured 2 (shown as pips), bosses 1 (levels 1-4), 2 (5-9), 3 (10+). Surviving a hit throws the guard back up to 1.5 m and leaves it untouchable for 0.55 s, facing the attacker, after which it fights or searches.
-- **Other ways to be hurt** (endless mode uses them all): `HitAtOnce` is a blow without the wind-up, `Jolt` hurts and holds a guard up for a moment, `Stun` leaves it helpless and open from any side. Bosses cannot be stunned, and endless bosses are not thrown back by hits either (see [endless.md](endless.md)).
-- **Errands:** `Alerted` (hunting with the alarm), `Investigate` (chime), `Search` (walk to a spot, look round, go home), `Returning`. Paths use `NavGrid.At(position)`: one grid per level, one per endless chunk. Bosses stay in their room.
+- **Toughness:** in the tutorial a guard falls to one hit; in a run it has health points (see [endless.md](endless.md)). Surviving a hit throws the guard back up to 1.5 m and leaves it untouchable for 0.55 s, facing the attacker, after which it fights or searches. An extra-strike card stuns it there instead.
+- **Other ways to be hurt** (runs use them all): `HitAtOnce` is a blow without the wind-up, `Jolt` hurts and holds a guard up for a moment, `Stun` leaves it helpless and open from any side. Bosses cannot be stunned or thrown back (see [endless.md](endless.md)).
+- **Errands:** `Alerted` (hunting with the alarm), `Investigate` (chime), `Search` (walk to a spot, look round, go home), `Returning`. Paths use `NavGrid.At(position)`: one grid per room in a run, one for the tutorial. Bosses stay in their room.
 - **Bodies:** noticed within 3 m all round, or 2 m beyond and 40 degrees wider than the vision cone. The guard that notices goes to look, once per body; one that is hunting notices it afterwards. Nobody else is called.
 - **Shoving:** leaning into a guard moves it aside at 1.6 m/s; a standing guard no more than 1.5 m from its post.
 - **Alarm** (`AlarmNet`): a shout recruits up to 4 guards within 10 m, who hunt the last place the player was seen until nobody has seen them for 8 s (endless 5 s).
@@ -32,9 +32,9 @@ One class in several files in `Guards/`: `GuardBase.cs` (fields, the frame's upd
 | Reaver (Nightmare 1+) | 6.4 m, 31.5° | A Ninja that dashes twice running |
 | Gatling (Nightmare 2+) | 6.4 m, 27° | Five bullets in a fan, 16 each |
 | Demolisher (Nightmare 3+) | 6.4 m, 27° | Three bombs in a row |
-| Warden boss `SB` | 8.5 m, 40° | A Warden that stays in its room |
-| Gunner boss `B` | 8.5 m, 40° | Three-bullet fan (30), chases at 1.8 m/s inside its room |
 | Turret `turret` | 6.5 m, 22° | Sweeps ±45°, fires after 0.6 s, 15 damage, cannot be killed; some have a floor switch that turns them off for good |
+
+`Guard_Boss_Sentinel` and `Guard_Boss` are only the bodies the five bosses are built from (`EndlessRoomBuilder.MakeBoss`); no room places the `SentinelBoss` or `GunnerBoss` kinds.
 
 Each weapon has a shot of its own (`ProjectileBuilder.BuildProjectilePrefab`): bullet, rifle tracer, arrow, dart, turret bolt, spinning blade. A `Projectile` sweeps the ground it covers each frame, so speed cannot carry it through anyone.
 

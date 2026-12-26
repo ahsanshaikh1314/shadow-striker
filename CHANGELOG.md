@@ -4,6 +4,7 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Code tidied for reading, with no change to the game:** `Level/` is split into `Progress/` (coins, skins, tutorial) and `Core/` (pathfinding); `LevelPlan` and `LevelValidator` are `FloorPlan` and `FloorPlanValidator`; the level events and calls are run ones (`OnRunStarted`, `OnRunFailed`, `RestartRun`, `FailRun`); `GuardBase` and the asset builder are split into files by job; `SuperType` has its own file. Saves are untouched.
 - **The campaign is removed.** The 15 levels, level select, stars, floor coins, keys and locked doors, the paid heal, the supers shop and the win screen are gone, with the pieces only they used (multi-hit pips, boss room limits, the Victory and Caught animations, the win sound, an unused music loop). The game is the endless run and its tutorial. Saves keep coins, skins, records and runs.
 - **Chime in boss fights:** throwable whoever has seen you. It lures no boss, but its cards work: blast, bolts and poison, and Cracked Bell now freezes a boss for up to 1.5 s, once every 10 s.
 - **Striking a boss from behind charges the super**, a third at a time, and a super now lands on a boss even in its moment of guard after a hit (shields still hold).

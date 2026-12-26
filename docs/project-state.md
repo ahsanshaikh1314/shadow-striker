@@ -10,6 +10,8 @@ Shadow Strike is a portrait mobile stealth-assassin game (Unity `6000.6.6f1`, UR
 
 Everything is on `main`. Endless is feature-complete as planned and has had several rounds of the owner's notes from play.
 
+The code was restructured for reading on 2026-12-27 (`CHANGELOG.md` lists the renames). It compiles for the editor and Android; **no from-empty build and no play test has been run on it**. The code tour has yet to be brought up to date.
+
 The latest round (2026-12-27, **not yet play tested**): the campaign removed, the chime usable in boss fights, back strikes on bosses charging the super, new in-game music. **Needs Build Everything.**
 
 Earlier rounds (2026-12-26) added a tutorial, Nightmare screens, boss warnings in each boss's colour, hard mode (normal strikes from front and back), phone Back, buffs in the pause menu, a low-health warning, and fixes to cards and bosses; the owner is play testing them.
