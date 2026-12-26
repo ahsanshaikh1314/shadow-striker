@@ -24,7 +24,7 @@ namespace ShadowStrike.Editor
     {
         public const string ScenePath = "Assets/_Game/Scenes/Tutorial.unity";
 
-        // In LevelPlan's notation. A room to each lesson, south to north.
+        // In FloorPlan's notation. A room to each lesson, south to north.
         private const string Plan = @"spawn 0 1.5
             room move -4 4 0 8
             room strike -4 4 8 18
@@ -54,7 +54,7 @@ namespace ShadowStrike.Editor
         {
             AssetDatabase.SaveAssets();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            LevelPlan plan = LevelPlan.Parse(Plan);
+            FloorPlan plan = FloorPlan.Parse(Plan);
             ZoneLook look = EndlessRoomBuilder.BuildLooks()[0];
 
             Light sun = new GameObject("Directional Light", typeof(Light), typeof(UniversalAdditionalLightData)).GetComponent<Light>();
@@ -96,9 +96,9 @@ namespace ShadowStrike.Editor
             var geometry = new PlanGeometry(shell, things, moves: false);
             geometry.Nav(plan);
             geometry.Floors(plan);
-            foreach (LevelPlan.Wall wall in plan.Walls) geometry.Wall(wall);
-            foreach (LevelPlan.Box box in plan.Boxes) geometry.Crate(box);
-            foreach (LevelPlan.Item spot in plan.HidingSpots) geometry.Vent(spot);
+            foreach (FloorPlan.Wall wall in plan.Walls) geometry.Wall(wall);
+            foreach (FloorPlan.Box box in plan.Boxes) geometry.Crate(box);
+            foreach (FloorPlan.Item spot in plan.HidingSpots) geometry.Vent(spot);
             GameObject beam = geometry.Beam(plan.Lasers[0]);
             foreach (Renderer part in shell.GetComponentsInChildren<Renderer>(true))
             {
@@ -107,7 +107,7 @@ namespace ShadowStrike.Editor
             }
 
             var guards = new List<GuardBase>();
-            foreach (LevelPlan.Guard planned in plan.Guards) guards.Add(Guard(planned, things));
+            foreach (FloorPlan.Guard planned in plan.Guards) guards.Add(Guard(planned, things));
 
             // The gates look and stop sight as endless mode's do.
             Material bars = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Barrier.mat", new Color(1f, 0.16f, 0.2f, 0.32f), transparent: true);
@@ -133,7 +133,7 @@ namespace ShadowStrike.Editor
         }
 
         // A warden at its post, or walking its round.
-        private static GuardBase Guard(LevelPlan.Guard planned, Transform parent)
+        private static GuardBase Guard(FloorPlan.Guard planned, Transform parent)
         {
             GameObject guard = (GameObject)PrefabUtility.InstantiatePrefab(PlanGeometry.Prefab("Guard_Sentinel"), parent);
             guard.transform.SetPositionAndRotation(new Vector3(planned.X, 0f, planned.Z), Quaternion.Euler(0f, planned.Yaw, 0f));

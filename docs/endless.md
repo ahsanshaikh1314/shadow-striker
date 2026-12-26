@@ -36,7 +36,7 @@ Each rank opens with a screen of its own (`Nightmares` holds its words; the HUD 
 
 ## Rooms
 
-- **Plans** are in `Editor/EndlessRooms.cs`, floor plans of rooms, doors and what stands inside (`LevelPlan.Parse` documents the notation; walls are worked out from the rooms). Doors at least 2 m wide; walls 1.5 m inside, 0.8 m on the south side so the camera sees over. 23 rooms and an arena. A 3 m porch is added to each entrance, and the next entrance is lined up with the last gate.
+- **Plans** are in `Editor/EndlessRooms.cs`, floor plans of rooms, doors and what stands inside (`FloorPlan.Parse` documents the notation; walls are worked out from the rooms). Doors at least 2 m wide; walls 1.5 m inside, 0.8 m on the south side so the camera sees over. 23 rooms and an arena. A 3 m porch is added to each entrance, and the next entrance is lined up with the last gate.
 - **Filling** (`RoomFiller`): marked spots (`slot walk`, `post`, `range`, `elite`) get guards from a budget of 5 points in room 1 up to 14. Warden, Gunner and Lookout cost 2, the rest 3, armour 1, a champion 4 more. At most 6 guards, 1 Sniper, 1 Bomber and 2 each of Ninja, Hunter and Spitter. Marked dangers are switched on by zone, up to 2 or 3.
 - **Seals** (`EndlessGate`): the gate opens once enough guards have fallen, one lantern for each. A guard taken by the storm counts, so nobody is ever stuck. Some rooms also have a golden plate that opens the gate.
 - **Forks** (`ForkRoom`): two doors with their prizes written over them (heal 40%, big XP, three rare cards, three cards of one school, or a full super and a chime). Entering one shuts the other.

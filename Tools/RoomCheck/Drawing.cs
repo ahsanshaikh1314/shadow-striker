@@ -15,18 +15,18 @@ internal static class Drawing
 {
     private const float Scale = 18f;
 
-    public static string Page(IEnumerable<LevelPlan> rooms, int zone, int seed)
+    public static string Page(IEnumerable<FloorPlan> rooms, int zone, int seed)
     {
         var page = new StringBuilder();
         page.Append("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Endless rooms</title><style>");
         page.Append("body{background:#0e111a;color:#dfe6f3;font:14px system-ui,sans-serif;margin:24px}main{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}figure{margin:0}figcaption{margin-bottom:6px}small{color:#93a0b8}</style>");
         page.Append($"<h1>Endless rooms, zone {zone}</h1><p>S warden, G gunner, H hunter, N sniper, W lookout, J ninja, M bomber, P spitter. A white rim is armour, a gold one a champion. ");
         page.Append("Lines are the quickest unseen ways, one for each side of a fork. Faint shapes are dangers this filling left switched off.</p><main>");
-        foreach (LevelPlan room in rooms) page.Append(Figure(room, Math.Max(zone, room.MinZone), seed));
+        foreach (FloorPlan room in rooms) page.Append(Figure(room, Math.Max(zone, room.MinZone), seed));
         return page.Append("</main></html>").ToString();
     }
 
-    private static string Figure(LevelPlan room, int zone, int seed)
+    private static string Figure(FloorPlan room, int zone, int seed)
     {
         (List<GuardOrder> guards, List<int> hazards) = Program.Fill(room, zone, seed);
         room.Bounds(out float minX, out float maxX, out _, out float maxZ);
@@ -40,33 +40,33 @@ internal static class Drawing
         void Middle(float x, float z, float sizeX, float sizeZ, string fill, float opacity = 1f) =>
             Area(x - sizeX / 2, x + sizeX / 2, z - sizeZ / 2, z + sizeZ / 2, fill, opacity);
 
-        foreach (LevelPlan.Room part in room.Rooms) Area(part.X0, part.X1, part.Z0, part.Z1, "#2e3648");
-        foreach (LevelPlan.Area plate in room.Plates) Middle(plate.X, plate.Z, plate.SizeX - 0.1f, plate.SizeZ - 0.1f, "#4c62a0");
-        foreach (LevelPlan.Area pool in room.Pools) Middle(pool.X, pool.Z, pool.SizeX, pool.SizeZ, "#4f9a32");
-        foreach (LevelPlan.Laser beam in room.Lasers) Middle(beam.X, beam.Z, beam.Length, 0.16f, "#ff2d45");
-        foreach (LevelPlan.Turret gun in room.Turrets) Middle(gun.X, gun.Z, 0.7f, 0.7f, "#5a96ff");
+        foreach (FloorPlan.Room part in room.Rooms) Area(part.X0, part.X1, part.Z0, part.Z1, "#2e3648");
+        foreach (FloorPlan.Area plate in room.Plates) Middle(plate.X, plate.Z, plate.SizeX - 0.1f, plate.SizeZ - 0.1f, "#4c62a0");
+        foreach (FloorPlan.Area pool in room.Pools) Middle(pool.X, pool.Z, pool.SizeX, pool.SizeZ, "#4f9a32");
+        foreach (FloorPlan.Laser beam in room.Lasers) Middle(beam.X, beam.Z, beam.Length, 0.16f, "#ff2d45");
+        foreach (FloorPlan.Turret gun in room.Turrets) Middle(gun.X, gun.Z, 0.7f, 0.7f, "#5a96ff");
         for (int i = 0; i < room.HazardSlots.Count; i++)
         {
-            LevelPlan.HazardSlot slot = room.HazardSlots[i];
+            FloorPlan.HazardSlot slot = room.HazardSlots[i];
             float shown = hazards.Contains(i) ? 1f : 0.2f;
             if (slot.Pool != null) Middle(slot.Pool.X, slot.Pool.Z, slot.Pool.SizeX, slot.Pool.SizeZ, "#4f9a32", shown);
             if (slot.Beam != null) Middle(slot.Beam.X, slot.Beam.Z, slot.Beam.Length, 0.16f, "#ff2d45", shown);
             if (slot.Gun != null) Middle(slot.Gun.X, slot.Gun.Z, 0.7f, 0.7f, "#5a96ff", shown);
         }
-        foreach (LevelPlan.Wall wall in room.Walls)
+        foreach (FloorPlan.Wall wall in room.Walls)
         {
             bool glass = wall.Glass || wall.GlassSlot != null && hazards.Exists(i => room.HazardSlots[i].Side == wall.GlassSlot);
             Area(wall.X0, wall.X1, wall.Z0, wall.Z1, glass ? "#6cc0e6" : "#8291ac");
         }
-        foreach (LevelPlan.Box crate in room.Boxes) Middle(crate.X, crate.Z, crate.SizeX, crate.SizeZ, "#8c6239");
-        foreach (LevelPlan.Item bush in room.HidingSpots) Middle(bush.X, bush.Z, 1.5f, 1.5f, "#2e7d52");
-        foreach (LevelPlan.Item plate in room.Switches) Middle(plate.X, plate.Z, 1f, 1f, "#4c8bff");
-        foreach (LevelPlan.Item gold in new[] { room.Lever, room.Altar }) if (gold != null) Middle(gold.X, gold.Z, 1f, 1f, "#ffc93f");
-        Middle(room.Out, room.Length, LevelPlan.PassageWidth, 0.4f, "#ff5a5a");
+        foreach (FloorPlan.Box crate in room.Boxes) Middle(crate.X, crate.Z, crate.SizeX, crate.SizeZ, "#8c6239");
+        foreach (FloorPlan.Item bush in room.HidingSpots) Middle(bush.X, bush.Z, 1.5f, 1.5f, "#2e7d52");
+        foreach (FloorPlan.Item plate in room.Switches) Middle(plate.X, plate.Z, 1f, 1f, "#4c8bff");
+        foreach (FloorPlan.Item gold in new[] { room.Lever, room.Altar }) if (gold != null) Middle(gold.X, gold.Z, 1f, 1f, "#ffc93f");
+        Middle(room.Out, room.Length, FloorPlan.PassageWidth, 0.4f, "#ff5a5a");
 
         foreach (GuardOrder guard in guards)
         {
-            LevelPlan.Vision(guard.Kind, out float range, out float half);
+            FloorPlan.Vision(guard.Kind, out float range, out float half);
             float[] route = guard.Route(), turns = guard.Headings();
             float x = route[0], z = route[1];
             foreach (float turn in turns.Length == 0 ? new[] { 0f } : turns)

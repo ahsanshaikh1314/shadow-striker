@@ -331,7 +331,7 @@ namespace ShadowStrike.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
 
-            LevelPlan.Vision(isBoss ? GuardKind.GunnerBoss : GuardKind.Sentinel, out float sightRange, out float sightHalf);
+            FloorPlan.Vision(isBoss ? GuardKind.GunnerBoss : GuardKind.Sentinel, out float sightRange, out float sightHalf);
             asset.visionRange = sightRange;
             asset.visionHalfAngle = sightHalf;
             asset.eyeHeight = 1.2f;
@@ -384,7 +384,7 @@ namespace ShadowStrike.Editor
         private static GuardSettings CreateOrUpdateHunterSettings(string fileName)
         {
             GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
-            LevelPlan.Vision(GuardKind.Hunter, out float range, out float halfAngle);
+            FloorPlan.Vision(GuardKind.Hunter, out float range, out float halfAngle);
             asset.visionRange = range;
             asset.visionHalfAngle = halfAngle;
             asset.fireInterval = 1.4f;
@@ -732,7 +732,7 @@ namespace ShadowStrike.Editor
         private static GuardSettings KindSettings(string fileName, GuardKind kind, Action<GuardSettings> tune)
         {
             GuardSettings asset = CreateOrUpdateGuardSettings(fileName, isGunner: true, isBoss: false);
-            LevelPlan.Vision(kind, out float range, out float halfAngle);
+            FloorPlan.Vision(kind, out float range, out float halfAngle);
             asset.visionRange = range;
             asset.visionHalfAngle = halfAngle;
             asset.aimLineLength = 0f;
@@ -959,8 +959,8 @@ namespace ShadowStrike.Editor
         private static void BuildTurretPrefab(Material sharedMat, Projectile projectile)
         {
             GuardSettings settings = CreateOrUpdateGuardSettings("TurretSettings.asset", isGunner: true, isBoss: false);
-            settings.visionRange = LevelPlan.TurretRange;
-            settings.visionHalfAngle = LevelPlan.TurretHalfAngle;
+            settings.visionRange = FloorPlan.TurretRange;
+            settings.visionHalfAngle = FloorPlan.TurretHalfAngle;
             EditorUtility.SetDirty(settings);
             WeaponSettings weapon = KindWeapon("TurretWeapon.asset", 15, 7f);
             Material coneMat = CreateSightMaterial("Mat_Cone_Turret.mat", new Color(0.3f, 0.55f, 1f, 0.3f));

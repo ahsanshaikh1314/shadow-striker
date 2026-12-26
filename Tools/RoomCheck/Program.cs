@@ -20,7 +20,7 @@ namespace ShadowStrike.Tools;
 /// </summary>
 internal static class Program
 {
-    private static readonly List<LevelPlan> Rooms = EndlessRooms.Load();
+    private static readonly List<FloorPlan> Rooms = EndlessRooms.Load();
 
     private static int Main(string[] args)
     {
@@ -41,20 +41,20 @@ internal static class Program
 
     // ------------------------------------------------------------------------------- what the game does
 
-    public static int LanesOf(LevelPlan room) => Math.Max(1, room.Lanes.Count);
-    public static bool HasRoutes(LevelPlan room) => room.Kind != RoomKind.Shrine && room.Kind != RoomKind.Boss;
+    public static int LanesOf(FloorPlan room) => Math.Max(1, room.Lanes.Count);
+    public static bool HasRoutes(FloorPlan room) => room.Kind != RoomKind.Shrine && room.Kind != RoomKind.Boss;
 
     // Guards walk faster as the zones go by: EndlessRunManager.
     public static float PatrolSpeed(int zone) => 2.5f * Math.Min(1.4f, 1f + 0.08f * (zone - 1));
 
-    private static int NumberOf(LevelPlan room, int zone)
+    private static int NumberOf(FloorPlan room, int zone)
     {
         int step = room.Kind switch { RoomKind.Opener => 0, RoomKind.Stealth => 1, RoomKind.Fork => 2, RoomKind.Shrine => 4, RoomKind.Boss => 5, _ => 3 };
         return (zone - 1) * RoomDeck.RoomsPerZone + step;
     }
 
     /// <summary>Fills a room as EndlessChunkInstance does: dangers first, then the guards of each lane.</summary>
-    public static (List<GuardOrder> Guards, List<int> Hazards) Fill(LevelPlan room, int zone, int seed)
+    public static (List<GuardOrder> Guards, List<int> Hazards) Fill(FloorPlan room, int zone, int seed)
     {
         var rng = new Random(seed);
         ZoneTheme theme = EndlessZones.Themes[Math.Min(zone, EndlessZones.Themes.Length) - 1];
@@ -73,9 +73,9 @@ internal static class Program
     private static int CheckPlans()
     {
         int faults = 0;
-        foreach (LevelPlan room in Rooms)
+        foreach (FloorPlan room in Rooms)
         {
-            foreach (string problem in LevelValidator.Check(room))
+            foreach (string problem in FloorPlanValidator.Check(room))
             {
                 faults++;
                 Console.WriteLine($"{room.Id}: {problem}");
@@ -89,13 +89,13 @@ internal static class Program
     private static int SearchRoutes(int fillings)
     {
         const int Zones = 5;
-        var jobs = new List<(LevelPlan Room, int Lane, int Zone, int Seed)>();
-        foreach (LevelPlan room in Rooms.Where(HasRoutes))
+        var jobs = new List<(FloorPlan Room, int Lane, int Zone, int Seed)>();
+        foreach (FloorPlan room in Rooms.Where(HasRoutes))
             for (int lane = 0; lane < LanesOf(room); lane++)
                 for (int zone = room.MinZone; zone <= Zones; zone++)
                     for (int seed = 0; seed < fillings; seed++) jobs.Add((room, lane, zone, seed));
 
-        var found = new ConcurrentBag<(LevelPlan Room, int Lane, int Zone, int Seed, RouteSearch.Result Way)>();
+        var found = new ConcurrentBag<(FloorPlan Room, int Lane, int Zone, int Seed, RouteSearch.Result Way)>();
         Parallel.ForEach(Partitioner.Create(jobs, loadBalance: true), job =>
         {
             (List<GuardOrder> guards, List<int> hazards) = Fill(job.Room, job.Zone, job.Seed);
@@ -107,7 +107,7 @@ internal static class Program
         int faults = 0;
         foreach (var group in found.GroupBy(f => (f.Room, f.Lane)).OrderBy(g => Rooms.IndexOf(g.Key.Room)).ThenBy(g => g.Key.Lane))
         {
-            (LevelPlan room, int lane) = group.Key;
+            (FloorPlan room, int lane) = group.Key;
             string name = room.Lanes.Count > 0 ? $"{room.Id} ({"ab"[lane]})" : room.Id;
             IEnumerable<string> medians = Enumerable.Range(1, Zones).Select(zone =>
             {
@@ -150,7 +150,7 @@ internal static class Program
                 if (!thisZone.Add(card.Id) || card.Shape == lastShape || card.MinZone > zone || Math.Abs(x) > 20f) faults++;
                 lastShape = card.Shape;
 
-                LevelPlan room = Rooms.Find(r => r.Id == card.Id);
+                FloorPlan room = Rooms.Find(r => r.Id == card.Id);
                 int most = 0;
                 for (int lane = 0; lane < LanesOf(room); lane++)
                 {

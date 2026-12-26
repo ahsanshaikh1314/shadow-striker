@@ -31,9 +31,9 @@ namespace ShadowStrike.Editor
 
             StageKit.Begin();
             var rooms = new List<EndlessChunkDefinition>();
-            foreach (LevelPlan plan in EndlessRooms.Load())
+            foreach (FloorPlan plan in EndlessRooms.Load())
             {
-                foreach (string problem in LevelValidator.Check(plan)) Debug.LogError($"[Shadow Strike] Endless room {plan.Id}: {problem}");
+                foreach (string problem in FloorPlanValidator.Check(plan)) Debug.LogError($"[Shadow Strike] Endless room {plan.Id}: {problem}");
                 rooms.Add(BuildRoom(plan, dataRoot, prefabsRoot));
             }
             return rooms;
@@ -97,7 +97,7 @@ namespace ShadowStrike.Editor
 
         // ------------------------------------------------------------------------------------ rooms
 
-        private static EndlessChunkDefinition BuildRoom(LevelPlan plan, string dataRoot, string prefabsRoot)
+        private static EndlessChunkDefinition BuildRoom(FloorPlan plan, string dataRoot, string prefabsRoot)
         {
             GameObject root = new GameObject("Room_" + plan.Id);
             Transform shell = Child(root.transform, "Shell"), things = Child(root.transform, "Things");
@@ -110,7 +110,7 @@ namespace ShadowStrike.Editor
             Land(shell, "Land", plan.Id, plan.Rooms.ConvertAll(r => Rect.MinMaxRect(r.X0, r.Z0, r.X1, r.Z1)), 0f, plan.Length, outside);
             var glassWalls = new Dictionary<string, List<MeshRenderer>>();
             var glassPanes = new Dictionary<string, List<GameObject>>();
-            foreach (LevelPlan.Wall wall in plan.Walls)
+            foreach (FloorPlan.Wall wall in plan.Walls)
             {
                 GameObject built = geometry.Wall(wall);
                 if (wall.Glass) geometry.Pane(plan, wall);
@@ -123,17 +123,17 @@ namespace ShadowStrike.Editor
                 list.Add(built.GetComponent<MeshRenderer>());
             }
             var crates = new List<Collider>();
-            foreach (LevelPlan.Box box in plan.Boxes) crates.Add(geometry.Crate(box, pillar: plan.Kind == RoomKind.Boss || plan.Kind == RoomKind.Shrine).GetComponent<Collider>());
+            foreach (FloorPlan.Box box in plan.Boxes) crates.Add(geometry.Crate(box, pillar: plan.Kind == RoomKind.Boss || plan.Kind == RoomKind.Shrine).GetComponent<Collider>());
             geometry.Pillars(plan);
             geometry.Wear(plan);
-            foreach (LevelPlan.Item vent in plan.HidingSpots) geometry.Vent(vent);
-            foreach (LevelPlan.Laser laser in plan.Lasers) geometry.Beam(laser);
+            foreach (FloorPlan.Item vent in plan.HidingSpots) geometry.Vent(vent);
+            foreach (FloorPlan.Laser laser in plan.Lasers) geometry.Beam(laser);
             geometry.Turrets(plan);
-            foreach (LevelPlan.Area pool in plan.Pools) geometry.Pool(pool);
-            foreach (LevelPlan.Area plate in plan.Plates) geometry.Plate(plate);
+            foreach (FloorPlan.Area pool in plan.Pools) geometry.Pool(pool);
+            foreach (FloorPlan.Area plate in plan.Plates) geometry.Plate(plate);
 
             var hazards = new List<EndlessChunkInstance.Hazard>();
-            foreach (LevelPlan.HazardSlot slot in plan.HazardSlots)
+            foreach (FloorPlan.HazardSlot slot in plan.HazardSlots)
             {
                 var hazard = new EndlessChunkInstance.Hazard { type = slot.Type };
                 if (slot.Beam != null) hazard.parts = new[] { geometry.Beam(slot.Beam) };
@@ -147,15 +147,15 @@ namespace ShadowStrike.Editor
                 hazards.Add(hazard);
             }
 
-            EndlessGate gate = BuildGate(things, geometry, "Gate", plan.Out, plan.Length, LevelPlan.PassageWidth, Mathf.Max(0, plan.Seal), grand: true);
+            EndlessGate gate = BuildGate(things, geometry, "Gate", plan.Out, plan.Length, FloorPlan.PassageWidth, Mathf.Max(0, plan.Seal), grand: true);
             Lanterns(shell, geometry, plan);
 
             Set(room, "slots", plan.Slots.ToArray());
             Set(room, "hazards", hazards.ToArray());
             Set(room, "gate", gate);
-            Set(room, "backWall", geometry.Wall(new LevelPlan.Wall
+            Set(room, "backWall", geometry.Wall(new FloorPlan.Wall
             {
-                X0 = plan.In - 1.75f, X1 = plan.In + 1.75f, Z0 = -0.25f, Z1 = 0.25f, Height = LevelPlan.SouthExteriorHeight
+                X0 = plan.In - 1.75f, X1 = plan.In + 1.75f, Z0 = -0.25f, Z1 = 0.25f, Height = FloorPlan.SouthExteriorHeight
             }));
             Set(room, "roomMaterial", geometry.SharedMat);
             Set(room, "groundMaterial", geometry.GroundMat);
@@ -182,7 +182,7 @@ namespace ShadowStrike.Editor
             return land.gameObject;
         }
 
-        private static EndlessChunkDefinition Define(LevelPlan plan, EndlessChunkInstance prefab, string path)
+        private static EndlessChunkDefinition Define(FloorPlan plan, EndlessChunkInstance prefab, string path)
         {
             EndlessChunkDefinition def = AssetDatabase.LoadAssetAtPath<EndlessChunkDefinition>(path);
             if (def == null)
@@ -235,13 +235,13 @@ namespace ShadowStrike.Editor
         }
 
         // Lights in the zone's own colour along the tops of the walls by the gate and the entrance.
-        private static void Lanterns(Transform shell, PlanGeometry geometry, LevelPlan plan)
+        private static void Lanterns(Transform shell, PlanGeometry geometry, FloorPlan plan)
         {
             var spots = new List<Vector3>();
             foreach (float side in new[] { -1f, 1f })
             {
-                spots.Add(new Vector3(plan.Out + side * 2.6f, LevelPlan.InteriorHeight, plan.Length));
-                spots.Add(new Vector3(plan.In + side * 1.5f, LevelPlan.ExteriorHeight, 1.5f));
+                spots.Add(new Vector3(plan.Out + side * 2.6f, FloorPlan.InteriorHeight, plan.Length));
+                spots.Add(new Vector3(plan.In + side * 1.5f, FloorPlan.ExteriorHeight, 1.5f));
             }
             foreach (Vector3 spot in spots)
             {
@@ -252,7 +252,7 @@ namespace ShadowStrike.Editor
             }
         }
 
-        private static SealPlate BuildLever(Transform things, LevelPlan plan)
+        private static SealPlate BuildLever(Transform things, FloorPlan plan)
         {
             Transform root = Child(things, "SealPlate");
             root.position = new Vector3(plan.Lever.X, 0f, plan.Lever.Z);
@@ -281,15 +281,15 @@ namespace ShadowStrike.Editor
 
         // -------------------------------------------------------------------------- forks and shrines
 
-        private static void BuildFork(GameObject root, Transform things, PlanGeometry geometry, LevelPlan plan)
+        private static void BuildFork(GameObject root, Transform things, PlanGeometry geometry, FloorPlan plan)
         {
-            LevelPlan.Room hall = plan.FindRoom("hall"), end = plan.FindRoom("end");
+            FloorPlan.Room hall = plan.FindRoom("hall"), end = plan.FindRoom("end");
             var sides = new ForkRoom.Side[2];
             for (int i = 0; i < 2; i++)
             {
-                LevelPlan.Room lane = plan.FindRoom(plan.Lanes[i].Room);
-                LevelPlan.Door into = plan.Doors.Find(d => d.A == hall.Name && d.B == lane.Name);
-                LevelPlan.Door onward = plan.Doors.Find(d => d.A == lane.Name && d.B == end.Name);
+                FloorPlan.Room lane = plan.FindRoom(plan.Lanes[i].Room);
+                FloorPlan.Door into = plan.Doors.Find(d => d.A == hall.Name && d.B == lane.Name);
+                FloorPlan.Door onward = plan.Doors.Find(d => d.A == lane.Name && d.B == end.Name);
                 // Both doors of a lane count its floor from half a step inside, so turning in the doorway is no choice yet.
                 sides[i] = new ForkRoom.Side
                 {
@@ -306,7 +306,7 @@ namespace ShadowStrike.Editor
             Set(fork, "prize", Pedestal(things, new Vector3(plan.Out, 0f, (end.Z0 + end.Z1) * 0.5f)));
         }
 
-        private static void BuildShrine(GameObject root, Transform things, LevelPlan plan)
+        private static void BuildShrine(GameObject root, Transform things, FloorPlan plan)
         {
             Material stone = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_ShrineRing.mat", new Color(1f, 0.85f, 0.5f, 0.025f), transparent: true);
             Transform altar = Child(things, "Altar");
@@ -315,7 +315,7 @@ namespace ShadowStrike.Editor
             PlanGeometry.Primitive("InnerCircle", PrimitiveType.Cylinder, altar, stone, new Vector3(0f, 0.03f, 0f), new Vector3(3.4f, 0.01f, 3.4f));
 
             // Two old suits of armour keep watch from the walls beside it.
-            LevelPlan.Room hall = plan.RoomAt(plan.Altar.X, plan.Altar.Z);
+            FloorPlan.Room hall = plan.RoomAt(plan.Altar.X, plan.Altar.Z);
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side < 0f ? hall.X0 + 0.85f : hall.X1 - 0.85f;
@@ -395,10 +395,10 @@ namespace ShadowStrike.Editor
 
         // ------------------------------------------------------------------------------------- arena
 
-        private static void BuildArena(GameObject root, Transform things, PlanGeometry geometry, LevelPlan plan, Collider[] crates)
+        private static void BuildArena(GameObject root, Transform things, PlanGeometry geometry, FloorPlan plan, Collider[] crates)
         {
-            LevelPlan.Room court = plan.RoomAt(plan.In, LevelPlan.PorchLength + 0.1f);
-            EndlessGate rear = BuildGate(things, geometry, "RearGate", plan.In, court.Z0, LevelPlan.PassageWidth, 0, grand: false);
+            FloorPlan.Room court = plan.RoomAt(plan.In, FloorPlan.PorchLength + 0.1f);
+            EndlessGate rear = BuildGate(things, geometry, "RearGate", plan.In, court.Z0, FloorPlan.PassageWidth, 0, grand: false);
 
             Transform center = Child(things, "Center");
             center.position = new Vector3((court.X0 + court.X1) * 0.5f, 0f, (court.Z0 + court.Z1) * 0.5f);
@@ -451,7 +451,7 @@ namespace ShadowStrike.Editor
             public GameObject Root;
             public Transform Things, Center;
             public PlanGeometry Geometry;
-            public LevelPlan Plan;
+            public FloorPlan Plan;
             public Collider[] Crates;
 
             /// <summary>So far north of the middle.</summary>
@@ -495,7 +495,7 @@ namespace ShadowStrike.Editor
         {
             Material quiet = PropMesh.Material();
             var bells = new List<ArenaBell>();
-            foreach (LevelPlan.Item at in fight.Plan.Bells)
+            foreach (FloorPlan.Item at in fight.Plan.Bells)
             {
                 Transform bell = Child(fight.Things, $"Bell_{bells.Count + 1}");
                 bell.position = new Vector3(at.X, 0f, at.Z);
@@ -522,7 +522,7 @@ namespace ShadowStrike.Editor
         private static BossGuard Caller(Arena fight)
         {
             var pads = new List<Transform>();
-            foreach (LevelPlan.Item at in fight.Plan.Pads)
+            foreach (FloorPlan.Item at in fight.Plan.Pads)
             {
                 Transform spot = Child(fight.Things, $"Pad_{pads.Count + 1}");
                 spot.position = new Vector3(at.X, 0f, at.Z);
@@ -567,7 +567,7 @@ namespace ShadowStrike.Editor
             var guns = new List<TurretHazard>();
             foreach (float side in new[] { -1f, 1f })
             {
-                TurretHazard gun = fight.Geometry.Turret(new LevelPlan.Turret
+                TurretHazard gun = fight.Geometry.Turret(new FloorPlan.Turret
                 {
                     X = fight.Center.position.x + side * 6.3f, Z = fight.Center.position.z, Yaw = side < 0f ? 90f : 270f
                 });

@@ -35,7 +35,7 @@ namespace ShadowStrike.Editor
                 PropMesh.Place("LanternStand", set, StageKit.LanternStand(), new Vector3(side * 2.2f, 1f, 5.6f), Quaternion.identity, Vector3.one, look.rooms);
                 PropMesh.Place("Lantern", set, StageKit.Lantern(), new Vector3(side * 2.2f, 1.26f, 5.6f), Quaternion.identity, new Vector3(0.34f, 0.42f, 0.34f), look.accent);
             }
-            PropMesh.Place("Torii", set, StageKit.ToriiOf(LevelPlan.PassageWidth, 2.5f, true), new Vector3(0f, 0f, 8.6f), Quaternion.identity, Vector3.one, look.rooms);
+            PropMesh.Place("Torii", set, StageKit.ToriiOf(FloorPlan.PassageWidth, 2.5f, true), new Vector3(0f, 0f, 8.6f), Quaternion.identity, Vector3.one, look.rooms);
             Transform vent = new GameObject("Vent").transform;
             vent.SetParent(set, false);
             vent.localPosition = new Vector3(-1.5f, 0f, 2.7f);

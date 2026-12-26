@@ -3,15 +3,15 @@ using System.Collections.Generic;
 namespace ShadowStrike.Editor
 {
     /// <summary>
-    /// The rooms endless mode is dealt from. Notation: see LevelPlan.Parse. A porch is added below each
+    /// The rooms endless mode is dealt from. Notation: see FloorPlan.Parse. A porch is added below each
     /// entrance, and the game may build any room mirrored. Design rules: docs/endless.md.
     /// </summary>
     public static class EndlessRooms
     {
-        public static List<LevelPlan> Load()
+        public static List<FloorPlan> Load()
         {
-            var plans = new List<LevelPlan>();
-            for (int i = 0; i < Text.Length; i += 2) plans.Add(LevelPlan.Parse(Text[i + 1], Text[i]));
+            var plans = new List<FloorPlan>();
+            for (int i = 0; i < Text.Length; i += 2) plans.Add(FloorPlan.Parse(Text[i + 1], Text[i]));
             return plans;
         }
 

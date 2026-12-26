@@ -1,6 +1,6 @@
 # Guards and enemies
 
-All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind lives in `LevelPlan.Vision`. Change builders, then run **Build Everything**.
+All numbers are the values written by `ShadowStrikeAssetBuilder`; sight per kind lives in `FloorPlan.Vision`. Change builders, then run **Build Everything**.
 
 ## Shared behaviour (`GuardBase`)
 

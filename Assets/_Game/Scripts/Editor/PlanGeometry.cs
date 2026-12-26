@@ -14,7 +14,7 @@ namespace ShadowStrike.Editor
     internal sealed class PlanGeometry
     {
         // Sight, bullets and paths treat every wall as this tall, even one drawn low to see over.
-        private const float BlockingHeight = LevelPlan.InteriorHeight;
+        private const float BlockingHeight = FloorPlan.InteriorHeight;
 
         public readonly Transform Shell;  // floors, walls and crates
         public readonly Transform Things; // everything that does something
@@ -52,7 +52,7 @@ namespace ShadowStrike.Editor
         public static GameObject Prefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{ShadowStrikeAssetBuilder.PrefabsRoot}/{name}.prefab");
 
         /// <summary>The path grid under the whole plan.</summary>
-        public NavGrid Nav(LevelPlan plan)
+        public NavGrid Nav(FloorPlan plan)
         {
             plan.Bounds(out float minX, out float maxX, out float minZ, out float maxZ);
             GameObject nav = new GameObject("NavGrid", typeof(NavGrid));
@@ -65,9 +65,9 @@ namespace ShadowStrike.Editor
             return nav.GetComponent<NavGrid>();
         }
 
-        public void Floors(LevelPlan plan)
+        public void Floors(FloorPlan plan)
         {
-            foreach (LevelPlan.Room room in plan.Rooms)
+            foreach (FloorPlan.Room room in plan.Rooms)
             {
                 var size = new Vector3(room.X1 - room.X0, 0.5f, room.Z1 - room.Z0);
                 Block("Floor", StageKit.FloorBlock(), GroundMat, 0, new Vector3((room.X0 + room.X1) * 0.5f, -0.25f, (room.Z0 + room.Z1) * 0.5f), size);
@@ -78,7 +78,7 @@ namespace ShadowStrike.Editor
         /// A window standing in a wall's place. It stops at the face of whatever wall it meets, so that no two
         /// surfaces share a plane.
         /// </summary>
-        public GameObject Pane(LevelPlan plan, LevelPlan.Wall wall)
+        public GameObject Pane(FloorPlan plan, FloorPlan.Wall wall)
         {
             bool across = wall.X1 - wall.X0 >= wall.Z1 - wall.Z0;
             float from = across ? wall.X0 : wall.Z0, to = across ? wall.X1 : wall.Z1, line = across ? (wall.Z0 + wall.Z1) * 0.5f : (wall.X0 + wall.X1) * 0.5f;
@@ -87,8 +87,8 @@ namespace ShadowStrike.Editor
                 float x = across ? along : line, z = across ? line : along;
                 return plan.Walls.Exists(w => w != wall && x > w.X0 - 0.05f && x < w.X1 + 0.05f && z > w.Z0 - 0.05f && z < w.Z1 + 0.05f);
             }
-            if (Meets(from)) from += LevelPlan.WallThickness;
-            if (Meets(to)) to -= LevelPlan.WallThickness;
+            if (Meets(from)) from += FloorPlan.WallThickness;
+            if (Meets(to)) to -= FloorPlan.WallThickness;
             float length = Mathf.Max(0.3f, to - from), middle = (from + to) * 0.5f;
 
             var root = new GameObject("Pane");
@@ -100,7 +100,7 @@ namespace ShadowStrike.Editor
             return root;
         }
 
-        public GameObject Wall(LevelPlan.Wall wall)
+        public GameObject Wall(FloorPlan.Wall wall)
         {
             var size = new Vector3(wall.X1 - wall.X0, wall.Height, wall.Z1 - wall.Z0);
             StageKit.Skirt(Shell, new Vector3((wall.X0 + wall.X1) * 0.5f, 0f, (wall.Z0 + wall.Z1) * 0.5f), size);
@@ -119,7 +119,7 @@ namespace ShadowStrike.Editor
         }
 
         /// <summary>Something to hide behind: crates, or in an arena a pillar.</summary>
-        public GameObject Crate(LevelPlan.Box box, bool pillar = false)
+        public GameObject Crate(FloorPlan.Box box, bool pillar = false)
         {
             var size = new Vector3(box.SizeX, 1.8f, box.SizeZ);
             StageKit.Skirt(Shell, new Vector3(box.X, 0f, box.Z), size);
@@ -127,20 +127,20 @@ namespace ShadowStrike.Editor
         }
 
         /// <summary>A pillar at each end of a wall that meets no other, to finish the doorways. They only decorate.</summary>
-        public void Pillars(LevelPlan plan)
+        public void Pillars(FloorPlan plan)
         {
-            const float Wide = LevelPlan.WallThickness + 0.12f;
-            foreach (LevelPlan.Wall wall in plan.Walls)
+            const float Wide = FloorPlan.WallThickness + 0.12f;
+            foreach (FloorPlan.Wall wall in plan.Walls)
             {
                 if (wall.Glass) continue;
                 bool across = wall.X1 - wall.X0 >= wall.Z1 - wall.Z0;
                 foreach (bool far in new[] { false, true })
                 {
-                    float inset = LevelPlan.WallThickness * 0.5f;
+                    float inset = FloorPlan.WallThickness * 0.5f;
                     float x = across ? (far ? wall.X1 : wall.X0) : (wall.X0 + wall.X1) * 0.5f, z = across ? (wall.Z0 + wall.Z1) * 0.5f : (far ? wall.Z1 : wall.Z0);
                     bool meets = plan.Walls.Exists(w => w != wall && x > w.X0 - 0.05f && x < w.X1 + 0.05f && z > w.Z0 - 0.05f && z < w.Z1 + 0.05f);
                     // The gate's own posts stand at the way out.
-                    if (meets || (plan.IsEndless && Mathf.Abs(z - plan.Length) < 0.5f && Mathf.Abs(x - plan.Out) < LevelPlan.PassageWidth)) continue;
+                    if (meets || (plan.IsEndless && Mathf.Abs(z - plan.Length) < 0.5f && Mathf.Abs(x - plan.Out) < FloorPlan.PassageWidth)) continue;
                     if (across) x += far ? -inset : inset; else z += far ? -inset : inset;
                     var size = new Vector3(Wide, wall.Height + 0.12f, Wide);
                     PropMesh.Place("Pillar", Shell, StageKit.PillarOf(size), new Vector3(x, size.y * 0.5f, z), Quaternion.identity, size, SharedMat);
@@ -167,17 +167,17 @@ namespace ShadowStrike.Editor
         /// Banners on the long walls that face the camera and rubble at the foot of others. They only decorate:
         /// both keep within a hand's breadth or two of the wall.
         /// </summary>
-        public void Wear(LevelPlan plan)
+        public void Wear(FloorPlan plan)
         {
-            const float Apart = 3.4f, Half = LevelPlan.WallThickness * 0.5f;
+            const float Apart = 3.4f, Half = FloorPlan.WallThickness * 0.5f;
             int count = 0;
-            foreach (LevelPlan.Wall wall in plan.Walls)
+            foreach (FloorPlan.Wall wall in plan.Walls)
             {
                 float wide = wall.X1 - wall.X0, deep = wall.Z1 - wall.Z0;
                 if (wall.Glass || wall.GlassSlot != null) continue;
                 bool across = wide >= deep;
                 float middle = (wall.X0 + wall.X1) * 0.5f, line = (wall.Z0 + wall.Z1) * 0.5f;
-                if (across && wall.Height >= LevelPlan.InteriorHeight && wide > 2.6f && plan.RoomAt(middle, line - 0.6f) != null)
+                if (across && wall.Height >= FloorPlan.InteriorHeight && wide > 2.6f && plan.RoomAt(middle, line - 0.6f) != null)
                 {
                     int banners = Mathf.Max(1, Mathf.FloorToInt((wide - 0.8f) / Apart));
                     for (int i = 0; i < banners; i++)
@@ -204,18 +204,18 @@ namespace ShadowStrike.Editor
         }
 
         // Where along the wall between two rooms their door is.
-        private static Vector2 DoorSpot(LevelPlan plan, LevelPlan.Door door)
+        private static Vector2 DoorSpot(FloorPlan plan, FloorPlan.Door door)
         {
-            LevelPlan.Room a = plan.FindRoom(door.A), b = plan.FindRoom(door.B);
+            FloorPlan.Room a = plan.FindRoom(door.A), b = plan.FindRoom(door.B);
             if (Mathf.Approximately(a.Z1, b.Z0)) return new Vector2(door.At, a.Z1);
             if (Mathf.Approximately(b.Z1, a.Z0)) return new Vector2(door.At, b.Z1);
             return new Vector2(Mathf.Approximately(a.X1, b.X0) ? a.X1 : b.X1, door.At);
         }
 
-        public GameObject Vent(LevelPlan.Item spot) => Place(_hidingSpot, new Vector3(spot.X, 0f, spot.Z), Quaternion.identity);
+        public GameObject Vent(FloorPlan.Item spot) => Place(_hidingSpot, new Vector3(spot.X, 0f, spot.Z), Quaternion.identity);
 
         // A beam runs across the way; the prefab is 3.6 m long along its own z.
-        public GameObject Beam(LevelPlan.Laser laser)
+        public GameObject Beam(FloorPlan.Laser laser)
         {
             GameObject beam = Place(laser.Sweeps ? _sweeper : _staticLaser, new Vector3(laser.X, 0f, laser.Z), Quaternion.Euler(0f, 90f, 0f));
             beam.transform.localScale = new Vector3(1f, 1f, laser.Length / 3.6f);
@@ -230,14 +230,14 @@ namespace ShadowStrike.Editor
             return beam;
         }
 
-        public TurretHazard Turret(LevelPlan.Turret turret) =>
+        public TurretHazard Turret(FloorPlan.Turret turret) =>
             Place(_turret, new Vector3(turret.X, 0f, turret.Z), Quaternion.Euler(0f, turret.Yaw, 0f)).GetComponent<TurretHazard>();
 
         /// <summary>Every turret that is always there, wired to its floor plate if it has one.</summary>
-        public void Turrets(LevelPlan plan)
+        public void Turrets(FloorPlan plan)
         {
             var byId = new Dictionary<string, List<TurretHazard>>();
-            foreach (LevelPlan.Turret turret in plan.Turrets)
+            foreach (FloorPlan.Turret turret in plan.Turrets)
             {
                 TurretHazard built = Turret(turret);
                 if (turret.Id == null) continue;
@@ -245,7 +245,7 @@ namespace ShadowStrike.Editor
                 list.Add(built);
             }
 
-            foreach (LevelPlan.Item item in plan.Switches)
+            foreach (FloorPlan.Item item in plan.Switches)
             {
                 if (byId.TryGetValue(item.Colour, out List<TurretHazard> wired))
                 {
@@ -254,7 +254,7 @@ namespace ShadowStrike.Editor
             }
         }
 
-        public GameObject Pool(LevelPlan.Area area)
+        public GameObject Pool(FloorPlan.Area area)
         {
             Material slime = StageKit.Liquid("Mat_PoisonPool", new Color(0.36f, 0.78f, 0.16f, 0.62f));
             Material bubble = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Poison.mat", new Color(0.55f, 1.5f, 0.4f, 1f), transparent: false);
@@ -281,7 +281,7 @@ namespace ShadowStrike.Editor
             return root;
         }
 
-        public GameObject Plate(LevelPlan.Area area)
+        public GameObject Plate(FloorPlan.Area area)
         {
             const float BoltHeight = 6f;
             Material glow = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_ThunderPlate.mat", new Color(0.4f, 0.6f, 1f, 0.4f), transparent: true);

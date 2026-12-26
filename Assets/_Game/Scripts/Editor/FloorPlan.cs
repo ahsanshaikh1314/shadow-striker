@@ -11,7 +11,7 @@ namespace ShadowStrike.Editor
     /// and what stands inside. Walls are worked out from the rooms, so a building can be any shape.
     /// Deliberately free of UnityEngine so it can also be checked outside the editor.
     /// </summary>
-    public sealed class LevelPlan
+    public sealed class FloorPlan
     {
         public const float WallThickness = 0.5f;
         public const float InteriorHeight = 1.5f;
@@ -143,9 +143,9 @@ namespace ShadowStrike.Editor
         /// boss shogun|twins|abbess|caller|puppeteer, with pad x z (where the Storm Caller blinks) and
         /// bell x z (the Abbess's bells).
         /// </summary>
-        public static LevelPlan Parse(string text, string endlessId = null)
+        public static FloorPlan Parse(string text, string endlessId = null)
         {
-            var plan = new LevelPlan { Id = endlessId };
+            var plan = new FloorPlan { Id = endlessId };
             foreach (string raw in text.Split('\n'))
             {
                 string line = raw.Split('#')[0].Trim();

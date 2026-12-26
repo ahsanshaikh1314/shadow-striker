@@ -42,12 +42,12 @@ internal sealed class RouteSearch
 
     private readonly record struct Box(float X0, float X1, float Z0, float Z1);
 
-    private readonly LevelPlan _plan;
+    private readonly FloorPlan _plan;
     private readonly int _columns, _cells, _steps;
     private readonly float _minX, _minZ, _offset, _patrolSpeed;
     private readonly bool[] _free, _hidden;
     private readonly List<Box> _solid = new(), _opaque = new();
-    private readonly List<LevelPlan.Laser> _beams;
+    private readonly List<FloorPlan.Laser> _beams;
     private readonly List<Watcher> _guards = new(), _turrets = new();
     private readonly List<(bool[] Floor, int Bit)> _plates = new();
     private readonly int _owed, _mine, _leverBit = -1;
@@ -58,7 +58,7 @@ internal sealed class RouteSearch
     public bool KeepPath;
 
     /// <param name="offset">Seconds the guards have already been at it when the player arrives.</param>
-    public RouteSearch(LevelPlan plan, IReadOnlyList<GuardOrder> orders, IReadOnlyCollection<int> hazards, int lane, float patrolSpeed, float offset, float limit = 60f)
+    public RouteSearch(FloorPlan plan, IReadOnlyList<GuardOrder> orders, IReadOnlyCollection<int> hazards, int lane, float patrolSpeed, float offset, float limit = 60f)
     {
         _plan = plan;
         _offset = offset;
@@ -70,23 +70,23 @@ internal sealed class RouteSearch
         _free = new bool[_cells];
         _hidden = new bool[_cells];
 
-        List<LevelPlan.HazardSlot> on = hazards.Select(i => plan.HazardSlots[i]).ToList();
-        foreach (LevelPlan.Wall wall in plan.Walls)
+        List<FloorPlan.HazardSlot> on = hazards.Select(i => plan.HazardSlots[i]).ToList();
+        foreach (FloorPlan.Wall wall in plan.Walls)
         {
             var box = new Box(wall.X0, wall.X1, wall.Z0, wall.Z1);
             _solid.Add(box);
             if (!wall.Glass && !on.Exists(h => h.Side != null && h.Side == wall.GlassSlot)) _opaque.Add(box);
         }
-        foreach (LevelPlan.Box crate in plan.Boxes)
+        foreach (FloorPlan.Box crate in plan.Boxes)
         {
             var box = new Box(crate.X - crate.SizeX / 2, crate.X + crate.SizeX / 2, crate.Z - crate.SizeZ / 2, crate.Z + crate.SizeZ / 2);
             _solid.Add(box);
             _opaque.Add(box);
         }
         _beams = plan.Lasers.Concat(on.Where(h => h.Beam != null).Select(h => h.Beam)).ToList();
-        List<LevelPlan.Turret> guns = plan.Turrets.Concat(on.Where(h => h.Gun != null).Select(h => h.Gun)).ToList();
-        List<LevelPlan.Area> pools = plan.Pools.Concat(on.Where(h => h.Pool != null).Select(h => h.Pool)).ToList();
-        LevelPlan.Room shut = plan.Lanes.Count == 2 ? plan.FindRoom(plan.Lanes[1 - lane].Room) : null;
+        List<FloorPlan.Turret> guns = plan.Turrets.Concat(on.Where(h => h.Gun != null).Select(h => h.Gun)).ToList();
+        List<FloorPlan.Area> pools = plan.Pools.Concat(on.Where(h => h.Pool != null).Select(h => h.Pool)).ToList();
+        FloorPlan.Room shut = plan.Lanes.Count == 2 ? plan.FindRoom(plan.Lanes[1 - lane].Room) : null;
         for (int c = 0; c < _cells; c++) SurveyCell(c, shut, guns, pools);
 
         // The other side of a fork cannot be reached, but its guards may look in through glass.
@@ -96,12 +96,12 @@ internal sealed class RouteSearch
 
         int bit = _guards.Count;
         if (plan.Lever != null) _plates.Add((Around(plan.Lever.X, plan.Lever.Z), _leverBit = bit++));
-        foreach (LevelPlan.Turret gun in guns)
+        foreach (FloorPlan.Turret gun in guns)
         {
             Watcher turret = FollowTurret(gun);
             if (gun.Id != null)
             {
-                LevelPlan.Item plate = plan.Switches.First(s => s.Colour == gun.Id);
+                FloorPlan.Item plate = plan.Switches.First(s => s.Colour == gun.Id);
                 _plates.Add((Around(plate.X, plate.Z), turret.Switch = bit++));
             }
             _turrets.Add(turret);
@@ -111,10 +111,10 @@ internal sealed class RouteSearch
     private float X(int cell) => _minX + cell % _columns * Cell + 0.2f;
     private float Z(int cell) => _minZ + cell / _columns * Cell + 0.2f;
 
-    private void SurveyCell(int c, LevelPlan.Room shut, List<LevelPlan.Turret> guns, List<LevelPlan.Area> pools)
+    private void SurveyCell(int c, FloorPlan.Room shut, List<FloorPlan.Turret> guns, List<FloorPlan.Area> pools)
     {
         float x = X(c), z = Z(c);
-        LevelPlan.Room room = _plan.RoomAt(x, z);
+        FloorPlan.Room room = _plan.RoomAt(x, z);
         bool inside = room != null || _plan.RoomAt(x + 0.05f, z + 0.05f) != null || _plan.RoomAt(x - 0.05f, z - 0.05f) != null;
         _free[c] = inside && (room == null || room != shut)
             && !_solid.Exists(b => x > b.X0 - Wall && x < b.X1 + Wall && z > b.Z0 - Wall && z < b.Z1 + Wall)
@@ -143,7 +143,7 @@ internal sealed class RouteSearch
     // The same steps as GuardBase: walk, pause a second, face about to the right; or look round from a post.
     private Watcher FollowGuard(GuardOrder order)
     {
-        LevelPlan.Vision(order.Kind, out float range, out float halfAngle);
+        FloorPlan.Vision(order.Kind, out float range, out float halfAngle);
         Watcher track = Track(range, halfAngle);
         track.Order = order;
         float[] route = order.Route(), turns = order.Headings();
@@ -191,9 +191,9 @@ internal sealed class RouteSearch
         return track;
     }
 
-    private Watcher FollowTurret(LevelPlan.Turret turret)
+    private Watcher FollowTurret(FloorPlan.Turret turret)
     {
-        Watcher track = Track(LevelPlan.TurretRange, LevelPlan.TurretHalfAngle);
+        Watcher track = Track(FloorPlan.TurretRange, FloorPlan.TurretHalfAngle);
         float angle = 0f, direction = 1f, pause = 0f;
         for (int i = -Ticks(_offset); i < Poses * TicksPerPose; i++)
         {
@@ -204,8 +204,8 @@ internal sealed class RouteSearch
                 continue;
             }
             angle += direction * 40f * Tick;
-            if (Math.Abs(angle) < LevelPlan.TurretSweep) continue;
-            angle = Math.Sign(angle) * LevelPlan.TurretSweep;
+            if (Math.Abs(angle) < FloorPlan.TurretSweep) continue;
+            angle = Math.Sign(angle) * FloorPlan.TurretSweep;
             direction = -direction;
             pause = 0.8f;
         }
@@ -377,12 +377,12 @@ internal sealed class RouteSearch
         for (int part = -4; part <= 1; part++)
         {
             float time = now + part * Step / 4f;
-            foreach (LevelPlan.Laser beam in _beams)
+            foreach (FloorPlan.Laser beam in _beams)
             {
                 float x = beam.X + (beam.Sweeps ? 0.95f * MathF.Sin((time + beam.Phase) / beam.Period * 2f * MathF.PI) : 0f);
                 Mark(x, beam.Z, beam.Length / 2 + Body + (beam.Sweeps ? 0.12f : 0.03f), 0.17f + Body);
             }
-            foreach (LevelPlan.Area plate in _plan.Plates)
+            foreach (FloorPlan.Area plate in _plan.Plates)
             {
                 if ((time + plate.Phase) % plate.Period <= 0.35f) Mark(plate.X, plate.Z, plate.SizeX / 2 + 0.1f, plate.SizeZ / 2 + 0.1f);
             }
