@@ -129,7 +129,7 @@ namespace ShadowStrike.Endless
             if (!_stageWarned && left <= config.stormStageWarning)
             {
                 _stageWarned = true;
-                EndlessEvents.RaiseStatusBanner($"{StageNames[(int)Stage + 1]} IN {Mathf.CeilToInt(left)}");
+                EndlessEvents.RaiseStatusBanner($"{StageNames[(int)Stage + 1]} IN {Mathf.CeilToInt(left)} SECONDS");
             }
             if (left > 0f) return;
 
@@ -150,7 +150,7 @@ namespace ShadowStrike.Endless
                 if (!_surgeWarned && _surgeTimer <= config.surgeWarning)
                 {
                     _surgeWarned = true;
-                    EndlessEvents.RaiseStatusBanner("IT SURGES!");
+                    EndlessEvents.RaiseStatusBanner("STORM SURGE!");
                     if (visuals != null) visuals.Flash(config.surgeWarning);
                 }
                 if (_surgeTimer <= 0f)
@@ -304,6 +304,13 @@ namespace ShadowStrike.Endless
         {
             if (_ringActive || playerTransform == null) return;
             StormFrontZ = Mathf.Max(StormFrontZ, Mathf.Min(StormFrontZ + Mathf.Max(0f, meters), playerTransform.position.z - 1.5f));
+        }
+
+        /// <summary>Room to breathe after a death cheated: the front falls back, or a boss's ring opens out again.</summary>
+        public void Relent(float meters)
+        {
+            if (_ringActive) _ringTime *= 0.4f;
+            PushBack(meters);
         }
 
         public void PushBack(float meters)

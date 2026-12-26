@@ -199,15 +199,15 @@ namespace ShadowStrike.Editor
             // 3. Three rotating Assassination Finishers (1H Slash, 2H Spin Cleave, Shadow Roll Strike)
             AnimatorState atkSlash = sm.AddState("Assassinate_Slash");
             atkSlash.motion = LoadBlinkClip("Combat/MeleeAttack_OneHanded.fbx", "MeleeAttack_OneHanded");
-            atkSlash.speed = 1.75f;
+            atkSlash.speed = 2.4f;
 
             AnimatorState atkSpin = sm.AddState("Assassinate_Spin");
             atkSpin.motion = LoadBlinkClip("Combat/MeleeAttack_TwoHanded.fbx", "MeleeAttack_TwoHanded");
-            atkSpin.speed = 2.3f;
+            atkSpin.speed = 2.9f;
 
             AnimatorState atkRoll = sm.AddState("Assassinate_Roll");
             atkRoll.motion = LoadBlinkClip("Movement/RollForward.fbx", "RollForward");
-            atkRoll.speed = 1.95f;
+            atkRoll.speed = 2.4f;
 
             AddAttackVariant(sm, atkSlash, 0);
             AddAttackVariant(sm, atkSpin, 1);

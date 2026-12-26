@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Strike: the code, explained</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<header id="top">
+  <button id="menuBtn" class="icon-btn" aria-label="Show the tree" title="Show or hide the tree">&#9776;</button>
+  <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true"></span><span>SHADOW&nbsp;STRIKE <small>code tour</small></span></a>
+  <nav class="tabs" aria-label="Views">
+    <a href="#/" data-tab="home">Home</a>
+    <a href="#/tours" data-tab="tours">Guided tours</a>
+    <a href="#/map" data-tab="map">Mind map</a>
+    <a href="#/web" data-tab="web">Who uses whom</a>
+    <a href="#/events" data-tab="events">Loudspeaker</a>
+    <a href="#/glossary" data-tab="glossary">Glossary</a>
+  </nav>
+  <button id="searchBtn" class="search-btn"><span>Search any method, class or word</span><kbd>Ctrl K</kbd></button>
+  <a id="progressChip" href="#/progress" title="Your progress"></a>
+  <button id="themeBtn" class="icon-btn" aria-label="Light or dark" title="Light or dark">&#9680;</button>
+</header>
+<div id="layout">
+  <aside id="side" aria-label="Code tree">
+    <div class="side-head">The code, as a tree <button id="sideClose" class="icon-btn" aria-label="Close the tree">&#10005;</button></div>
+    <div id="tree" role="tree"></div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="drawer" class="hidden" role="dialog" aria-modal="false" aria-label="Method details">
+  <div class="drawer-head">
+    <a id="drawerOpen" href="#/">Open full page &#8599;</a>
+    <button id="drawerClose" class="icon-btn" aria-label="Close">&#10005;</button>
+  </div>
+  <div id="drawerBody"></div>
+</div>
+<div id="search" class="hidden" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-box">
+    <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Try: TakeDamage, storm, coroutine, GuardBase...">
+    <div id="searchResults" role="listbox"></div>
+    <div class="search-foot"><kbd>&#8593;</kbd><kbd>&#8595;</kbd> move <kbd>Enter</kbd> open <kbd>Esc</kbd> close</div>
+  </div>
+</div>
+<div id="tip" class="hidden" role="tooltip"></div>
+<noscript><p style="padding:2rem">This page needs JavaScript.</p></noscript>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

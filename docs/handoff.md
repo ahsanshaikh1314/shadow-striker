@@ -18,6 +18,7 @@ What the game is and where it stands: [project-state.md](project-state.md). Rule
 | `Assets/_Game/ArtSource/`, `Assets/_Game/Shaders/` | Hand-made input: rigged characters, ground pictures, shaders |
 | `Possible Assets/`, other folders under `Assets/` | Source models and third-party packs, read only |
 | `Tools/` | `CharacterRig` (rigs the statue models), `Ground` (ground and wall pictures), `RoomCheck` (checks endless rooms without Unity) |
+| `docs/code-tour/` | Plain-English interactive tour of all the code (open the `.html`). `python docs/code-tour/build.py` rebuilds it and lists explanations that are missing or out of date |
 
 Common changes:
 

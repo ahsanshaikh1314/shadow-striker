@@ -410,27 +410,27 @@ namespace ShadowStrike.Editor
             {
                 case "shogun":
                     title = "IRON SHOGUN";
-                    hint = "Lead his charge into a pillar.";
+                    hint = "Make him charge into a pillar.";
                     bosses.Add(Shogun(fight));
                     break;
                 case "twins":
                     title = "CRESCENT TWINS";
-                    hint = "Dodge a dash, then strike.";
+                    hint = "Dodge their dash, then strike back.";
                     bosses.AddRange(Twins(fight));
                     break;
                 case "abbess":
                     title = "BELL ABBESS";
-                    hint = "Ring all three bells. Hide from the waves.";
+                    hint = "Ring all three bells. Hide from her waves.";
                     bosses.Add(Abbess(fight));
                     break;
                 case "caller":
                     title = "STORM CALLER";
-                    hint = "Strike after his third blink.";
+                    hint = "Strike him after every third teleport.";
                     bosses.Add(Caller(fight));
                     break;
                 case "puppeteer":
                     title = "PUPPETEER";
-                    hint = "Only one leaves footprints.";
+                    hint = "The real one leaves footprints.";
                     bosses.Add(Puppet(fight));
                     break;
                 default:
@@ -521,15 +521,23 @@ namespace ShadowStrike.Editor
 
         private static BossGuard Caller(Arena fight)
         {
-            Material pad = ShadowStrikeAssetBuilder.CreateUnlitMaterial("Mat_Endless_Pad.mat", new Color(0.4f, 0.65f, 1f, 0.3f), transparent: true);
             var pads = new List<Transform>();
             foreach (LevelPlan.Item at in fight.Plan.Pads)
             {
                 Transform spot = Child(fight.Things, $"Pad_{pads.Count + 1}");
                 spot.position = new Vector3(at.X, 0f, at.Z);
-                PlanGeometry.Primitive("Plate", PrimitiveType.Cylinder, spot, pad, new Vector3(0f, 0.03f, 0f), new Vector3(1.8f, 0.01f, 1.8f));
-                PropMesh.Place("Rim", spot, StageKit.Rim(), Vector3.zero, Quaternion.identity, new Vector3(1.9f, 1.4f, 1.9f), fight.Geometry.SharedMat);
+                PropMesh.Place("Dais", spot, StageKit.StormDais(), Vector3.zero, Quaternion.identity, Vector3.one);
+                GameObject lights = PropMesh.Place("Lights", spot, StageKit.StormDaisLights(), Vector3.zero, Quaternion.identity, Vector3.one);
+                Set(spot.gameObject.AddComponent<StormPad>(), "lights", lights.GetComponent<Renderer>());
                 pads.Add(spot);
+            }
+            // Cables run in the floor from the first dais, the middle one, out to the others.
+            for (int i = 1; i < pads.Count; i++)
+            {
+                Vector3 way = pads[i].position - pads[0].position;
+                Transform cable = Child(fight.Things, $"Cable_{i}");
+                cable.SetPositionAndRotation(pads[0].position + way * 0.5f, Quaternion.LookRotation(way));
+                PropMesh.Place("Line", cable, StageKit.StormCable(way.magnitude - 2f * StageKit.DaisReach), Vector3.zero, Quaternion.identity, Vector3.one);
             }
             StormCaller boss = MakeBoss<StormCaller>(fight, "Guard_Boss", "StormCaller", CharacterRole.StormCaller, pads[0].position, 560, 130, new Color(0.35f, 0.75f, 1f));
             Set(boss, "pads", pads.ToArray());

@@ -1,0 +1,113 @@
+@@ UI/VirtualJoystick.cs
+@ The thumb joystick you move with.
+## VirtualJoystick
+The **thumbstick** in the lower part of the screen. It appears where your thumb lands (floating mode) and turns your drag into a direction. On a computer WASD or arrows work too.
+* _pointerInput: the direction and strength (length 0 to 1).
+- Direction: **The answer everyone asks for:** which way are you pushing? Zero while a menu is open.
+- Awake: Finds its pieces and remembers the resting spot.
+- OnDisable: If the thumbstick is hidden, lets go of it.
+- OnApplicationFocus: If you switch away from the game, lets go of the thumbstick.
+- OnApplicationPause: If the app is paused, lets go of the thumbstick.
+- OnPointerDown: Finger down: move the stick under your thumb.
+- OnDrag: Finger moving: measure how far from centre, ignoring tiny wobbles (the *dead zone*) and capping at full.
+- OnPointerUp: When your finger lifts, the thumbstick stops.
+- ResetJoystick: Puts the thumbstick back in the middle and lets go.
+- ReadKeyboardDirection: Turns the W, A, S, D or arrow keys into a direction, for testing on a computer.
+
+@@ UI/VolumeSlider.cs
+@ A volume slider.
+## VolumeSlider
+One **volume slider**, for music or for effects.
+- Awake: Moving the slider changes the music or effects volume.
+- OnEnable: When shown, puts the slider at the saved value.
+- OnDisable: When hidden, saves the settings on the phone.
+
+@@ Editor/CharacterLooks.cs
+@ Who looks like what: models, colours and weapons.
+## CharacterLooks
+The **wardrobe department** (editor only). For each character role it picks a model, repaints its colours, sets its size and builds its weapon out of simple shapes. A rule: teal light belongs to the player only.
+~ Like a costume designer dressing every actor before the show.
+- TopOf: How tall a kind of character is (1.9 metres times its size), useful for placing things above its head.
+- Stand: Builds the fighter: paints the model, stands it up, gives it its weapon and scales it.
+- CloseUp: Puts the full-detail model and material on the menu statue.
+- Robot: Writes down the recipe for a character made from a robot model: which model, its glow and body colours, its size and its weapon.
+- Boss: The same recipe as `Robot`, but with more detail and a brighter glow, because it is for bosses.
+- Chart: Turns a robot's flat colours into dark parts, plates and glowing trim.
+- Bone: Turns red armour bone-white (the White Samurai skin).
+- Grey: Works out how bright a colour looks, as a shade of grey. Green counts most because our eyes see it best.
+- Lift: Makes a colour brighter: multiplies it, then adds a little extra.
+- Tint: Mixes one colour with another, like shining a coloured torch on paint, then brightens it a bit.
+- Hex: Turns a web colour code like "#FF2A2F" into a colour Unity understands.
+- Find: Searches a character's skeleton for a bone with a certain name, such as a hand. It complains loudly if the bone is missing.
+- Give: Saves a prop model and attaches it to a bone.
+- Katanas: Puts a long glowing sword in an enemy's right hand and a shorter one in its left.
+- PlayerArms: Gives the player forged swords for each weapon plus the hidden light blades.
+- Sword: Makes a sword holder in a hand, angled from the idle pose.
+- LightSword: Builds the 3D shapes of a glowing sword, a handle and a blade of light, in the character's colour.
+- PlaceLight: Puts that handle and glowing blade into a hand, stretched to the length you ask for.
+- SteelKatana: Builds the steel katana sword out of simple shapes: wrapped grip, guard and blade.
+- SteelFang: Builds the hooked "fang" dagger out of simple shapes.
+- SteelNodachi: Builds the extra-long two-handed sword out of simple shapes.
+- Holds: Poses the character in its idle animation and works out how each sword should sit so it points forward and down.
+- Halberd: Gives the Warden a halberd (a long pole with an axe blade) in its right hand.
+- Gun: Builds a basic gun shape with a barrel of the length and width you ask for. The other guns start from this.
+- Blaster: Gives the gunner a short pistol in its right hand.
+- Bow: Gives the hunter a bow to hold and a quiver of arrows on its back.
+- Rifle: Gives the sniper a long, thin rifle.
+- Sprayer: Gives the spitter a poison spray gun and a glowing tank on its back.
+- Bombs: Gives the bomber a bomb to hold and a rack of spare bombs on its back.
+- Cannon: Gives a character a big, wide cannon in its right hand.
+- HaloAndBells: Adds the Bell Abbess's glowing halo and bells behind her head.
+- Rods: Gives the Storm Caller its lightning rods and staff.
+- Strings: Puts a wooden puppet-control cross, with its strings, into each of the Puppeteer's hands.
+
+## CharacterLooks.Look
+One **costume sheet**: model, triangle budget, size, paint function, glow colours and how to arm it.
+
+@@ Editor/CharacterModelBuilder.cs
+@ Turns downloaded 3D models into game-ready, animated fighters.
+## CharacterModelBuilder
+The **puppet maker** (editor only). It takes source models (statues and robots with far too many triangles), simplifies them, gives them a small skeleton in a "T-pose" and a Unity *humanoid avatar*, so every fighter can play the same animations.
+~ Like turning many different action figures into ones that all bend at the same joints.
+* Bodies: models already read, so each is read once.
+- Begin: Run before building characters: forgets models already read, so fresh files get loaded, and makes the output folder.
+- WholeMesh: Builds the full-detail 3D shape of a model, used for the big close-up in the menu.
+- Showcase: Builds the close-up material with relief and shine.
+- Imported: Re-imports a texture as raw data rather than colour.
+- Stand: Creates the character: bones, avatar, weapon grips and skinned mesh.
+- AddGrip: Adds an empty point in the hand to hold weapons.
+- Fist: Finds the middle of the hand so the hilt sits in the fist.
+- HasCloseUp: Answers: is there an extra sharp picture for showing this model close up in the menu?
+- Grip: Copies how the animation pack's character holds things.
+- InTPose: Computes joint positions with arms out straight, feet on the floor.
+- MakeAvatar: Builds Unity's humanoid avatar so animations fit.
+- MakeMesh: Builds the final mesh (simplifying if needed) with bone weights.
+- Simplify: Reduces triangles **piece by piece**, so big parts aren't lost while tiny rivets survive.
+- Level: Picks the right level of detail for one piece.
+- Pieces: Splits the mesh into separate connected pieces.
+- Pieces/Root: Finds which group a corner belongs to (a "union-find" trick).
+- Read: Loads a statue or robot file once and remembers it, after tidying it up so it is ready to use.
+- Settle: Feet on the floor, centred, everyone 1.8 m tall.
+- ReadStatue: Reads the custom statue file made by the rigging tool.
+- ReadStatue/Vector: Reads the next three numbers from the model file and turns them into a point (left-right, up-down, forward-back).
+- ReadRobot: Reads a robot from the asset pack and folds its many bones into ours.
+- ReadRobot/Pull: Moves one point of the model along with one bone, as strongly as the weight says, so the skin follows the skeleton.
+- Straighten: Turns the arms so the character stands with them straight out (a "T" shape), which is the pose the animations expect.
+- Paint: Recolours the model's texture pixel by pixel and makes its material.
+- Load: Reads a picture file from the computer and turns it into an image Unity can paint with.
+- SavePicture: Writes a PNG only if it changed, and sets import options.
+
+## CharacterModelBuilder.Bone
+One **joint**: name, parent, position and how to turn into the T-pose.
+
+## CharacterModelBuilder.Body
+A **model being processed**: points, normals, texture coordinates, weights and bones.
+
+@@ Editor/EffectBuilder.cs
+@ Draws the blade streaks and collects effect materials.
+## EffectBuilder
+Paints the **three sword streak textures** pixel by pixel and packs effect materials (and the bomb model) into `Resources/EffectArt`.
+- Build: Creates (or refreshes) the box of shared effect pictures and saves it in the project.
+- Slash: Paints one streak texture from a formula and makes its material.
+- Edge: Maths for a thin soft line: brightest in the middle and fading quickly on both sides.
+- Wake: Maths for the fading, slightly ragged tail that trails behind a sword swing.

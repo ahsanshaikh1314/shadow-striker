@@ -382,6 +382,72 @@ namespace ShadowStrike.Editor
         /// <summary>A rough rim round a pool, one unit across.</summary>
         public static Mesh Rim() => Keep("Stage_Rim", null, () => new PropMesh().Ring(new Vector3(0f, 0.025f, 0f), 0.5f, 0.05f, C(Trim), sides: 14));
 
+        // ------------------------------------------------------------------------------------ the Storm Caller's daises
+
+        /// <summary>How far from a dais's middle its conductors stand, and its cables leave it.</summary>
+        public const float DaisReach = 1.36f;
+
+        private const string SlateDeep = "#151926", Slate = "#2A3044", SlatePale = "#3B435C", PaleSteel = "#8C96AE", Iron = "#465069",
+            Arc = "#4E9CFF", ArcHot = "#C4E6FF";
+
+        // Where something stands so far from the middle, on a bearing.
+        private static Vector3 Out(float degrees, float radius, float height) =>
+            Quaternion.Euler(0f, degrees, 0f) * new Vector3(0f, 0f, radius) + Vector3.up * height;
+
+        /// <summary>
+        /// Two shallow octagonal steps of dressed stone with four conductors on the diagonals. The steps stay under
+        /// 2.5 cm, below the shadows, rings and warnings drawn on the floor; only the conductors stand up.
+        /// </summary>
+        public static Mesh StormDais() => Keep("Prop_StormDais", null, () =>
+        {
+            var m = new PropMesh()
+                .Tube(new Vector3(0f, 0.006f, 0f), 1.52f, 1.46f, 0.012f, PropMesh.Matt(SlateDeep), new Vector3(0f, 22.5f, 0f))
+                .Tube(new Vector3(0f, 0.014f, 0f), 1.3f, 1.24f, 0.012f, PropMesh.Matt(Slate), new Vector3(0f, 22.5f, 0f));
+            for (int i = 0; i < 8; i++) m.Sector(0.021f, 0.52f, 1.15f, i * 45f - 20.5f, i * 45f + 20.5f, PropMesh.Matt(i % 2 == 0 ? SlatePale : Slate));
+            m.Sector(0.0212f, 1.16f, 1.24f, 0f, 360f, PropMesh.Matt(Iron), 32)
+                .Tube(new Vector3(0f, 0.0205f, 0f), 0.47f, 0.47f, 0.003f, PropMesh.Matt(SlateDeep), sides: 16);
+            for (int k = 0; k < 4; k++)
+            {
+                float bearing = 45f + 90f * k;
+                var turn = new Vector3(0f, bearing, 0f);
+                m.Tube(Out(bearing, 1.34f, 0.045f), 0.19f, 0.14f, 0.09f, PropMesh.Matt(Slate), turn, 6)
+                    .Ring(Out(bearing, 1.34f, 0.095f), 0.11f, 0.035f, PropMesh.Matt(Iron), sides: 10)
+                    .Tube(Out(bearing, 1.34f, 0.27f), 0.065f, 0.04f, 0.36f, PropMesh.Matt(PaleSteel), turn, 6)
+                    .Tube(Out(bearing, 1.34f, 0.46f), 0.05f, 0.095f, 0.04f, PropMesh.Matt(Iron), turn, 6);
+            }
+            return m;
+        });
+
+        /// <summary>Everything on a dais that glows, apart so that it can brighten: circles, the storm's sign, coils and crystals.</summary>
+        public static Mesh StormDaisLights() => Keep("Prop_StormDaisLights", null, () =>
+        {
+            var m = new PropMesh()
+                .Sector(0.0218f, 0.93f, 0.99f, 0f, 360f, PropMesh.Glow(Arc, 0.6f), 40)
+                .Sector(0.0226f, 0.4f, 0.44f, 0f, 360f, PropMesh.Glow(Arc, 0.55f), 24)
+                .Triangle(0.0232f, PropMesh.Glow(ArcHot, 0.7f), new Vector2(0.1f, 0.31f), new Vector2(0.03f, -0.03f), new Vector2(-0.14f, -0.03f))
+                .Triangle(0.0232f, PropMesh.Glow(ArcHot, 0.7f), new Vector2(-0.1f, -0.31f), new Vector2(-0.03f, 0.03f), new Vector2(0.14f, 0.03f));
+            // A mark on each flagstone, and a channel from the outer circle to each conductor.
+            for (int i = 0; i < 8; i++) m.Box(Out(i * 45f, 0.73f, 0.0222f), new Vector3(0.085f, 0.001f, 0.085f), PropMesh.Glow(Arc, 0.45f), new Vector3(0f, i * 45f + 45f, 0f));
+            for (int k = 0; k < 4; k++)
+            {
+                float bearing = 45f + 90f * k;
+                m.Box(Out(bearing, 1.08f, 0.0224f), new Vector3(0.055f, 0.001f, 0.26f), PropMesh.Glow(Arc, 0.55f), new Vector3(0f, bearing, 0f))
+                    .Ring(Out(bearing, 1.34f, 0.19f), 0.072f, 0.022f, PropMesh.Glow(Arc, 0.5f), sides: 10)
+                    .Ring(Out(bearing, 1.34f, 0.28f), 0.064f, 0.022f, PropMesh.Glow(Arc, 0.5f), sides: 10)
+                    .Ring(Out(bearing, 1.34f, 0.37f), 0.056f, 0.022f, PropMesh.Glow(Arc, 0.5f), sides: 10)
+                    .Tube(Out(bearing, 1.34f, 0.545f), 0f, 0.08f, 0.09f, PropMesh.Glow(ArcHot, 0.75f), new Vector3(0f, 45f, 0f), 4)
+                    .Tube(Out(bearing, 1.34f, 0.635f), 0.08f, 0f, 0.09f, PropMesh.Glow(ArcHot, 0.75f), new Vector3(0f, 45f, 0f), 4);
+            }
+            return m;
+        });
+
+        /// <summary>A cable let into the floor between two daises, running north along its own middle.</summary>
+        public static Mesh StormCable(float length) => Keep($"Prop_StormCable_{Mathf.RoundToInt(length * 100f)}", null, () => new PropMesh()
+            .Box(new Vector3(0f, 0.004f, 0f), new Vector3(0.13f, 0.008f, length), PropMesh.Matt(Slate))
+            .Box(new Vector3(0f, 0.009f, 0f), new Vector3(0.03f, 0.002f, length), PropMesh.Glow(Arc, 0.06f))
+            .Box(new Vector3(0f, 0.01f, length * 0.5f - 0.12f), new Vector3(0.22f, 0.012f, 0.1f), PropMesh.Matt(Iron))
+            .Box(new Vector3(0f, 0.01f, 0.12f - length * 0.5f), new Vector3(0.22f, 0.012f, 0.1f), PropMesh.Matt(Iron)));
+
         /// <summary>The grate of a steam vent.</summary>
         public static Mesh Vent() => Keep("Stage_Vent", null, () =>
         {

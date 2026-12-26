@@ -1,0 +1,155 @@
+@@ Core/Preferences.cs
+## Preferences
+* HardKey: the name under which your NORMAL or HARD choice is saved.
+- HardMode: Whether you picked HARD in the main menu. Reading it gives your choice; changing it saves it.
+
+@@ Core/RunModifiers.cs
+## RunModifiers
+* AnySide: on in Normal mode and the tutorial: guards may be struck from any side.
+
+@@ Guards/GuardBase.cs
+## GuardBase
+* BlowGap: the shortest pause between two of your strikes.
+* _blowWait: how much of that pause is still left.
+
+@@ Player/PlayerController.cs
+## PlayerController
+* _rescueTimer: the safe moment just after a card has saved your life.
+
+@@ Editor/PropMesh.cs
+## PropMesh
+- Glow: The same "glowing" mark, starting from a colour code such as "#6FC8FF".
+- Sector: Adds a flat slice of a ring lying on the ground, like a piece of a doughnut, between two angles.
+- Sector/At: A helper inside `Sector`: works out the point at a distance and angle from the centre.
+- Triangle: Adds one flat triangle lying on the ground.
+
+@@ Editor/ShadowStrikeUIBuilder.cs
+## ShadowStrikeUIBuilder
+- BuildMainMenu/Mode: A helper inside `BuildMainMenu`: makes the NORMAL or HARD button, with a gold line under whichever is chosen.
+
+@@ Editor/StageKit.cs
+## StageKit
+* DaisReach: how far a Storm Caller platform stretches from its middle.
+- Out: Works out a point at an angle and distance from the middle, at a given height.
+- StormDais: Builds the round stone platform the Storm Caller teleports to.
+- StormDaisLights: Builds the glowing circles and marks on that platform, which light up when the boss is on it.
+- StormCable: Builds a thin cable of a given length that runs between two platforms.
+
+@@ Editor/UiKit.cs
+## UiKit
+* Vignette: a picture that is clear in the middle and solid at the edges, for the low-health warning.
+- GoesBack: Marks a button as one the phone's Back may press. A bigger depth means it is on top, so it goes first.
+
+@@ Endless/Bosses/BossGuard.cs
+## BossGuard
+* HexParts: how many pieces the Nightmare ring is made of.
+- Shadows: Measures, in every direction, how far a spreading wave gets before a pillar or wall stops it, so that there are safe spots behind them.
+
+@@ Endless/Bosses/Puppeteer.cs
+## Puppeteer
+* MoveOff: how far the real Puppeteer tries to jump when he does his trick.
+* ClearOfPlayer: how much room a new spot should leave around you.
+* ClearOfOthers: how much room to leave between him and his copies.
+- Fresh: Picks a random spot with room from you and from the spots already taken (the best one found after several tries).
+
+@@ Endless/Bosses/StormCaller.cs
+## StormCaller
+* _on: the platform he is standing on.
+- Leave: Lets the platform he was standing on go quiet again.
+- CompleteKill: Turns off his platform, then lets him fall.
+- OnResetGuard: Turns off his platform and resets him for a fresh fight.
+
+@@ Endless/Bosses/StormPad.cs
+@ The Storm Caller's glowing platforms.
+## StormPad
+One of the **Storm Caller's platforms**. Its circles and crystals glow softly, then brighten and beat while he stands on it, and throw little arcs at him as he lands. It is only for show: the boss decides where to go.
+~ Like a stage spotlight that lights up wherever the performer stands.
+* lights: the glowing part whose brightness changes.
+* Idle: how brightly it glows with nobody on it.
+* Live: how brightly it glows with the boss on it.
+* Reach: how far its four crystals are from the middle.
+* Crystal: how high the crystals are.
+- OnEnable: When it appears, sets the platform to its quiet glow.
+- Wake: The boss has landed: flashes bright and throws small lightning arcs at him from its four crystals.
+- Rest: The boss has left: lets the platform calm down.
+- Update: Every frame, makes the lights beat while he stands on it, and changes brightness smoothly.
+- Show: Sets how brightly the platform's lights glow.
+
+@@ Endless/Cards/Card.cs
+## Card
+- Struck: A step for "you have just been hit", where a card can react.
+
+@@ Endless/Cards/SynergyCards.cs
+## Thorns
+- Struck: When you are hit, cuts everyone around you, if the thorns have recharged.
+
+@@ Endless/EndlessProgress.cs
+## EndlessProgress
+* BestHardKey: the name under which your best HARD distance is saved.
+- BestHardDistance: Your furthest HARD run, in metres.
+- RecordHard: Saves a HARD run's distance if it beats your best.
+
+@@ Endless/EndlessRunManager.cs
+## EndlessRunManager
+* _hard: whether this run is a HARD one. It is fixed when the run starts.
+
+@@ Endless/RunSave.cs
+## RunSave
+* hard: whether the saved run is a HARD one.
+
+@@ Endless/ShadowStormController.cs
+## ShadowStormController
+- Relent: A rescue: pushes the storm back or, during a boss fight, makes the closing ring back off.
+
+@@ UI/BackButton.cs
+@ Tags the button that the phone's Back should press.
+## BackButton
+A **tag on a button** saying "the phone's Back may press me". When several are showing, the one on top (the biggest depth) wins. On a thing without a button, Back leaves for the main menu.
+~ Like a stack of open windows: Back closes the front one first.
+* depth: the higher number wins when several are showing.
+* Shown: every one that is on screen right now.
+- OnEnable: When shown, adds itself to the list of things Back could press.
+- OnDisable: When hidden, takes itself off that list.
+- GoBack: Presses the top-most one (or goes to the main menu). Says whether there was anything to do.
+- ResetStatics: Empties the list when the game starts.
+
+@@ UI/CodexPage.cs
+## CodexPage
+* _run: your cards in the run being played, if any.
+- Held: The rank you hold a card at in this run, or 0.
+
+@@ UI/HUDController.cs
+## HUDController
+* lowHealth: the red edge around the screen.
+* LowAt: the share of health below which the red warning starts.
+* DireAt: the share of health at which the warning is at its strongest.
+* buffsPanel: the page listing cards, opened from the pause menu.
+- Warn: When health is low, pulses red at the screen's edges, faster and stronger the worse it gets.
+
+@@ UI/MainMenuController.cs
+## MainMenuController
+* normalButton: chooses NORMAL.
+* hardButton: chooses HARD.
+* modeHint: the line that explains the chosen mode's rule.
+- ChooseMode: Saves NORMAL or HARD and refreshes the play button.
+- ShowMode: Underlines the chosen mode and states its rule: "strike from any side" or "strike only from behind".
+
+@@ UI/PhoneBack.cs
+@ Makes the phone's Back button (or swipe) do the sensible thing.
+## PhoneBack
+Listens for the **phone's Back**, by button or swipe (Escape on a computer), and decides what it means right now: close what is open, pause the game, or from the main menu put the app away.
+~ Like a helper who knows which way "back" is from wherever you are.
+* Quiet: a second press within this short time is ignored.
+* _quietUntil: when presses count again.
+* _asked: the phone reported a press that has not been handled yet.
+- Create: When the game starts, makes the one object that listens for Back and keeps it from scene to scene.
+- Update: Every frame, notices a Back press and acts on it, ignoring very quick repeats.
+- GoBack: Closes what is open if something is; otherwise pauses a game in play; otherwise puts the app away.
+- PutAway: On Android, sends the app to the background, as the Home button would.
+- Start: Only on newer Android phones (13 and up): asks Android to tell this script whenever Back is used.
+
+## PhoneBack.Callback
+A tiny **messenger** that Android itself can call, used only on newer phones. All it does is leave a note saying "Back was pressed", which `Update` then picks up.
+* _owner: the PhoneBack it leaves the note for.
+- Callback: Creates the messenger and remembers whom to tell.
+- onBackInvoked: Android calls this when you use Back. It only notes that it happened.

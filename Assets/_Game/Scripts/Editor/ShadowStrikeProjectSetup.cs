@@ -157,6 +157,56 @@ namespace ShadowStrike.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.shadowstrike.stealthgame");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            ApplyAppIcon();
+        }
+
+        private const string IconRoot = "Assets/_Game/ArtSource/Icon";
+
+        /// <summary>
+        /// Puts the game's icon in the player settings: the whole picture where a single one is wanted, and for
+        /// Android's adaptive icon the picture drawn small over its own dark, so that a round launcher does not
+        /// cut into it.
+        /// </summary>
+        [MenuItem("Shadow Strike/Set App Icon", false, 30)]
+        public static void ApplyAppIcon()
+        {
+            Texture2D whole = IconPicture("AppIcon"), front = IconPicture("AppIcon_Foreground"), back = IconPicture("AppIcon_Background");
+            if (whole == null || front == null || back == null)
+            {
+                Debug.LogWarning($"[Shadow Strike] The app icon's pictures are missing from {IconRoot}; the icon is left as it was.");
+                return;
+            }
+
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { whole }, IconKind.Any); // the default, for every platform
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                foreach (PlatformIcon icon in icons)
+                {
+                    if (icon.maxLayerCount > 1) icon.SetTextures(back, front);
+                    else icon.SetTextures(whole);
+                }
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Shadow Strike] App icon set.");
+        }
+
+        // Kept sharp: the build resizes it to every size a launcher asks for.
+        private static Texture2D IconPicture(string name)
+        {
+            string path = $"{IconRoot}/{name}.png";
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) return null;
+            if (importer.textureCompression != TextureImporterCompression.Uncompressed || importer.mipmapEnabled)
+            {
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.maxTextureSize = 2048;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static void ConfigureMobileUrpAsset()

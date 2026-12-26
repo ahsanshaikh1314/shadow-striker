@@ -34,6 +34,12 @@ namespace ShadowStrike.UI
         [Tooltip("Shown beside the play button while a run is put by.")]
         [SerializeField] private Button newRunButton;
         [SerializeField] private TMP_Text newRunLabel;
+        [Header("The mode of a new run")]
+        [SerializeField] private Button normalButton;
+        [SerializeField] private Button hardButton;
+        [SerializeField] private Image normalMark;
+        [SerializeField] private Image hardMark;
+        [SerializeField] private TMP_Text modeHint;
         [Header("Pages of their own")]
         [SerializeField] private Button settingsButton;
         [SerializeField] private GameObject settingsPanel;
@@ -72,6 +78,8 @@ namespace ShadowStrike.UI
             if (openLevelSelectButton != null) openLevelSelectButton.onClick.AddListener(ShowLevelSelect);
             if (endlessButton != null) endlessButton.onClick.AddListener(OnEndlessClicked);
             if (newRunButton != null) newRunButton.onClick.AddListener(OnNewRunClicked);
+            if (normalButton != null) normalButton.onClick.AddListener(() => ChooseMode(false));
+            if (hardButton != null) hardButton.onClick.AddListener(() => ChooseMode(true));
             if (backToMainButton != null) backToMainButton.onClick.AddListener(ShowMain);
             if (resetProgressButton != null) resetProgressButton.onClick.AddListener(OnResetProgressClicked);
             Wire(settingsButton, settingsBack, settingsPanel);
@@ -159,15 +167,35 @@ namespace ShadowStrike.UI
 
         private void OnPlayClicked() => LoadLevelNumber(CurrentLevel);
 
+        private void ChooseMode(bool hard)
+        {
+            Preferences.HardMode = hard;
+            ShowPlay(RunSave.Load());
+        }
+
+        // A run put by keeps the mode it was begun in, so the choice then is for the next new one.
+        private void ShowMode(RunSave save)
+        {
+            bool hard = Preferences.HardMode;
+            if (normalMark != null) normalMark.enabled = !hard;
+            if (hardMark != null) hardMark.enabled = hard;
+            if (modeHint == null) return;
+            string rule = hard ? "strike only from behind" : "strike from any side";
+            modeHint.text = save != null ? $"New runs: {rule}" : char.ToUpperInvariant(rule[0]) + rule.Substring(1);
+        }
+
         // With a run put by, the big button takes it up again and a small one beside it starts afresh.
         private void ShowPlay(RunSave save)
         {
+            ShowMode(save);
             if (endlessDetailLabel != null)
             {
                 int themes = EndlessZones.Themes.Length;
+                bool hard = Preferences.HardMode;
+                int best = hard ? EndlessProgress.BestHardDistance : EndlessProgress.BestDistance;
                 endlessDetailLabel.text = save != null
-                    ? $"{(save.zone > themes ? $"NIGHTMARE {save.zone - themes}" : $"ZONE {save.zone}")}  -  {save.distance:N0} m"
-                    : EndlessProgress.BestDistance > 0 ? $"BEST  {EndlessProgress.BestDistance:N0} m" : string.Empty;
+                    ? $"{(save.zone > themes ? $"NIGHTMARE {save.zone - themes}" : $"ZONE {save.zone}")}  -  {save.distance:N0} m{(save.hard ? "  -  HARD" : string.Empty)}"
+                    : best > 0 ? $"{(hard ? "HARD BEST" : "BEST")}  {best:N0} m" : string.Empty;
             }
             if (endlessLabel != null)
             {

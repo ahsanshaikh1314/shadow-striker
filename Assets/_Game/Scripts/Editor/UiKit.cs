@@ -31,7 +31,7 @@ namespace ShadowStrike.Editor
         private static Sprite _square, _squareLit, _tick, _tickBox, _frame, _outline, _notice, _rim;
         private static Sprite _ring, _ringFill, _runes;
 
-        public static Sprite Star, Heart, Lock, Pause, Coin, Back, Bell, Burst, Play, Medal, Compass, Gear, Mask, Diamond, DiamondFull, Skull, Bolt, Gem, Dagger, Dash, FadeDown, FadeUp, Band, Circle;
+        public static Sprite Star, Heart, Lock, Pause, Coin, Back, Bell, Burst, Play, Medal, Compass, Gear, Mask, Diamond, DiamondFull, Skull, Bolt, Gem, Dagger, Dash, FadeDown, FadeUp, Band, Circle, Vignette;
 
         public static Sprite Rim => _rim;
         public static Sprite Chosen => _chosen;
@@ -84,6 +84,12 @@ namespace ShadowStrike.Editor
 
             FadeDown = Draw("ui_fade", 4, 64, Vector4.zero, (x, y) => White(Smooth(y / 63f)));
             FadeUp = Draw("ui_fade_up", 4, 128, Vector4.zero, (x, y) => White(Mathf.Pow(1f - y / 127f, 1.8f)));
+            // Clear in the middle and thickening to the edges: a warning that does not hide the play.
+            Vignette = Draw("ui_vignette", 128, 256, Vector4.zero, (x, y) =>
+            {
+                float u = Mathf.Abs(x / 63.5f - 1f), v = Mathf.Abs(y / 127.5f - 1f);
+                return White(Smooth((Mathf.Pow(u * u * u * u + v * v * v * v, 0.25f) - 0.55f) / 0.5f));
+            });
             // A soft dark band behind words that stand alone.
             Band = Draw("ui_band", 128, 32, Vector4.zero, (x, y) => White(Smooth(1f - Mathf.Abs(x / 63.5f - 1f)) * Smooth(1f - Mathf.Abs(y / 15.5f - 1f))));
         }
@@ -485,6 +491,13 @@ namespace ShadowStrike.Editor
         public static Sprite Load(string file) => AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtRoot}/{file}.png");
 
         // ------------------------------------------------------------------------------------ wiring
+
+        /// <summary>Makes a button what the phone's Back presses while it shows; see BackButton.</summary>
+        public static void GoesBack(Component button, int depth = 10)
+        {
+            if (!button.TryGetComponent(out BackButton back)) back = button.gameObject.AddComponent<BackButton>();
+            Apply(back, "depth", p => p.intValue = depth);
+        }
 
         public static void Voice(Button button, UiSound sound) => Apply(button.GetComponent<PressFeedback>(), "sound", p => p.enumValueIndex = (int)sound);
 

@@ -25,6 +25,8 @@ namespace ShadowStrike.UI
         [SerializeField] private TMP_Text hpLabel;
         [SerializeField] private GameObject hiddenBadge;
         [SerializeField] private Button pauseButton;
+        [Tooltip("Red round the edges while health is low.")]
+        [SerializeField] private Image lowHealth;
 
         [Header("Abilities")]
         [SerializeField] private Button chimeButton;
@@ -65,12 +67,19 @@ namespace ShadowStrike.UI
         [SerializeField] private Button settingsBack;
         [SerializeField] private Button pauseRestartButton;
         [SerializeField] private Button pauseMenuButton;
+        [Tooltip("The buff tree from the pause screen, in endless mode.")]
+        [SerializeField] private Button buffsButton;
+        [SerializeField] private GameObject buffsPanel;
+        [SerializeField] private Button buffsBack;
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button winReplayButton;
         [SerializeField] private Button winMenuButton;
         [SerializeField] private Button failOneTapRestartButton;
         [SerializeField] private Button failRetryButton;
         [SerializeField] private Button failMenuButton;
+
+        private const float LowAt = 0.4f, DireAt = 0.12f; // shares of health between which the warning grows
+        private float _pulse;
 
         private static readonly int[] StarBits =
         {
@@ -115,6 +124,7 @@ namespace ShadowStrike.UI
             SetFill(hpFill, health - _player.PoisonPending / max);
             SetFill(hpPoison, _player.PoisonPending > 0 ? health : 0f);
             SetFill(hpTrail, _trail);
+            Warn(health);
 
             if (alarmBar != null)
             {
@@ -128,6 +138,23 @@ namespace ShadowStrike.UI
                 _abilityCheck = 0.2f;
                 RefreshAbilities();
             }
+        }
+
+        // Beats like a pulse, stronger and faster the nearer the end.
+        private void Warn(float health)
+        {
+            if (lowHealth == null) return;
+            float want = 0f;
+            if (health < LowAt && !_player.IsDead)
+            {
+                float dire = Mathf.InverseLerp(LowAt, DireAt, health);
+                _pulse += Time.deltaTime * Mathf.Lerp(4f, 9f, dire);
+                want = Mathf.Lerp(0.4f, 0.65f, dire) + 0.15f * Mathf.Sin(_pulse); // edges only: the play stays clear
+            }
+            Color colour = lowHealth.color;
+            colour.a = Mathf.MoveTowards(colour.a, want, 2.5f * Time.unscaledDeltaTime);
+            lowHealth.color = colour;
+            lowHealth.enabled = colour.a > 0.005f;
         }
 
         private static void SetFill(Image fill, float fraction)
@@ -179,6 +206,8 @@ namespace ShadowStrike.UI
             Bind(resumeButton, () => GameManager.Instance?.ResumeGame());
             Bind(settingsButton, () => settingsPanel.SetActive(true));
             Bind(settingsBack, () => settingsPanel.SetActive(false));
+            Bind(buffsButton, () => buffsPanel.SetActive(true));
+            Bind(buffsBack, () => buffsPanel.SetActive(false));
             Bind(pauseRestartButton, () => GameManager.Instance?.RestartLevel());
             Bind(pauseMenuButton, () => GameManager.Instance?.LoadMainMenu());
             Bind(nextLevelButton, () => GameManager.Instance?.LoadNextLevel());
@@ -209,6 +238,8 @@ namespace ShadowStrike.UI
             if (levelTitleLabel != null) levelTitleLabel.text = found ? entry.displayTitle : string.Empty;
             if (hintToast != null) hintToast.Show(found ? entry.hintText : null);
             if (healButton != null) healButton.gameObject.SetActive(campaign);
+            // Cards belong to a run: the campaign and the tutorial have none to show.
+            if (buffsButton != null) buffsButton.gameObject.SetActive(FindAnyObjectByType<ShadowStrike.Endless.Loadout>() != null);
             if (coinsLabel != null) coinsLabel.transform.parent.gameObject.SetActive(campaign);
             if (!campaign)
             {
@@ -258,6 +289,7 @@ namespace ShadowStrike.UI
         {
             if (pausePanel != null) pausePanel.SetActive(isPaused);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (buffsPanel != null) buffsPanel.SetActive(false);
         }
 
         private void HandleLevelCleared(int levelNumber)

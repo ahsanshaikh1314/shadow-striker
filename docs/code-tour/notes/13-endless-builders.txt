@@ -1,0 +1,57 @@
+@@ Editor/EndlessHudBuilder.cs
+@ Builds the endless-mode screen layout.
+## EndlessHudBuilder
+**Draws the endless screen in code** (editor only): health-side XP, distance, storm line, boss bar, banners, dash button, card pages, Nightmare screen and run summary. Then it plugs each part into [[EndlessHUDController]].
+~ Like assembling a cockpit: place each dial, then wire it to the computer.
+- Build: Creates the whole endless screen and returns its controller.
+- Build/Glow: Adds a soft red glow strip to the screen. It starts invisible until something fades it in.
+- TopEdge: Level, XP, distance, zone, storm line, streak, objective and boss bar.
+- Announcements: Builds the exit arrow, the message banner and the boss name card on the endless screen.
+- DashAndStatus: Builds the dash button and the little text lines that show which card powers are active.
+- Dash: Makes the round dash button (also used by the tutorial).
+- Cards: Builds the card-picking page with four slots.
+- Cards/Row: Adds one line of text to a card on the screen.
+- Nightmare: Builds the full-screen warning page that tells you a Nightmare version is coming.
+- Summary: Builds the page shown when a run ends, with your results.
+
+@@ Editor/EndlessRoomBuilder.cs
+@ Turns room plans into ready-to-use room objects.
+## EndlessRoomBuilder
+The **room factory** (editor only). For each text plan in [[EndlessRooms]] it builds walls, crates, hazards, gates, forks, shrines and boss arenas, saves them as *prefabs* (reusable stamps) with a recipe card, and creates the zone colours.
+~ Like a LEGO instruction follower: reads the plan, snaps the pieces, saves the model.
+- BuildAll: Builds every room and returns their recipe cards.
+- BuildLooks: Makes the materials and colours for each zone, so every zone has its own style.
+- Bright: Makes a colour stronger than normal, so it looks like it glows.
+- Hex: Turns a colour code like "#3A2F40" into a colour Unity understands.
+- BuildRoom: **Builds one room:** floor, walls, windows, crates, decorations, hazards, gate, lanterns, and any fork, shrine or arena.
+- Land: Adds rocky ground and grass around a room, so it doesn't float in empty space.
+- Define: Saves the room's "recipe card": a data file the room dealer reads when it picks which room comes next.
+- BuildGate: Builds a red Japanese gate (a torii) with its see-through barrier and lamps.
+- Lanterns: Places lamps in the zone's colour by the way in and the way out of a room.
+- BuildLever: Builds the golden floor plate you step on, with a glowing wire running to the gate it opens.
+- Line: Draws a thin golden line on the floor from one point to another.
+- BuildFork: The two doors, signs and prize of a fork room.
+- BuildShrine: The altar, statues and three offering stands.
+- Pedestal: A stand with a floating icon for each prize type.
+- Prize: Makes a material in a prize's own colour.
+- Icon: Makes an empty holder where a prize's little 3D icon will be built.
+- Sign: Puts a floating 3D text sign in the room, tilted to face the camera.
+- BuildArena: Builds a boss room: the gates that lock you in and the organiser that runs the fight.
+- Shogun: Builds the Iron Shogun boss, tells it where the crates are, and gives its warnings an orange colour.
+- Twins: Builds the two Crescent Twins bosses and the flying crescent blades they throw.
+- Abbess: Places the temple bells, then builds the Bell Abbess boss who uses them.
+- Caller: Builds the Storm Caller's stone platforms, with their lights and the cables between them, then the boss who uses them.
+- Puppet: Builds the Puppeteer, his copies and turrets.
+- Theme: Gives one boss its own colour for the warning shapes it paints on the floor.
+- MakeGuard: Takes a campaign guard prefab and swaps in an endless script and body.
+- MakeBoss: Builds a guard the usual way, then gives it boss-sized health and the XP it is worth.
+- CopySharedFields: Copies settings from the old script to the new one.
+- Child: Creates an empty object inside another one, which is handy for keeping things grouped.
+- Set: Writes a private setting directly into a component.
+
+## EndlessRoomBuilder.ZoneColours
+One zone's **colour set**.
+
+## EndlessRoomBuilder.Arena
+Shared details while building a boss room.
+- North: A spot so many metres north of the arena's middle.

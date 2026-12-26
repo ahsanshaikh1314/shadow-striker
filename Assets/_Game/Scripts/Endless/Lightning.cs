@@ -9,7 +9,7 @@ namespace ShadowStrike.Endless
     {
         private const float Life = 0.18f;
         private const int Points = 7;
-        private const float Height = 1.1f;
+        public const float Height = 1.1f; // every arc is drawn this far above the points it is given
 
         [SerializeField] private Material material;
         [SerializeField] private AudioClip zap;

@@ -1,0 +1,464 @@
+@@ Endless/Cards/Card.cs
+@ The blueprint every upgrade card is built from.
+## CardSchool
+The **families of cards**: Shadow, Blade, Storm, Body, Super, Relic, Venom, Spirit, Dash.
+## CardRarity
+How special a card is: Common, Rare, Epic, Mastery, Relic, Fusion.
+## CardInfo
+A card's **description before anyone owns it**: name, family, rarity, how many ranks, and how to make a real one.
+- ctor: Stores the details and makes a sample copy to read its text from.
+- Of: Writes the catalogue entry of an ordinary card: its name, family, rarity, ranks and how to create it.
+- Fusion: Describes a fusion card, which needs two other cards first.
+- Text: The words to show on the card for a given rank.
+- Make: Creates a real, working copy of this card for this run.
+
+## Blow
+**One strike, as the cards see it**: the target, whether it's an ambush, a damage multiplier, and the final damage.
+
+## Card
+The **blueprint for every card**. It has a list of "moments" (on strike, on kill, on dash...) that do nothing by default. Each real card fills in only the moments it cares about.
+~ Like a form with many empty boxes; each card ticks only its own boxes.
+* Rank: how many times you've taken it.
+* Run: the loadout holding it.
+- Text: The rule that every card must write its own description for each rank.
+- Apply: Adds lasting bonuses (runs again whenever anything changes).
+- Gained: A step for "you just took me". Most cards do nothing here.
+- Kept: A number this card wants saved with your run (0 if it needs none).
+- Resume: Gets that saved number back when you continue a run.
+- Drop: A step for when the run ends, so a card can undo anything still going on.
+- RoomEntered: A step for "you entered a new room". Cards that care fill it in.
+- Tick: A step run every frame, for cards with timers.
+- Live: Lets a card change your speed and strike power moment by moment.
+- OpensAnySide: Answers: does this card let you strike this guard from the front? Normally no.
+- Swinging: A step for "a strike is starting", where a card can make it stronger.
+- Landed: A step for "a strike just hit".
+- Killed: A step for "a guard just fell".
+- Dashed: A step for "you just dashed", with where you went and whom you passed.
+- StormBolt: A step for "a lightning bolt just landed".
+- Deflects: Answers: does this card bounce a bullet back right now? Normally no.
+- Soak: Lets a card reduce damage before it reaches you. Normally it changes nothing.
+- Rescues: Answers: does this card save you from death right now? Normally no.
+- Chimed: A step for "your chime just rang" at a spot.
+- StatusKey: A number that changes when the status line should.
+- Status: A short text to show on screen about this card, if it has something to say.
+- Number: Wraps a number in gold colouring, so it stands out on the card.
+- Number: The same gold colouring, for a whole number.
+- Percent: Writes a share such as 0.4 as a gold "40%".
+- Seconds: Writes a time in gold, such as "3 s".
+
+@@ Endless/Cards/CardCatalog.cs
+@ The list of every card in the game.
+## CardCatalog
+The **card encyclopedia**: every normal card, dash form and relic, with its name, family, rarity and ranks. Add a new card's class and list it here.
+- Find: Looks up a card by its name in the catalogue.
+- NameOf: A card family's name in capital letters, for headings.
+- ColourOf: The colour used for a card family.
+- ColourOf: The colour used for how rare a card is.
+
+@@ Endless/Cards/CardDeck.cs
+@ Deals a hand of three cards to choose from.
+## HandKind
+Why you're being offered cards: a level up, a rare hand, boss spoils or a relic.
+## CardDeck
+The **card dealer**. It offers three cards, leaning toward what you already have (so a "build" can form), shows a mastery once you hold 3 cards of a family, and never keeps rare cards away for long.
+~ Like a shopkeeper who remembers what you like.
+- ctor: Creates the deck and hands it the dice-roller it will shuffle with.
+- Relics: Picks a few random relics (special powers) that you don't have yet, to offer you.
+- Deal: **Builds a hand:** removes maxed or locked cards; offers an open mastery; adds rares if you've waited; makes at least one card from your families; fills the rest randomly; shuffles.
+- IsBuilding: Answers: are you already collecting cards of this family?
+- Pick: A weighted random pick from the allowed cards.
+- Weight: How likely each card is (commons most; rarer ones more in later zones; yours and your family's a bit more).
+
+@@ Endless/Cards/DashCards.cs
+@ Different ways to dash (from shrines).
+## SmokeStep
+Dash form: **leaves a smoke cloud** where you started.
+- Text: Writes the card's words: your dash leaves a smoke cloud.
+- Dashed: When you dash, leaves a smoke cloud where you started.
+## BladeStep
+Dash form: **cuts everyone you pass** through.
+- Text: Writes the card's words: your dash cuts everyone you pass through.
+- Dashed: When you dash, hurts every guard you passed.
+## TwinStep
+Dash form: **one extra dash**.
+- Text: Writes the card's words: you get one more dash.
+- Apply: Adds one extra dash.
+## PhaseStep
+Dash form: **dash through walls** and glass (never outer walls or sealed gates).
+- Text: Writes the card's words: your dash can go through inner walls and glass.
+- Apply: Lets your dash pass through walls.
+
+@@ Endless/Cards/FusionCards.cs
+@ Fusion cards: powerful combos of two others.
+## BloodFog
+Fusion (Smoke Shroud + Venom Edge): **your smoke poisons**.
+- Text: Writes the card's words: your smoke also poisons.
+- Killed: When a guard falls, lays a poison patch at your feet, lasting longer with more Smoke Shroud.
+## GhostLightning
+Fusion (Vanish + Static Blade): **lightning as you reappear**.
+- Text: Writes the card's words: when you reappear, lightning strikes.
+- Tick: Watches for the moment invisibility ends, then zaps everyone near.
+- Drop: When the run ends, forgets that you were hidden.
+## MirrorCounter
+Fusion (Afterimage + Counter): **guards attacking your decoy get hit hard**.
+- Text: Writes the card's words: guards who attack your decoy take triple damage.
+- Apply: Turns on the decoys' counter-attack.
+## RollingThunder
+Fusion (Thunder Step + Flow): **quick hits bring your dash back**.
+- Text: Writes the card's words: hits in quick succession recharge your dash.
+- Landed: A second hit within 4 s shortens the dash cool-down.
+- Tick: Every frame, counts down a short timer the card uses.
+## PlagueCrow
+Fusion (Plague + Crow): **killing the crow's target poisons the room**.
+- Text: Writes the card's words: take down the guard your crow marked and everyone nearby is poisoned.
+- Killed: If it was the marked guard, poisons everyone around.
+## RedHarvest
+Fusion (Cleave + Blood Oath): **hits heal; extra healing becomes a shield**.
+- Text: Writes the card's words: hits heal you, and healing you don't need becomes a shield.
+- Landed: When your strike hits, heals you; if you were already full, the extra is saved as a shield.
+- Soak: Incoming damage hits the shield first; only what is left over reaches your health.
+- Drop: When the run ends, empties the shield.
+- Kept: Saves how much shield you have, so it survives a continued run.
+- Resume: Gives your saved shield back when you continue.
+- StatusKey: The amount of shield, so the screen knows when to update.
+- Status: The text on screen showing your shield, such as "SHIELD 40".
+
+@@ Endless/Cards/RelicCards.cs
+@ Relics: treasures from bosses.
+## ShogunsCrest
+Relic: **blocks the first hit in each room**.
+- Text: Writes the card's words: it blocks the first hit you take in each room.
+- Gained: The block is ready as soon as you take the card.
+- RoomEntered: Each new room, the block is ready again.
+- Soak: If the block is ready, turns the hit into no damage at all and uses it up.
+- StatusKey: 1 while the block is ready, 0 once used.
+- Status: The text on screen while the block is ready: "CREST READY".
+## TwinMoons
+Relic: **every strike lands twice** (the second for 80%).
+- Text: Writes the card's words: every strike lands twice.
+- Landed: When your strike lands, lines up a second, weaker cut for a moment later.
+- Tick: Every frame, delivers the second cuts that are due.
+- Drop: When the run ends, forgets any cuts still waiting.
+## CrackedBell
+Relic: **your chime stuns** guards.
+- Text: Writes the card's words: your chime stuns guards for a few seconds.
+- Chimed: When your chime rings, stuns every guard close enough to hear it.
+## Hourglass
+Relic: **the storm waits** 10 s in every room.
+- Text: Writes the card's words: the storm pauses for a while in each room.
+- RoomEntered: Each time you enter a room, holds the storm back for a few seconds.
+## PuppetHeart
+Relic: **survive a fatal blow once per zone**.
+- Text: Writes the card's words: once per zone, you cheat death.
+- Gained: Remembers which zone you got it in.
+- Kept: Saves whether this zone's second chance has been used.
+- Resume: Restores that when you continue a run.
+- RoomEntered: Entering a new zone gives the second chance back.
+- Rescues: Saves you, pushes the storm back and shows a banner.
+- StatusKey: 1 while the second chance is ready, 0 once used.
+- Status: The text on screen while ready: "PUPPET HEART".
+## BloodContract
+Relic: **double damage, less health**.
+- Text: Writes the card's words: more damage, but less maximum health.
+- Apply: Adds the extra damage.
+- Gained: The price: cuts your maximum health when you take it.
+## GoldenMask
+Relic: **choose from 4 cards**.
+- Text: Writes the card's words: you choose from four cards instead of three.
+- Apply: Adds one more card to each choice.
+## RavenFeather
+Relic: **one extra dash**.
+- Text: Writes the card's words: one more dash.
+- Apply: Adds one extra dash.
+
+@@ Endless/Cards/ShadowCards.cs
+@ The Shadow school: strike before anyone knows.
+## AssassinsPatience
+Shadow card "Ambusher": **much stronger ambushes**.
+- More: Works out the bonus: 50% more sneak-attack damage for each rank.
+- Text: Writes the card's words: how much harder your sneak attacks hit.
+- Apply: Makes sneak attacks (ambushes) stronger.
+## SilentFootwork
+Shadow card "Soft Steps": **guards see less far and grow suspicious slower**.
+- Shorter: How much shorter the guards' sight gets at this rank.
+- Slower: How much slower a Warden's suspicion meter fills at this rank.
+- Text: Writes the card's words: guards can't see as far and raise the alarm more slowly.
+- Apply: Changes the run's rules so guards see less far and notice you more slowly.
+## SmokeShroud
+Shadow card: **kills leave smoke** to hide in.
+- Lasts: How many seconds the smoke lasts at this rank.
+- Text: Writes the card's words: takedowns leave smoke behind.
+- Killed: When a guard falls, drops a smoke cloud where you stand.
+## Vanish
+Shadow card: **ambush kills make you invisible** briefly.
+- Lasts: How many seconds you stay invisible at this rank.
+- Text: Writes the card's words: sneak-attack takedowns make you invisible for a while.
+- Killed: After a sneak-attack takedown, turns you invisible (or makes it last longer).
+- Tick: Every frame, counts down the invisibility and makes you visible again when it ends.
+- Drop: When the run ends, makes sure you are visible again.
+- StatusKey: 1 while invisible, 0 when not.
+- Status: The text on screen while hidden: "INVISIBLE".
+## FirstBlood
+Shadow card: **your first 3 strikes in a room are ambushes** from any side.
+- Text: Writes the card's words: your first few strikes in a room count as sneak attacks.
+- Gained: Taking the card gives you the first strikes straight away.
+- RoomEntered: Each new room refills the sneak strikes.
+- OpensAnySide: While some are left, you may strike a guard from any side.
+- Swinging: As you swing, uses one up and makes this strike count as a sneak attack.
+- StatusKey: How many sneak strikes are left.
+- Status: The text on screen, such as "FIRST BLOOD x2".
+## ChainBlink
+Shadow **mastery**: an ambush kill **blinks you to the next guard**, up to 5 times.
+- Text: Writes the card's words: after a sneak takedown you leap on to more foes.
+- Killed: A sneak takedown starts a chain (or keeps it going) to the next foe.
+- Tick: After a short pause, teleports behind the nearest guard and strikes.
+- Drop: When the run ends, stops any chain.
+
+@@ Endless/Cards/SpiritCards.cs
+@ The Spirit school: decoys, chimes and a crow.
+## AfterimageCard
+Spirit card: **your dash leaves a decoy**.
+- Lasts: How many seconds the decoy stays at this rank.
+- Text: Writes the card's words: your dash leaves a decoy behind.
+- Dashed: When you dash, leaves a fake you where you started, to fool guards.
+## EchoChime
+Spirit card: **a free chime every so often**.
+- Text: Writes the card's words: you earn an extra chime every so often.
+- Tick: Every frame, counts up; when enough time has passed, gives you one chime.
+## ShadowTwin
+Spirit card: **a shadow repeats your strike on another guard**.
+- Share: How strong the shadow's strike is, as a share of yours.
+- Text: Writes the card's words: your shadow strikes too.
+- Landed: When your strike lands, your shadow also hits one other guard nearby.
+## Crow
+Spirit card: **a crow marks the most dangerous guard**, who takes extra damage.
+* Marked: the chosen guard.
+- More: Works out the extra damage against the marked foe.
+- Text: Writes the card's words: extra damage to the foe your crow marks.
+- Tick: Four times a second, the crow marks the most dangerous guard near you.
+- Danger: Scores how dangerous a guard is: bosses first, then champions, then the toughest.
+- Swinging: Your strikes on the marked guard are stronger.
+- Drop: When the run ends, removes the crow and its mark.
+## SoulHarvest
+Spirit card: **every 5th kill fills your super**.
+- Text: Writes the card's words: every few takedowns, your super attack fills up.
+- Killed: Counts takedowns; on the right number, fills your super attack.
+- Kept: Saves how many takedowns have been counted.
+- Resume: Restores the count when you continue a run.
+- StatusKey: A number that changes with the count, so the screen knows to update.
+- Status: The text on screen, such as "SOULS 2/5".
+## Procession
+Spirit **mastery**: your decoys fight and draw every guard.
+- Text: Writes the card's words: your decoys fight back.
+- Apply: Lets your decoys strike guards.
+
+@@ Endless/Cards/StormCards.cs
+@ The Storm school: turn lightning on your enemies.
+## StaticBlade
+Storm card: **strikes zap nearby foes**.
+- Text: Writes the card's words: your strikes zap nearby foes.
+- Landed: When your strike lands, lightning jumps from that guard to others nearby.
+## EyeOfTheStorm
+Storm card "Storm Rage": **hit harder near the storm**.
+- Inside: Answers: are you close to the storm?
+- Text: Writes the card's words: near the storm you hit harder and move faster.
+- Live: While you are close to the storm, adds extra speed and strike power.
+- StatusKey: 1 while close to the storm, 0 otherwise.
+- Status: The text on screen while active, such as "STORM RAGE +70%".
+## StormLeech
+Storm card: **kills push the storm back and heal**.
+- Push: How many metres a takedown pushes the storm back.
+- Heal: How much health a takedown gives back.
+- Text: Writes the card's words: takedowns heal you and push the storm back.
+- Killed: When a guard falls, pushes the storm back and heals you.
+## ThunderStep
+Storm card: **lightning at both ends of a dash**.
+- Share: How strong the lightning bolts are at this rank.
+- Text: Writes the card's words: your dash calls lightning.
+- Dashed: Calls a lightning bolt where your dash started and one where it ended.
+## Conductor
+Storm card: **lightning harms your enemies, not you**.
+- Text: Writes the card's words: lightning hurts your foes and not you.
+- Apply: Makes the storm's bolts harmless to you.
+- StormBolt: Every time a bolt lands, it also blasts guards near it.
+## BlackSky
+Storm **mastery**: **a bolt strikes the toughest guard** every 4 s.
+- Text: Writes the card's words: lightning strikes a foe every few seconds.
+- Tick: Every few seconds, calls lightning on the toughest guard near you.
+
+@@ Endless/Cards/SynergyCards.cs
+@ Cards that feed one another (dash, chime, grit and combos).
+## SpareStep
+**Extra dashes** in store.
+- Text: Writes the card's words: extra dashes kept in store.
+- Apply: Adds the extra dashes.
+## Momentum
+**Each dash adds damage**, stacking up to 4.
+- Full: Answers: are all the momentum stacks built up?
+- Step: The damage each stack adds at this rank.
+- Text: Writes the card's words: each dash adds damage, and it stacks.
+- Dashed: Each dash adds one stack and restarts its timer.
+- Tick: If you don't dash for a few seconds, the stacks are lost.
+- Live: Adds the stacked damage to your strikes.
+- StatusKey: How many stacks you have.
+- Status: The text on screen, such as "MOMENTUM x3".
+## KillingStep
+**Kills recharge your dash**.
+- Text: Writes the card's words: takedowns make your dash ready sooner.
+- Killed: When a guard falls, shortens the wait for your next dash.
+## Resonance
+**Your chime hurts** guards around it.
+- Share: How much the chime's blast hurts at this rank.
+- Text: Writes the card's words: your chime now hurts.
+- Chimed: When your chime rings, also blasts guards around that spot.
+## StormBell
+**Your chime calls lightning**.
+- Text: Writes the card's words: your chime calls lightning bolts.
+- Chimed: When your chime rings, calls a bolt there and on some nearby guards.
+## LastStand
+**More damage when you're badly hurt**.
+- More: Works out the extra damage while you are badly hurt.
+- Holding: Answers: is your health below 45%, so the card is working?
+- Text: Writes the card's words: extra damage when you are badly hurt.
+- Live: While you are badly hurt, adds extra damage.
+- StatusKey: 1 while active, 0 when not.
+- Status: The text on screen while active: "LAST STAND".
+## Thorns
+**Being hit hurts those around you**.
+- Share: How hard the thorns hit back at this rank.
+- Text: Writes the card's words: getting hit hurts every foe near you.
+- Tick: Every frame, counts down before the thorns can go off again.
+## Bulwark
+**A shield in every room**.
+- Shield: The size of the shield at this rank.
+- Text: Writes the card's words: a shield that refills in every room.
+- Gained: Taking the card fills the shield.
+- RoomEntered: Each new room fills the shield again.
+- Soak: Incoming damage hits the shield first; only the rest reaches your health.
+- Kept: Saves how much shield is left.
+- Resume: Restores the saved shield when you continue.
+- StatusKey: How much shield is left.
+- Status: The text on screen, such as "BULWARK 25".
+## LuckyEdge
+**A chance of triple damage**.
+- Chance: The odds of a lucky strike at this rank.
+- Text: Writes the card's words: a chance that a strike does triple damage.
+- Swinging: As you swing, rolls the dice: a lucky roll triples the strike.
+## GlassCannon
+**Double damage, but you take 40% more**.
+- Text: Writes the card's words: double damage, but you take more damage too.
+- Apply: Doubles your strikes and makes hits on you hurt 40% more.
+## WindRunner
+**Being faster makes you hit harder**.
+- PerSpeed: How strongly speed is turned into damage at this rank.
+- Text: Writes the card's words: being faster makes you hit harder.
+- Live: Turns any extra speed you have into extra strike power.
+## Predator
+**Ambush kills stack damage until you're hit**.
+- Step: The damage each stack adds at this rank.
+- Text: Writes the card's words: each sneak takedown adds damage until you get hit.
+- Killed: A sneak-attack takedown adds one stack.
+- Soak: Getting hit loses all the stacks (the damage itself is not changed).
+- Live: Adds the stacked damage to your strikes.
+- Kept: Saves your stacks.
+- Resume: Restores your stacks when you continue.
+- StatusKey: How many stacks you have.
+- Status: The text on screen, such as "PREDATOR x4".
+## Virulence
+**Extra damage to poisoned guards**.
+- More: Works out the extra damage against poisoned foes.
+- Text: Writes the card's words: you hit poisoned foes harder.
+- Swinging: As you swing, hits harder if the guard is poisoned.
+## LightningRod
+**Kills call a bolt on another guard**.
+- Share: How strong the bolt is at this rank.
+- Text: Writes the card's words: takedowns call a lightning bolt.
+- Tick: Every frame, counts down before the next bolt can be called.
+- Killed: When a guard falls, calls a bolt on another guard nearby, if it is ready.
+## GraveWard
+**Kills leave a decoy**.
+- Lasts: How many seconds the decoy stays at this rank.
+- Text: Writes the card's words: takedowns leave a decoy behind.
+- Killed: When a guard falls, leaves a decoy where it stood.
+## StormDancer
+Fusion (Thunder Step + Spare Step): **dash arcs lightning to everyone near**.
+- Text: Writes the card's words: your dash arcs lightning to everyone near.
+- Dashed: Where your dash lands, zaps and hurts every guard close by.
+## BladeCyclone
+Fusion (Momentum + Killing Step): **at full momentum the dash ends in a spin**.
+- Text: Writes the card's words: with full momentum, your dash ends in a spinning slash.
+- Dashed: If all momentum stacks are full, spins and slashes around you as the dash ends.
+## VenomTrail
+Fusion (Venom Edge + Quick Feet): **dashes leave poison pools**.
+- Text: Writes the card's words: your dash leaves poison pools.
+- Dashed: Lays a poison pool where the dash started and one where it ended.
+## WarBell
+Fusion (Resonance + Echo Chime): **every 2nd kill gives a chime**.
+- Text: Writes the card's words: every few takedowns give you a chime.
+- Killed: Counts takedowns and gives you a chime on the right number.
+## Undying
+Fusion (Last Stand + Blood Oath): **when hurt, kills heal**.
+- Text: Writes the card's words: while hurt, takedowns heal you.
+- Killed: If Last Stand is active (you are badly hurt), a takedown heals you.
+
+@@ Endless/Cards/VenomCards.cs
+@ The Venom school: poison that works over time.
+## EnvenomedEdge
+Venom card "Venom Edge": **strikes poison**.
+- Share: How much poison damage the edge adds at this rank.
+- Text: Writes the card's words: your strikes add poison damage.
+- Landed: When your strike lands, poisons the guard.
+## Caltrops
+Venom card: **drop spikes as you run** that slow and poison.
+- Text: Writes the card's words: you drop spikes as you walk.
+- Tick: Every few seconds while you walk, drops a patch of spikes that slows and poisons.
+## Paralytic
+Venom card: **poisoned guards are slow**.
+- Text: Writes the card's words: poisoned foes move more slowly.
+- Apply: Sets how much poison slows a guard.
+## Plague
+Venom card: **poisoned guards burst** when they fall, spreading it.
+- Reach: How wide a poisoned foe's burst is at this rank.
+- Text: Writes the card's words: poisoned foes burst and spread the poison.
+- Killed: If the fallen guard was poisoned, it bursts and poisons others near it.
+## ToxicChime
+Venom card: **your chime leaves a poison cloud**.
+- Text: Writes the card's words: your chime leaves a poison cloud.
+- Chimed: When your chime rings, lays a cloud there that poisons any guard inside.
+## BlackLotus
+Venom **mastery**: triple poison on guards who haven't noticed you.
+- Text: Writes the card's words: guards who haven't noticed you take triple poison.
+- Apply: Turns on the triple poison for unaware guards.
+
+@@ Endless/Bosses/ArenaBell.cs
+@ A bell you can ring in the Bell Abbess fight.
+## ArenaBell
+A **big bell** in the Bell Abbess's arena. Walk up to it to ring it; it rings for a while, then goes quiet. Ring all three and she is stunned.
+- Quieten: Stops the bell ringing and gives it back its quiet look.
+- Update: Counts down; if you walk up while the fight is on, rings it.
+
+@@ Endless/Bosses/BellAbbess.cs
+@ Boss: rings of sound and bells you must ring.
+## BellAbbess
+A **boss who can't be hurt while her bells are silent**. Rings of sound spread from her with three gaps each; pillars block them. She tolls sound down on you and calls gunner helpers. Ring all three bells and she is stunned.
+It is a child of [[BossGuard]].
+- IsShielded: The Abbess cannot be hurt except while she is "open" (stunned).
+- BeginFight: Starts her fight: resets her counters and lets the bells start listening for you.
+- Listen: Works out how far sound travels in each direction before a wall.
+- Fight: **Her attack loop:** send rings (pairs when angry), spread them, drop tolls.
+- Tick: Bell timing, calling help, and stunning her when all three ring.
+- CallHelp: Summons two or three gunners to help her, and more dangerous ones in deep Nightmare.
+- Toll: Marks a circle where you stand, then hits it, several times.
+- Mark: Paints a warning circle where you are standing, where her bell toll will hit.
+- Send: Starts a new ring of sound that will spread outwards, from a random angle.
+- Spread: Makes every ring of sound grow, hurts you if it catches you and draws its warning. Rings that grow too big disappear.
+- Harm: Hurts you if the ring reaches you (not through a gap or behind cover).
+- OnCancelled: If her attack is broken off, clears everything she was doing.
+- Silence: Throws away all her rings and tolls, so nothing else lands.
+- OnClosed: When she recovers from being stunned, the bells fall silent again.
+- CompleteKill: Turns the bells off, then lets her fall.
+- OnResetGuard: Puts her back to a fresh fight: bells off and no helpers.
+- StandBellsDown: Tells every bell to stop listening and stop ringing.
+
+## BellAbbess.Ring
+One ring of sound: its size, angle and whether it has hit you.

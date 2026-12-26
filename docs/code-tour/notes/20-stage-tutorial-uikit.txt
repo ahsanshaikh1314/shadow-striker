@@ -1,0 +1,110 @@
+@@ Editor/StageKit.cs
+@ The shapes rooms are built from: walls, crates, gates, lanterns, rocks.
+## StageKit
+The **scenery workshop** (editor only). It makes every visual piece of a room: walls and pillars from a model pack, and crates, gates, lanterns, bells, banners, rubble, rocks and pine trees from simple shapes. Everything is painted with palette cells, so a zone recolours it all, and is symmetrical so rooms can be mirrored.
+~ Like a model-railway shop: every tree and lamp is hand-crafted once, then reused.
+- Begin: Forgets the 3D shapes built before, so they are made afresh.
+- Keep: Builds a 3D shape the first time it is needed, then hands back the same one.
+- Outskirts: Scatters rocks, pines, grass and lanterns on the land around a room (always the same for the same room).
+- Outskirts/Between: Picks a random number between two limits.
+- Key: Writes a size as text, to use in the name of a saved shape.
+- C: Turns a square number on the colour chart into the "colour" that the painting code uses.
+- Shade: How light a spot on the pack's texture is, to tell trim from boards.
+- WallOf: Stretches the pack's wall to any length and height without squashing trims; adds a light strip.
+- FloorBlock: The plain block that floors are made from.
+- Ground: The floor material: paving, gravel and earth mixed in a zone's colours.
+- Surface: Imports a ground picture with the right settings.
+- Directions: Imports a "bumpiness" picture (normal map) as data.
+- Liquid: Makes a rippling see-through material, like water or poison.
+- Glass: Makes the glass material for windows.
+- Decoy: Makes the see-through material used for copies of a character (decoys).
+- MaterialOf: Fetches a material, or creates it with the right shader the first time.
+- Skirt: A soft dark shadow round the foot of walls, so things look seated on the ground.
+- PillarOf: Builds a stone pillar of the size you give.
+- CrateOf: Builds a stack of wooden crates with bands, filling the size you give.
+- GlassFrame: Builds the wooden frame of a window.
+- GlassSheet: Builds the flat sheet of glass that sits inside the window frame.
+- ToriiOf: Builds a red Japanese gate (a torii), with a grander version for big gates.
+- Barrier: Builds the bars of light that close a locked gate.
+- Lantern: Builds a round paper lantern.
+- LanternStand: Builds the little stand a lantern sits on.
+- Plate: Builds a floor plate with its corners cut off.
+- Border: Builds a square frame with small studs, to edge things on the floor.
+- Rim: Builds a rough ring that goes round the edge of a pool.
+- Vent: Builds the metal grate that the steam comes out of.
+- Banner: Builds a cloth banner hanging from a pole.
+- Rubble: Builds a small heap of fallen stones. Each number gives a different heap.
+- Rubble/Between: Picks a random number between two limits.
+- Stand: Builds the pedestal that a prize floats above.
+- Statue: The armoured guardian at shrines, given a helmet.
+- Statue/Paint: Chooses the colour for each part of the armour model.
+- Bell: Builds a bronze temple bell.
+- BellFrame: Builds the wooden frame that a temple bell hangs from.
+- Emitter: Builds the little post at each end of a laser beam.
+- Soft: Makes a soft see-through material for smoke or glow.
+- Picture: Loads one of the ready-made effect pictures, such as a puff of smoke.
+- Steam: Adds rising steam over a hiding vent.
+
+@@ Editor/TutorialBuilder.cs
+@ Builds the tutorial level.
+## TutorialBuilder
+Builds `Tutorial.unity`: six rooms in a corridor, one per lesson, with gates between, the guards placed, the HUD, and the words the tutorial teacher ([[TutorialDirector]]) says.
+~ Like setting up an obstacle course before the trainee arrives.
+- Build: Creates the whole tutorial scene and wires the director.
+- Guard: Places one Warden guard in the tutorial, with a patrol route if it has one.
+- Interface: Builds the tutorial's prompts, pointer ring, welcome and cards pages, and skip button.
+- Register: Adds the tutorial scene to the list of scenes packed into the game.
+
+@@ Editor/UiKit.cs
+@ The reusable screen widgets (buttons, bars, frames, icons).
+## UiKit
+The **widget factory** (editor only). It cuts buttons, bars, rings, frames and icons out of two art packs and saves them as sprites, then offers ready-made functions: "make a button here", "make a title there".
+~ Like a sticker book of pre-cut shapes used to decorate every screen.
+- Prepare: Creates all the interface pictures (frames, buttons, icons). Done once per build.
+- Canvas: Creates a screen layer that stretches neatly to fit any phone.
+- Stretch: Creates a box that fills the whole of the box it is inside.
+- Area: Creates a box of a given size, pinned to a point such as a corner or the middle.
+- Page: Creates a full-screen page that fades and grows in when it opens.
+- Backdrop: Puts a dark sheet behind a page, so what is underneath dims.
+- Picture: Puts a picture on the screen at a chosen place and size.
+- Icon: Puts a small picture, centred, on the screen.
+- Frame: Puts the big dark frame on the screen, which also catches taps so they don't pass through.
+- Outline: Puts a thin see-through border on the screen.
+- Notice: Puts a panel styled for messages on the screen.
+- Plate: Puts a plain, quiet panel on the screen.
+- Flourish: Adds the small diamond-and-lines decoration under a title.
+- Words: Puts text on the screen that shrinks itself to fit its box.
+- Title: Puts a big page title with its decoration underneath.
+- Chief: Makes the big red main button of a screen.
+- Plain: Makes an ordinary grey button.
+- Press: The shared code that builds any button: a picture, a label and the press effect.
+- Square: Makes a small square button with just an icon.
+- Round: Makes a round button with a ring around it that can fill up, used for the ability buttons.
+- Medallion: Makes a ring with an icon inside that is only for show and cannot be pressed.
+- Pressable: Makes an image a button with pressed and disabled looks.
+- Setting: Builds one settings row: a name with a tick box you can switch on or off.
+- Coins: Builds a coin counter: a coin picture with the number next to it.
+- Bar: Builds a pointed progress bar with one or more coloured fillings, such as a health bar.
+- Line: Builds a thin progress line: a dark track with a coloured part that grows.
+- Solid: Makes a tiny plain white picture, used to draw solid colour blocks.
+- BarPicture: Redraws the pack's bar at any size keeping the pointed ends sharp.
+- Smooth: Maths for a gentle S-shaped step from 0 to 1, with no sharp corners.
+- White: White with the amount of see-through you ask for.
+- Boost: Makes a colour brighter, never going past full brightness.
+- Grey: Turns a colour into a warm grey, used for things that are switched off or locked.
+- Dim: Makes a very dark version of a colour, for things in the background.
+- Reds: Keeps only the red parts, as white, ready for tinting.
+- Copy: Makes a sprite from part of a pack picture, recoloured.
+- Glyph: Cuts one little icon out of a big sheet of icons.
+- Read: Reads a picture file (remembering the last one).
+- Average: Averages a small patch of pixels (for smooth resizing).
+- Shape: Draws an icon from a yes/no rule: for every dot it asks "is this inside?", sampling several times so edges look smooth.
+- Draw: Makes a picture by deciding the colour of every pixel, one at a time.
+- Save: Saves a drawn picture as a file in the project, rewriting it only if it changed.
+- Load: Loads a picture that was saved earlier.
+- Voice: Chooses which click sound a button makes.
+- Set: Plugs an object into a component's setting while building, like connecting a wire.
+- Set: Writes a number into a component's setting.
+- Set: Writes a yes/no value into a component's setting.
+- Set: Writes a list of objects into a component's setting.
+- Apply: The shared writing code (and complains if a setting doesn't exist).

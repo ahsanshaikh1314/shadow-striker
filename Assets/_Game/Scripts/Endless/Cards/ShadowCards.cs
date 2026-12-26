@@ -19,7 +19,7 @@ namespace ShadowStrike.Endless
         private static float Shorter(int rank) => 0.15f * rank;
         private static float Slower(int rank) => 0.25f * rank;
 
-        public override string Text(int rank) => $"Foes see {Percent(Shorter(rank))} less far";
+        public override string Text(int rank) => $"Guards' sight range -{Percent(Shorter(rank))}, slower alarms";
         public override void Apply(RunModifiers mods)
         {
             mods.VisionRangeMultiplier *= 1f - Shorter(Rank);
@@ -31,7 +31,7 @@ namespace ShadowStrike.Endless
     {
         private static float Lasts(int rank) => 2.5f + 1.5f * rank;
 
-        public override string Text(int rank) => $"Kills leave smoke for {Seconds(Lasts(rank))}";
+        public override string Text(int rank) => $"Kills leave hiding smoke for {Seconds(Lasts(rank))}";
         public override void Killed(GuardBase guard, bool ambush) => Run.Smoke(Run.Player.transform.position, Lasts(Rank));
     }
 
@@ -41,7 +41,7 @@ namespace ShadowStrike.Endless
 
         private static float Lasts(int rank) => 1f + rank;
 
-        public override string Text(int rank) => $"Ambush kills hide you {Seconds(Lasts(rank))}";
+        public override string Text(int rank) => $"Ambush kills hide you for {Seconds(Lasts(rank))}";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -74,7 +74,7 @@ namespace ShadowStrike.Endless
 
         private int _left;
 
-        public override string Text(int rank) => $"First {Number(Strikes)} strikes ambush";
+        public override string Text(int rank) => $"Your first {Number(Strikes)} strikes in a room are ambushes";
         public override void Gained() => _left = Strikes;
         public override void RoomEntered() => _left = Strikes;
         public override bool OpensAnySide(GuardBase guard) => _left > 0;
@@ -101,7 +101,7 @@ namespace ShadowStrike.Endless
         private float _wait;
         private bool _blinking;
 
-        public override string Text(int rank) => $"Ambush kills chain to {Number(Links)} more";
+        public override string Text(int rank) => $"Ambush kills chain to {Number(Links)} more guards";
 
         public override void Killed(GuardBase guard, bool ambush)
         {

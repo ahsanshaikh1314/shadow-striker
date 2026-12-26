@@ -31,6 +31,7 @@ namespace ShadowStrike.Core
         public float LiveStrike;        // comes and goes with some cards
         public float AmbushMultiplier;  // against a guard that has not noticed the player
         public float KillRangeBonus;
+        public bool AnySide;            // strikes land from the front as well as from behind
         public float KillWindUpMultiplier;
         public float RecoveryMultiplier; // how long a guard that survives cannot be hurt again
         public int ExtraStrikes;        // blows a surviving guard takes on the spot before it is thrown clear
@@ -102,6 +103,7 @@ namespace ShadowStrike.Core
         {
             ResetGrowth();
             IsEndlessMode = false;
+            AnySide = false;
             Blade = null;
             LiveSpeed = 0f;
             LiveStrike = 0f;

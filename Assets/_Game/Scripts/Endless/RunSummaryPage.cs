@@ -11,6 +11,7 @@ namespace ShadowStrike.Endless
         public int Distance, BestDistance, Zone, Kills, Bosses, Coins;
         public bool BestKills, BestBosses, BestZone;
         public string Felled; // by what
+        public bool Hard;
         public bool IsRecord => Distance > BestDistance;
     }
 
@@ -41,8 +42,9 @@ namespace ShadowStrike.Endless
             _run = run;
             title.text = run.IsRecord ? "NEW RECORD" : "FALLEN";
             title.color = run.IsRecord ? UITheme.Gold : UITheme.Text;
-            felled.text = string.IsNullOrEmpty(run.Felled) ? string.Empty : $"by {run.Felled}";
-            best.text = run.IsRecord ? run.BestDistance > 0 ? $"+{run.Distance - run.BestDistance:N0} m further than ever" : string.Empty : $"best {run.BestDistance:N0} m";
+            felled.text = string.IsNullOrEmpty(run.Felled) ? string.Empty : $"Defeated by {run.Felled}";
+            if (run.Hard) felled.text += felled.text.Length > 0 ? "  -  HARD" : "HARD";
+            best.text = run.IsRecord ? run.BestDistance > 0 ? $"{run.Distance - run.BestDistance:N0} m past your record" : string.Empty : $"Your best: {run.BestDistance:N0} m";
             figures[0].text = run.Zone.ToString();
             figures[1].text = run.Kills.ToString();
             figures[2].text = run.Bosses.ToString();

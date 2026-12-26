@@ -59,7 +59,7 @@ namespace ShadowStrike.Endless
             switch (reward)
             {
                 case RewardType.Heal: return "HEAL";
-                case RewardType.Experience: return "BIG XP";
+                case RewardType.Experience: return "BONUS XP";
                 case RewardType.RareCard: return "RARE CARD";
                 case RewardType.School: return "CARDS"; // of a school, which the fork names
                 default: return "FULL SUPER";

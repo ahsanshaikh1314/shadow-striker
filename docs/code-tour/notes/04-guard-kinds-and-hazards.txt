@@ -1,0 +1,258 @@
+@@ Guards/GunnerGuard.cs
+@ A guard that aims and shoots.
+## GunnerGuard
+A guard with a **gun (or bow, or bombs)**. It patrols like everyone else, but when it sees you it takes a moment to aim, then fires again and again while it can see you. You can still sneak up from behind.
+This is a child of [[GuardBase]]; [[HunterGuard]] and [[BomberGuard]] are children of this one.
+- AimWindUpTime: How long it aims before the first shot (faster in Nightmare).
+- BulletsPerShot: How many bullets it fires at once, including any extras from the run's rules.
+- BulletSpread: The angle between the bullets when it fires several in a fan.
+- FireInterval: Seconds between shots (never faster than 35% of normal).
+- AttackTurnSpeed: How fast it can turn while shooting. Slow enough that you can circle behind it.
+- Start: Does the normal setup, then pre-builds a stock of bullets.
+- UpdateGuardBehavior: **If it sees you:** turn to face you (unless its aim has locked), show the aim line, count down the wind-up, fire, then fire on a timer. **If not:** go back to patrolling.
+- CanBeAutoKilled: You can take a gunner down even while it is firing, if you come from behind.
+- OnResetGuard: Resets its aim and waiting time.
+- ReturnToPatrol: Lowers the gun and goes back to walking its route.
+- ShowAimLine: Draws the thin warning line where the shot will go.
+- HideAimLine: Removes the red aiming line.
+- OnDisable: When switched off, removes its aiming line.
+- OnStaggered: Getting hit spoils its aim, so it has to start again.
+- OnErrand: While hunting or searching, forget the old aim.
+- CompleteKill: Removes the aim line, then falls like any guard.
+- StandDown: Stops attacking so that next time it sees you it aims afresh.
+- ResetCombatTimers: Aim from the start again and stop the aiming pose.
+- FireAt: Spawns bullets at the muzzle, fanned out, and plays the shooting pose if standing still.
+- SetAttackAnimator: Switches the "aiming" animation on or off.
+
+@@ Guards/HunterGuard.cs
+@ A gunner that chases you.
+## HunterGuard
+A **gunner that chases** (also used by gunner bosses, which stay in their room). While it sees you it keeps coming, slower than you, and shoots. If it loses you, it checks where it last saw you, then wanders around for 8 seconds before going home.
+- IsRoaming: Answers: is it wandering about looking for you?
+- UpdateGuardBehavior: Its mood-switching: chase if it sees you; otherwise search the last spot, then roam.
+- OnResetGuard: Puts it back at its post, calm.
+- Chase: Shoots exactly like a gunner while closing the gap, re-planning its path every 0.4 s.
+- Roam: Walks to random spots, pausing in between, then gives up and goes home.
+
+@@ Guards/IBlade.cs
+@ A promise about what your weapon can do in endless mode.
+## IBlade
+An **interface** (a promise) describing what your sword and cards can do. Endless mode plugs in [[Loadout]], which keeps the promise. The campaign plugs in nothing and uses the plain rules. This lets guards stay the same in both modes.
+~ Like a game-console cartridge slot: the console only cares that the cartridge fits.
+- OpensAnySide: May this guard be struck from the front right now?
+- Swing: A strike starts: how much damage will it do, and is it an ambush?
+- Land: The rule that a sword must react when its strike lands, for extra effects such as poison.
+- Deflect: A bullet is about to hit you: should it be knocked back instead?
+- Soak: You're about to be hurt: how much gets through?
+- Rescue: A blow would knock you out: can something save you?
+- Chimed: The rule that a sword must react when your chime rings somewhere.
+
+@@ Guards/LungeGuard.cs
+@ The Ninja enemy: stalks, warns, then dashes at you.
+## LungeGuard
+The **enemy Ninja** (and the red Reaver). It moves through five stages: **Watch** (patrol), **Stalk** (come closer), **Wind-up** (a lane appears on the floor), **Dash** (can't be hurt), **Recover** (open from any side). Once it has seen you it keeps track of you for a few seconds even outside its cone.
+~ Like a cat: creeps, wiggles, pounces, then needs a moment to get up.
+- Chain: How many extra dashes it can make in a row.
+- IsShielded: While it is dashing at you, nothing can hurt it.
+- IsBusy: It won't go on errands while doing anything other than watching.
+- HoldsPose: Keeps its dashing pose while it dashes.
+- IsOpenFromAnySide: While recovering you can strike it from the front.
+- Sees: Can it see you, or (if it remembers you) is there a clear line within 7 m?
+- UpdateGuardBehavior: The five-stage machine: what to do in each stage and when to move to the next.
+- Quarry: Who it is after: you, or a decoy it has been fooled by.
+- Predicted: Guesses where you'll be in a quarter of a second, so it can lead its dash.
+- Flat: Ignores height and keeps only the direction (length 1).
+- Flat2: A distance measured along the floor, ignoring height.
+- ClearDistance: How far the dash can go before hitting a wall, window or crate.
+- ShowLane: Paints a warning strip along where it is about to dash.
+- Cancel: Stops the attack and goes back to watching.
+- CanBeAutoKilled: You can't take it down in the middle of its dash.
+- OnStaggered: Getting hit cancels its attack.
+- OnResetGuard: Resets its attack.
+- CompleteKill: Hides the warning strip, then lets it fall.
+- OnDisable: When switched off, hides the warning strip.
+
+@@ Guards/Projectile.cs
+@ Every bullet, arrow, dart and blade that flies.
+## Projectile
+**Anything flying in a straight line**: bullets, arrows, poison darts, turret bolts and spinning blades. They are *pooled*: used ones are hidden and reused instead of destroyed. Each frame it checks the whole stretch it is about to travel, so fast shots can't skip through you.
+~ Like a set of reusable foam darts: fire, pick up, fire again.
+* Pools: waiting lines of spare shots, one per kind.
+* _isReflected: true when you've knocked it back.
+- ResetStaticPools: Empties the stores of spare shots when the game starts.
+- EnsureSceneHook: Arranges to forget pooled shots when a scene is unloaded.
+- Prewarm: Makes spare shots ahead of time, so firing never causes a stutter.
+- Spawn: Takes a spare shot (or builds one), aims it and fires it, with a few sparks.
+- DespawnAllActive: Removes every shot in the air.
+- ApplyOriginShiftToAllActive: When the endless world is moved back towards the centre, moves every flying shot.
+- CreatePooledInstance: Builds one new copy that knows which pool it belongs to.
+- ClearTrails: Wipes the streak behind it (so it doesn't connect to its last flight).
+- Awake: Sets up its physics shape and which layers count as walls.
+- Initialize: Points it in a direction and loads its speed, damage and lifetime.
+- Update: Each frame: check the path ahead, move, check reflected shots against guards, and vanish when its time runs out.
+- Sweep: Looks along the path it's about to cover and handles the first thing hit.
+- OnTriggerEnter: Unity says "something touched me": handle it as a hit.
+- Hit: **What a hit does:** a wall stops it with sparks; if it touches you, a card may deflect it, otherwise you take damage (and poison).
+- Reflect: Flies back the way it came, faster, now dangerous to guards.
+- Despawn: Hides a shot and returns it to its store of spares.
+- ApplySettings: Copies speed, damage, poison and lifetime from the weapon's numbers.
+
+@@ Guards/SentinelGuard.cs
+@ The Warden: fills a suspicion meter, shouts, then swings a halberd.
+## SentinelGuard
+The **Warden**. While it sees you, a meter above its head fills up (faster when you're close). When full, it **shouts the alarm** and attacks with a long halberd, stepping into each swing. Mid-swing its back is open.
+~ Like a suspicious teacher: "Hmm... hmm... HEY!"
+* _awarenessMeter: how sure it is it has seen you (0 to 1).
+- FillRate: How fast the Warden's suspicion meter fills while it sees you.
+- DecayRate: How fast the meter empties when it can't see you.
+- SuspiciousTurnSpeed: How fast it turns while still unsure (slow, so you can circle round).
+- MeleeRange: How far the Warden's halberd reaches.
+- AwarenessMeter: How full the suspicion meter is, for other scripts to read.
+- IsBusy: It is busy while swinging, recovering or shouting.
+- HoldsPose: Keeps the swinging or shouting pose.
+- HoldsPosition: Even a Warden boss moves around (inside its room).
+- Awake: Does the normal guard setup and remembers the camera.
+- LateUpdate: At the end of each frame, turns the meter to face the camera.
+- UpdateGuardBehavior: **The Warden's brain:** finish any swing or shout; else fill or drain the meter; shout when full; fight if alarmed; else watch or patrol.
+- Shout: Raises the alarm at the last place it saw you.
+- Fight: Turns toward you, swings if you are in reach (drawing a warning wedge), else follows you around walls.
+- Swing: Counts down the wind-up, then hurts you if you're still within reach and in front.
+- StepIntoSwing: Takes a small step towards you while swinging, without going through walls.
+- ProximityBoost: Up to 3x faster filling when you are very close.
+- CanBeAutoKilled: The Warden can be taken down at any time.
+- OnStaggered: Getting hit cancels its swing.
+- CancelSwing: Stops any swing, shout or recovery and hides the warning.
+- OnDisable: When switched off, cancels its swing.
+- CompleteKill: Stops its swing, lets it fall and empties its meter.
+- OnResetGuard: Puts the Warden back calm: empty meter, no swing and no shout.
+- RefreshMeterUI: Shows or hides the meter and colours it from yellow to red.
+
+@@ Guards/TargetRingVisual.cs
+@ A pulsing ring on the floor.
+## TargetRingVisual
+The **pulsing ring** you see on the floor: red under a guard about to be struck, gold under champions, teal around your hiding spot.
+- Awake: At the start, builds the flat ring shape and turns off its shadows.
+- OnEnable: Starts the ring at its normal size.
+- Update: Every frame, makes the ring gently grow and shrink.
+- OnDestroy: When the ring is deleted, frees the shape it built.
+- BuildRingMesh: Draws a ring from many small triangles. The order of corners matters: the wrong way round and it would face the floor and never show.
+
+@@ Guards/VisionConeVisual.cs
+@ The faint cone showing where a guard can see.
+## VisionConeVisual
+The **see-through cone** on the floor showing what a guard can see. It's cut short by walls, and fades for guards far from you so the screen doesn't fill with cones.
+- Awake: Finds the guard's senses and prepares the shape.
+- OnEnable: Draws the vision cone straight away when it appears.
+- LateUpdate: About 15 times a second, redraws the cone and fades it by distance.
+- OnDestroy: When deleted, frees the cone shape it built.
+- SetVisible: Shows or hides the vision cone.
+- Mute: Hides the cone for good, used by bosses, which don't have one.
+- FadeWithDistance: Makes the cone fainter the farther the guard is from you, so distant ones don't clutter the screen.
+- AllocateMeshBuffers: Prepares the lists of corners and triangles once, so it doesn't create new ones every frame.
+- RebuildMesh: Fires invisible rays across the cone and stops each one at a wall, so the cone's edge hugs walls.
+
+@@ Guards/VisionSensor.cs
+@ The guards' eyes.
+## VisionSensor
+**A guard's eyes.** To see you, four things must all be true: you're within range, inside its view angle, no wall is in the way, and you're not hidden. To save the phone's effort each guard only checks every 5th physics tick, and guards take turns.
+~ Like looking through a torch beam: inside the beam, nothing blocking, and you're not hiding.
+* Decoy: something that fools it into thinking it's you (an afterimage).
+- VisionRange: How far this guard can see, from its stat card.
+- EffectiveVisionRange: How far it can really see once card effects (such as Silent Footwork) are applied.
+- VisionHalfAngle: Half the width of what it can see, as an angle.
+- EyeHeight: How high off the ground its eyes are.
+- StaggerInterval: It only looks every few ticks to save effort; this says how many.
+- ObstacleLayerMask: Which things block sight (for the cone drawing).
+- IsDetectingPlayer: **Does it see you now?** A visible decoy counts too.
+- PlayerTransform: Where "you" are, as far as it knows (the decoy if lured).
+- Lured: Answers: is there a decoy it can actually see?
+- ResetGuardCounter: Restarts the numbering used to stagger checks.
+- Awake: Sets which layer blocks sight and picks its turn number.
+- Start: At the start, finds the player.
+- FixedUpdate: Every few ticks, checks whether it can see you.
+- SetSettings: Swaps in a different stat card for this guard's eyes.
+- ResetSensor: Forgets that it saw anything.
+- EvaluateVisionImmediate: Look right now, without waiting for its turn.
+- EvaluateVision: The four checks: alive and unhidden, close enough, inside the angle, no wall.
+- HasLineOfSight: Is there a wall between its eyes and a spot? (Glass doesn't block sight.)
+- HasClearStrike: Like line of sight, but glass blocks too: a blade can't go through a window.
+- ResolvePlayer: Finds the player in the scene by its "Player" label.
+
+@@ Guards/WeaponSettings.cs
+@ Numbers for a shot: speed, damage, lifetime and poison.
+## WeaponSettings
+A **data card for a shot**: how fast it flies, how much it hurts, how long it lasts and how much poison it leaves.
+
+@@ Hazards/HidingSpot.cs
+@ A steam vent you can hide in.
+## HidingSpot
+A **hiding spot** (a steamy floor vent). Step in and guards can't see you; you can even strike from inside. A teal ring shows it is working.
+- Awake: Makes its area a "trigger" (you walk through it, not into it).
+- Start: Signs up with the referee, so a restart can reset it.
+- OnDisable: If it's switched off, anyone inside is un-hidden.
+- OnTriggerEnter: Unity says you stepped in: hide you and light the ring.
+- OnTriggerExit: When you step out of the hiding spot, you are no longer hidden.
+- ForceEvictOccupant: Puts whoever is hiding here back in the open.
+- ResetState: Empties the spot, ready for a restart.
+- SetHighlight: Turns the ring on the floor on or off.
+
+@@ Hazards/LaserHazard.cs
+@ Laser beams, still or sweeping.
+## LaserHazard
+A **laser beam**. Touching it costs 35 health (a dash slips through). Some sweep back and forth; purple "alarm" beams also call the guards.
+- Awake: Makes it a trigger and remembers where it started.
+- Start: Signs up with the referee, so a restart can reset it.
+- Update: If it's a sweeper, slides it back and forth in a smooth wave.
+- OnTriggerEnter: If you touch it (and aren't dashing), hurt you and maybe raise the alarm.
+- SetAlarm: Turns it into an alarm beam (changes colour).
+- ShiftOrigin: Moves its remembered start when the world shifts.
+- SetMirrored: In a mirrored room, sweeps the other way first.
+- RebindStartPosition: Gives the laser a new home spot, used when rooms are moved and reused.
+- ResetState: Puts the laser back at the start of its sweep.
+
+@@ Hazards/PoisonPool.cs
+@ A puddle of poison.
+## PoisonPool
+A **poison puddle**. While you wade in it (and 1.5 s after) you lose 9 health a second. It never takes your last point; hiding cures it. Bubbles make it look alive.
+- Awake: At the start, finds the player.
+- Update: Poisons you if you're inside its oval, and animates the bubbles.
+
+@@ Hazards/ThunderPlate.cs
+@ A floor plate struck by lightning on a beat.
+## ThunderPlate
+A **square of floor hit by lightning every 3 seconds**. It glows brighter for 1.2 s first, so crossing is all about timing.
+~ Like a skipping rope: watch the rhythm, then run.
+- Awake: At the start, finds the player and prepares to change colours.
+- Start: Signs up with the referee, so a restart can reset it.
+- ResetState: Starts the lightning plate's rhythm again from the beginning.
+- Update: Keeps the clock; when the cycle wraps round, strike.
+- Strike: When the lightning hits: if you are standing on the square you are hurt, unless a card makes lightning harmless to you.
+- Show: Brightens the square as the strike nears and shows the bolt for an instant.
+
+@@ Hazards/TurretHazard.cs
+@ An unkillable machine that sweeps and shoots.
+## TurretHazard
+A **sentry turret**. It swings left and right; if its eye sees you, it draws a line, locks on for 0.6 s and fires every 0.7 s. It can't be destroyed, but a floor switch or a super can switch it off.
+- IsOff: Answers: is the turret switched off right now?
+- AnyTracking: Answers: is any turret aiming at you right now?
+- ResetTracking: Forgets the count of aiming turrets when the game starts.
+- SetTracking: Keeps a count of how many turrets have you in sight.
+- Awake: Finds its eye and remembers which way it faces.
+- Start: Signs up for restarts and makes a few spare shots ahead of time.
+- Update: Off? count down. Sees you? engage. Otherwise sweep.
+- Engage: Aim at you, draw the line, and fire after the lock-on time.
+- Sweep: Turns the turret from side to side, pausing at each end.
+- PowerDown: Switches the turret off for a while, or for good.
+- SetPowered: Turns its eye, cone and aiming line on or off.
+- Rebase: Re-reads its facing after endless mode places the room (mirrored rooms sweep the other way).
+- OnDisable: When switched off, stops counting it as aiming at you.
+- ResetState: Puts the turret back: switched on and at the start of its turn.
+
+@@ Hazards/TurretSwitch.cs
+@ A floor plate that switches turrets off.
+## TurretSwitch
+A **floor switch**. Step on it and the turrets wired to it shut down for good.
+- Start: Finds the player and signs up for restarts.
+- Update: If you're standing on it, powers down the turrets and turns dark.
+- ResetState: Makes the switch ready to use again.
+- Light: Changes the colour of the plate and its wires together.

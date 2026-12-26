@@ -4,6 +4,19 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Nightmare's ring** (every boss, from rank III) is now drawn with pillars' shadows in it, as the Bell Abbess's rings are. It already could not hit through them.
+- **Storm Caller's daises:** the flat blue discs are now octagonal stone steps with circles and the storm's sign cut in, four conductors holding crystals, and cables in the floor between them. The one he stands on brightens and beats, and arcs jump to him as he lands.
+- **Puppeteer:** every time he brings out his copies, the first included, he too vanishes in smoke and comes out somewhere else, facing as they do.
+- **Strikes are quicker:** the first lands almost at once (about 0.06 s; the Nodachi a little later), and a guard that survives can be hit again after 0.55 s instead of 1.2 s, thrown back 1.5 m instead of 2.8 m. Bosses: 1.1 s between hits (was 1.6), 0.65 s when open (was 0.9).
+- **Front and back by default; HARD mode** (chosen above PLAY) is back only. It is saved with the run and keeps its own best distance. The Front strikes setting is gone.
+- **BUFFS in the pause menu**, with the cards of this run marked OWNED.
+- **Health:** a bigger bar with a heart and a bold number, and red edges that pulse below 40% health.
+- **Phone Back** (button or edge swipe) closes what is open, pauses a run, and from the menu puts the app away.
+- **Cards that did not work:** Puppet Heart's cheated death was taken straight back by the storm; Plague Crow almost never counted its kill; Plague missed kills by a poison's last tick; Wind Runner missed speed from cards taken after it; Thorns did nothing behind a full shield; Conductor still let lightning plates hurt.
+- **Hiding:** vents hide across as much as their steam shows (1.8 m, was 1.5); Stormbound champions no longer call lightning on a hidden player; the Puppeteer's copies no longer turn to follow one.
+- **English** rewritten in card, tutorial, boss, shrine and summary text.
+- **Tutorial made sturdy:** the bell, dash and super are locked until their lessons; each lesson starts with its guard at post and the alarm quiet; being seen for a few seconds starts the lesson over at its door; a lured guard waits longer and, if he does go home, the words say to ring again; the dash lesson needs a dash through the beam.
+- **App icon:** the ninja under the gold moon. The pictures are in `Assets/_Game/ArtSource/Icon/`; **Shadow Strike > Set App Icon** (also part of the settings step of Build Everything) puts them in the player settings.
 - **Tutorial can't be skipped by accident:** the steam guard can only be struck from the steam, the chime guard only once the chime has drawn him, and the last three only by the super, which takes all of them there. The words follow what the guard is doing.
 - **Tutorial:** a new player's first PLAY walks them through walking, striking, steam, the chime, the dash and the super, then the card schools. SKIP or F9 leaves it; F9 in the menu turns it off; the menu's TUTORIAL button replays it.
 - **Nightmare has a face:** a full screen for each rank (number, name, newcomer, what changes), NIGHTMARE II and a red mark on the HUD, and a NIGHTMARES page behind the records.

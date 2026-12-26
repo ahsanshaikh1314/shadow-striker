@@ -1,0 +1,321 @@
+@@ Core/AudioManager.cs
+@ The sound person: plays effects and music when things happen.
+## AudioManager
+The game's **sound person**. It has two speakers: one for short sound effects and one for music.
+It never watches the game itself. It just listens for announcements on [[GameEvents]] ("a guard was taken down!") and plays the matching sound.
+~ Like a DJ sitting in a booth who only presses a button when someone shouts a cue.
+* _musicLevel: how loud the music was when the scene was built, so the volume setting can scale it.
+- Awake: Runs once when the scene loads. Remembers the music's built-in loudness, tells the music speaker to ignore the master volume (that knob is only for effects), applies your Music setting and starts the looping background track.
+- SetMusic: Sets the music volume to *built-in loudness × your Music setting*.
+- OnEnable: Starts listening: signs up for every announcement this class cares about (kill, spotted, healed, hit, level won, level lost, volume changed).
+- OnDisable: Stops listening: removes itself from all those lists so nobody tries to talk to a sound person who has left.
+- HandleGuardKilled: Runs when the game announces that a guard was taken down, and plays the takedown sound.
+- HandlePlayerSpotted: Runs when the game announces that a guard has seen you, and plays the short warning jingle.
+- HandlePlayerHealed: Runs when the game announces that you got health back, and plays the healing sound.
+- HandlePlayerHit: Runs when the game announces that you were hurt, and plays the "ouch" sound.
+- HandleLevelCleared: Runs when the game announces that a level is beaten, and plays the victory sound.
+- HandleLevelFailed: Runs when the game announces that you lost, and plays the defeat sound.
+- PlaySfx: Plays one short sound, as long as both the speaker and the sound file exist.
+
+@@ Core/CharacterVfxHelper.cs
+@ The special-effects crew: sword streaks, smoke puffs and sparks.
+## CharacterVfxHelper
+The **special-effects crew**. Any part of the game can ask it for a sword streak, a puff of smoke or a spray of sparks.
+It is *static*, so there is exactly one for the whole game. To stay fast on a phone it uses a single smoke machine and a single spark machine for everyone, and reuses sword streaks instead of making new ones.
+* Arcs: the waiting line of sword streaks that are free to be used again.
+* PlayerBlade: which weapon's streak the player's sword leaves.
+- ResetStaticState: Wipes its memory every time the game starts. (In the Unity editor, "static" memory can survive between test runs, so it cleans up first.)
+- Hook: Done only once: arranges that when a scene is thrown away, the stored sword streaks are forgotten too.
+- Prewarm: Builds a few effects *before* they're needed, so the game doesn't stutter the first time.
+- SpawnSlashArc: Draws the curved streak a blade leaves: takes a free streak from the waiting line (or builds one), puts it at chest height with a little random tilt and plays it in the weapon's colour.
+- SpawnSmokePuff: Blows a ring of soft smoke puffs outward. If the colour is very bright it throws a few sparks too.
+- SpawnSparks: Flings tiny glowing sparks mostly one way, like metal hitting metal.
+- Smoke: Hands you the one shared smoke machine, building it the first time (smoke grows as it ages and slows down).
+- Sparks: Same idea for the spark machine. Sparks are stretched along the way they fly so they look fast.
+- Make: Builds a particle machine that never sprays on its own: every single particle must be asked for, and each one fades away.
+- ArcMesh: Builds (once) the flat curved strip, 150° wide, that sword streaks are painted on, out of corner points and triangles.
+
+## CharacterVfxHelper.SlashArc
+One single sword streak. It swings, fades, then goes back to the waiting line to be used again.
+- Create: Builds one reusable streak object with a shape and something to draw it.
+- Play: Restarts this streak with a new look, colour and size.
+- Update: Every frame the streak gets older. After 0.24 seconds it hides and rejoins the waiting line.
+- Show: Draws the streak at a moment in its life: it swings fast at first, grows a bit, then fades, just like a real slash.
+
+@@ Core/DamageTag.cs
+@ Remembers *what* is hurting someone, so the game can say what killed you.
+## DamageTag
+A **sticky note that says who is doing the damage right now** ("LASER", "SUPER"...). The end-of-run summary reads it to tell you what knocked you out.
+Used like this: `using (DamageTag.As("LASER")) player.TakeDamage(10);` The note is on only between the brackets.
+~ Like a teacher asking "who did that?": the note was stuck on just before it happened.
+* Current: the label stuck on right now.
+* _before: the label that was on before, so it can be put back.
+- ctor: Used behind the scenes when a new "who is hurting me" label is put on: it remembers the label that was there before, so it can be put back afterwards.
+- As: Sticks a new label on and hands back a token that knows how to put the old one back.
+- Dispose: Puts the old label back. C# calls this automatically at the end of a `using` block.
+- Reset: When the game starts, wipes any damage label left over from last time.
+
+@@ Core/EffectArt.cs
+@ A box of materials for effects that are created while the game runs.
+## EffectArt
+A **toy box of looks** (materials and a bomb shape) for things created while you play. It lives in a `Resources` folder so those looks are always packed into the finished game.
+- Forget: Forgets the loaded box when the game starts, so a fresh one is loaded.
+- Get: Loads the box the first time anyone asks, then hands out the same one again and again.
+
+@@ Core/GameEvents.cs
+@ The game's loudspeaker: announcements that any script can listen to.
+## FailReason
+The two ways you can lose a campaign level: touching a laser, or running out of health.
+
+## GameEvents
+The game's **loudspeaker system**. When something important happens, one script makes an announcement here, and every script that signed up hears it. The announcer doesn't need to know who is listening.
+This is why, for example, the sound, camera shake, score and screen can all react to one takedown without the guard knowing any of them exist.
+~ Like the school PA: the head teacher speaks once, and each classroom that cares does its own thing.
+- ResetStaticEvents: Empties every listener list when the game starts, so nobody left over from last time is still signed up.
+- RaisePlayerHPChanged: Announces "the player's health is now X out of Y". The health bar listens.
+- RaisePlayerHit: Announces "the player just took this much damage".
+- RaisePlayerHiddenChanged: Announces "the player just became hidden" or "stopped being hidden".
+- RaiseGuardKilled: Announces "a guard was taken down" (and whether it was a boss).
+- RaiseLevelStarted: Shouts "level number N has started!" so every script that signed up to hear it can react.
+- RaiseLevelCleared: Shouts "level number N is beaten!" so the win screen, sounds and saving can react.
+- RaiseLevelFailed: Announces "the level is lost", with the reason.
+- RaiseGamePausedChanged: Announces "the game was paused" or "un-paused".
+- RaisePlayerSpotted: Shouts "someone has seen the player!" so sounds and other scripts can react.
+- RaisePlayerHealed: Shouts "the player just got health back" so the healing sound and effects can react.
+- RaiseCoinsChanged: Shouts the new number of coins, so the coin counter on screen can update.
+- RaiseStealthKill: Announces "a takedown nobody noticed" (this is what charges the super).
+- RaiseLeaving: Announces "the player is heading back to the menu", while everything still exists to be saved.
+- RaiseAlarmRaised: Shouts "the alarm has gone off!" to whoever is listening.
+- RaiseAbilitiesChanged: Announces "chime charges or super meter changed", so the buttons redraw.
+- RaiseGuardDamaged: Announces "this guard took this much damage, and was it unaware?".
+- RaisePlayerPoisoned: Shouts how much health poison has just taken from you.
+- RaiseBoltCalled: Announces "a champion is calling lightning down on this spot".
+- RaiseGuardDefeated: Announces "this exact guard has fallen" (after `OnGuardKilled`).
+
+@@ Core/GameFeel.cs
+@ Makes hits feel punchy: freeze-frames, camera shake, phone buzz.
+## GameFeel
+Makes hits **feel** good: a tiny freeze-frame ("hit-stop"), a camera shake and a short buzz of the phone.
+[[GameManager]] adds it automatically when a scene starts.
+- OnEnable: Starts listening for "guard taken down" and "player hit".
+- OnDisable: When this is switched off, stops listening for "guard taken down" and "player hit", so it is not called after it is gone.
+- HandleGuardKilled: Freeze-frame, shake and buzz; all of them are bigger for a boss.
+- HandlePlayerHit: Shakes the screen and buzzes harder, so you *feel* that you were hurt.
+- Shake: Asks the camera to wobble, unless you turned shake off. Finds the camera the first time.
+- TimeHeld: A question: "has a menu stopped the clock?" If yes, these effects must not restart time.
+- SlowMotion: A long slow-motion moment (such as a boss falling). It takes priority over ordinary freeze-frames.
+- Slowed: The waiting part of slow motion: slows time, waits a number of real seconds, then sets time back to normal. (A *coroutine*: it can pause and continue later.)
+- HitStop: Starts a tiny freeze-frame, unless a menu or slow motion is already controlling time.
+- HitStopRoutine: Drops time to 5% speed for a split second, then restores it.
+
+@@ Core/GameManager.cs
+@ The referee of a level: pause, restart, winning, losing, coins and healing.
+## GameState
+The four situations a level can be in: playing, paused, won or failed.
+
+## RunResult
+A small report card for a cleared campaign level: stars, coins earned, time, best time.
+
+## GameManager
+The **referee** of a scene. It knows whether the game is playing, paused, won or lost, and handles restarting, healing, coins, stars and moving between levels. Only one exists at a time (a *singleton*), reachable from anywhere as `GameManager.Instance`.
+In endless mode the "win by killing the boss" rule is switched off, but it still pauses, restarts and keeps the clock.
+~ The referee blows the whistle to start, pauses for injuries, and keeps score, but never plays.
+* Instance: the one and only referee.
+* _resettables: every object that knows how to rewind itself for a quick restart.
+* _transientObjects: temporary things to delete on restart.
+* _isModalSuspended: true while a card-choice menu has frozen the game.
+- HealCost: The price of the next heal: 50 coins, doubling every time you use it in the same attempt.
+- CanHeal: Is healing allowed right now? Only in the campaign, while playing, alive, hurt and rich enough.
+- TotalLevels: How many levels there are (taken from the level list if there is one).
+- LevelRegistry: Lets other scripts look at the list of levels.
+- IsInputActive: Can you control your ninja right now? Only while playing and no menu is in the way.
+- IsTimeHeld: Answers: is the clock stopped right now, because the game is paused or a pop-up window is open?
+- Awake: The very first setup: makes sure it's the only referee, checks the save file version, calms the [[AlarmNet]], sets the frame rate, pre-builds effects, finds the guards and the player and adds [[GameFeel]].
+- Update: Every frame while playing: counts the clock up and lets the alarm count down (unless a card menu is open).
+- OnEnable: Starts listening for kills, being spotted and being hurt.
+- OnDisable: Stops listening, and makes sure time isn't left frozen.
+- Start: Sets the state to Playing, unfreezes time, zeroes the stats and announces that the level started.
+- ApplyMobilePerformanceBudget: Reads the frame rate you picked (30 or 60 pictures a second) and tells the phone to use it, which saves battery.
+- GetSavedTargetFrameRate: Reads your saved choice of 30 or 60 frames per second.
+- SetTargetFrameRate: Saves a new frame-rate choice and applies it straight away.
+- ApplyPerformanceSettings: Actually tells Unity how many frames a second to draw.
+- RegisterResettable: "Add me to your rewind list." Guards, lasers, hiding spots and others call this.
+- RegisterTransientObject: Adds a thing to the "delete me when the level restarts" list, so temporary bits don't pile up.
+- TriggerFail: If the game is still on, marks it as lost and announces why.
+- PauseGame: If you are playing, freezes game time, marks the game as paused and announces it, so the pause menu can appear.
+- SetModalSuspended: Freezes or unfreezes time for a pop-up (endless mode's card choice), without showing the pause menu.
+- ResumeGame: If the game is paused, starts time again and announces it, so the pause menu can go away.
+- RestartLevel: Rewinds the level in place: clears shots and bombs, calms the alarm, deletes temporary objects and asks everything on the rewind list to reset. (It can reload the whole scene instead if that option is set.)
+- CollectPickup: A floor coin was picked up: pays it, but only the first time ever.
+- TryHeal: If allowed and you can pay, takes the coins and gives back 35 health.
+- LoadNextLevel: Goes to the next level, or back to the menu after the last one.
+- LoadLevel: Opens the level with this number. It looks the name up in the level list; if it isn't there, it tries "Level_01", "Level_02" and so on.
+- LoadMainMenu: Announces "leaving" (so things can save), then loads the menu.
+- HandleGuardKilled: In the campaign, taking down the boss wins: works out the score, unlocks the next level and announces victory.
+- HandlePlayerSpotted: Notes that you were seen (no "ghost" star this time).
+- HandlePlayerHit: Notes that you were hurt (no "ghost" star this time).
+- ResetRunStats: Zeroes the attempt's notes: seen, hurt, heals used, coins found, time.
+- ScoreRun: Fills in the report card: a star for winning, one for taking every guard, one for never being seen or hurt. Coins are paid only for stars you never earned before.
+- CollectSceneResettables: Looks through the whole scene for anything that can rewind itself and puts it on the list.
+
+@@ Core/GameTagsAndLayers.cs
+@ The names of Unity tags and layers, written in one place.
+## GameTagsAndLayers
+A list of **labels** Unity uses to sort objects (Player, Guard, Obstacle, Glass...). Keeping them here means no script can misspell one.
+
+@@ Core/GlowSetting.cs
+@ Switches the "glow" around bright things on or off.
+## GlowSetting
+Turns **bloom** (the soft light spilling from bright things) on or off. It sits on the camera. Slower phones can switch it off in Settings.
+- IsOn: Reads or saves your Glow setting, and tells every camera to update when you change it.
+- OnEnable: Starts listening for changes and applies the current setting.
+- OnDisable: When switched off, stops listening for changes to the glow setting.
+- Apply: Turns the camera's post-processing on or off to match the setting.
+
+@@ Core/GroundPattern.cs
+@ Stops the floor texture from jumping when endless mode moves the world.
+## GroundPattern
+Endless mode sometimes slides the *whole world* back toward the starting point so numbers don't get huge. This tells the floor-drawing program (the shader) how far, so the pattern doesn't jump.
+- SetShift: Sends "the world moved this far" to the ground shader, wrapped around every 120 metres (the pattern repeats then anyway).
+
+@@ Core/Haptics.cs
+@ Makes the phone vibrate for a moment.
+## Haptics
+Makes an Android phone **buzz**. On a computer it does nothing.
+- Vibrate: Buzzes for a number of milliseconds, unless you turned vibration off. Newer and older Android versions need slightly different requests.
+- RequestVibratePermission: Never actually called. It exists only so Unity adds the "may vibrate" permission to the app.
+
+@@ Core/HitFlash.cs
+@ Lights a fighter up when hurt, and turns their lights off when they fall.
+## HitFlash
+Makes a fighter **flash white** when hurt, and lets their glowing parts flicker out when they fall.
+* _flash: time left on the current flash.
+* _fall: how far the "lights going out" has got (0 to 1), or -1 if still standing.
+- Awake: Finds the character's body model and switches this script off until it's needed.
+- Flash: Makes the character blink white for a split second, so you can see it was hit.
+- GoDark: Starts the slow fade to darkness after a fall.
+- Clear: Removes all the effects (used when a guard is reused).
+- Update: Every frame while active: counts the flash down and the darkness up, then sends the new colours to the model. The lights stutter like a broken lamp before dying.
+
+@@ Core/IResettable.cs
+@ A promise: "I know how to rewind myself".
+## IResettable
+An **interface**: a promise a class can make. Any class that says it is `IResettable` promises to have a `ResetState` method, so the referee can rewind it without knowing what it is.
+~ Like a club card: anyone holding it agrees to tidy up when the bell rings.
+- ResetState: The promise itself: "put yourself back exactly how you were at the start". Anything that gets restarted or reused fills this in.
+
+@@ Core/Preferences.cs
+@ Your sound and feel settings, saved on the device.
+## Preferences
+Stores the **player's settings** (music and effect volume, vibration, screen shake, floor shine, Normal or Hard) and saves them on the device using Unity's `PlayerPrefs` (a tiny notebook that survives closing the game).
+- Before: What the old single "Sound" switch was set to, used as the starting volume for people who had it.
+- Music: How loud you want the music. Reading it gives the saved value; changing it saves the new one on the phone.
+- Effects: How loud you want the sound effects. Reading it gives the saved value; changing it saves the new one.
+- Vibration: Whether the phone is allowed to buzz. It is saved on the phone as 1 for yes and 0 for no.
+- Shake: Whether the screen is allowed to shake. It is saved on the phone as 1 for yes and 0 for no.
+- FloorShine: Reads or saves whether the floor glints, and tells the ground shader right away.
+- SetVolume: Saves a volume (kept between 0 and 1), applies it and announces the change.
+- Apply: Runs as the game starts: applies your effects volume and floor shine.
+- ResetStatics: Forgets who was listening when the game starts.
+
+@@ Core/RunModifiers.cs
+@ The "rule changes" sheet: everything endless mode changes about the normal rules.
+## RunModifiers
+A **sheet of rule changes**. The campaign and endless mode share the same player and guards; everything endless changes (more speed, more damage, tougher enemies, what your sword does) is written here. In the campaign everything is left at "normal".
+Reached anywhere as `RunModifiers.Active`.
+~ Like house rules written on a card at the table: the board game is the same, the card changes how it plays.
+* Blade: your weapon and cards ([[Loadout]]); empty in the campaign.
+* StrikeBonus: extra strike strength from levels and cards, all added together.
+* AmbushMultiplier: how much harder you hit someone who hasn't noticed you.
+* EnemyDamageMultiplier: how much harder enemies hit in the current room.
+- ctor: Builds the sheet of rule changes with everything set to "normal": no bonuses and no penalties yet.
+- EffectiveMoveSpeedMultiplier: Your real speed boost: the lasting bonus plus any temporary one, never below half speed.
+- StrikeDamage: How much a strike takes off a guard. The campaign counts whole hits; endless mode works out health points from your weapon, bonuses and whether it was an ambush.
+- ResetGrowth: Erases everything the player has grown, so it can be added up again from scratch (your cards are re-applied after this).
+- ResetToNeutral: Erases *everything*, including enemy toughness: back to campaign rules.
+- ResetStaticState: Gives a brand-new sheet when the game starts.
+
+@@ Core/SoftSmoke.cs
+@ Makes a slow column of soft smoke.
+## SoftSmoke
+Builds gentle rising smoke, like the steam vents you hide in.
+- Rise: Creates a smoke maker of a given width, colour and amount (square or round). The smoke moves with its parent, so it survives the world being shifted.
+
+@@ Core/UnityRemoteEventSystemFix.cs
+@ An editor-only fix so testing on a real phone through Unity Remote works.
+## UnityRemoteEventSystemFix
+A helper for the developer only: it swaps the touch-input system when testing with a phone plugged into the editor. It is not part of the finished game.
+- Initialize: When the game starts in the editor, arranges to fix every scene that loads.
+- OnSceneLoaded: Each time a new scene opens, fixes its touch and click system again, so buttons keep working.
+- EnsureStandaloneInputModule: Removes the new input module and adds the old-style one that Unity Remote understands.
+
+@@ Player/CameraConfig.cs
+@ The camera's numbers: tilt, distance, zoom and smoothness.
+## CameraConfig
+The **one place to tune the camera**: how steeply it looks down, how far back it sits, how wide it sees and how smoothly it follows. Only numbers here; [[TopDownCameraFollow]] uses them.
+
+@@ Player/ChimeAim.cs
+@ Draws the aiming guide when you drag the chime button.
+## ChimeAim
+Draws the **throwing guide**: a curved arc, an arrow head where the chime lands and a circle showing how far the noise will be heard.
+- ctor: Creates the three lines (arc, arrow head, circle) and hides them.
+- Arc: The maths of a thrown ball: the point a fraction `t` of the way from start to landing, lifted highest in the middle.
+- Show: Draws the arc to the landing spot, adds the arrow head and the hearing circle.
+- ShowRing: Draws just the circle of "who will hear this".
+- Hide: Hides the three guide lines used while aiming the chime.
+- Line: Builds one glowing line with a set number of points and width.
+
+@@ Player/GhostLook.cs
+@ Turns the player see-through when nothing can see or touch them.
+## GhostLook
+Makes your ninja look like a **clear shimmer** while hidden in steam, dashing or vanished, so you know you are safe.
+* _left: seconds of forced shimmer remaining.
+- Awake: Remembers the character's normal materials and builds a matching list of ghost materials.
+- Start: Signs up with the referee, so a restart puts the look back.
+- Show: Keeps the shimmer on for at least this many seconds.
+- Update: Every frame, counts down the ghostly look and refreshes it.
+- Refresh: Decides whether you should look like a ghost right now, and swaps the look only when that changes.
+- Wear: Puts a set of materials on every part of the body.
+- ResetState: Puts your normal look back.
+
+@@ Player/PlayerAbilities.cs
+@ Your two buttons: the chime (distraction) and the super attack.
+## PlayerAbilities
+Your two special moves:
+**Chime**: you throw a little bell. Guards who hear it walk over to look. Limited charges.
+**Super**: a big attack you charge by taking down guards *without being noticed* (3 kills fills it). There are three kinds: Shadow Dash, Whirlwind and Shadow Flurry.
+* Charges: chimes you have left.
+* Meter: how full the super is (0 to 3).
+* Casting: true while a super is happening.
+* Lesson: the tutorial can force a particular super.
+- Super: Which super you will use: the tutorial's, or endless mode's, or the one bought with coins in the campaign.
+- CanAct: Can you use an ability at all? Game running, you're alive and not already mid-super.
+- CanThrow: May you throw a chime? You need a charge, no chime already flying, and nobody (guard or turret) must have noticed you.
+- CanCast: Is the super ready *and* is there someone in reach, so it is never wasted?
+- Awake: At the start, gets a link to the [[PlayerController]].
+- OnEnable: Starts listening for takedowns that nobody noticed, which charge your super.
+- OnDisable: Stops listening when switched off.
+- Start: Signs up with the referee, so a restart resets your abilities.
+- HandleStealthKill: An unnoticed kill: add one to the super meter.
+- SetMeter: Changes the meter (kept between empty and full) and tells the buttons to redraw.
+- AddCharge: Gives you one chime back, up to three.
+- FillMeter: Makes the super ready at once (used by some cards and prizes).
+- Restore: Puts back saved charges and meter (when you continue a saved run).
+- Aim: While you drag the chime button: shows where it would land, or hides the guide if you can't throw.
+- CancelAim: Gives up on throwing the chime and hides the guide.
+- ThrowAimed: Lets go: spends a charge and sends the chime flying.
+- Update: While aiming: cancels if someone spots you, otherwise keeps the guide up to date.
+- ShowPreview: Draws the arc from your hands to the landing spot.
+- LandingPoint: Works out where the throw comes down: the drag says which way and how far (1.5 to 8 m); it slides back until it finds open floor.
+- Flight: Moves the chime along its arc over 0.6 seconds, then makes the noise where it lands.
+- Noise: *The clever part:* every guard within 5 m goes to look, your cards are told the chime rang, and a puff and ring show the spot.
+- HideRing: Hides the noise circle again (unless you're aiming another throw).
+- CreateStone: Makes the little ball that represents the chime in the air.
+- ShiftOrigin: When endless mode moves the world, move the flying chime with it so it lands in the right place.
+- CastSuper: Presses the super button: picks the targets, empties the meter and starts the attack.
+- FindTargets: Lists living guards the current super could reach with a clear line (no walls or glass), nearest first, limited by the super's type.
+- Strike: Performs the super: you blink behind each target and hit it (or spin), and nearby turrets switch off for a while.
+- SuperHits: How strong each blow is, counted in "strikes": bigger in endless mode, where guards have more health.
+- Spin: The Whirlwind: your body spins like a top for 0.9 seconds, trailing blades, hitting each guard it passes once. You can still steer.
+- BlinkSpot: Finds where to appear: next to the target on your side, or behind it if a wall is there.
+- ResetState: Restart: stops any attack, restores 2 charges, empties the meter.

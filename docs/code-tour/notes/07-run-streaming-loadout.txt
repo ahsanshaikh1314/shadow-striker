@@ -1,0 +1,210 @@
+@@ Endless/EndlessRunManager.cs
+@ The conductor of a whole endless run: start, save, zones, rewards, game over.
+## EndlessRunManager
+The **conductor of an endless run**. It starts the run (or continues a saved one), saves your place, tracks distance, changes the lights per zone, gets harder in Nightmare, and pays out coins and records when you fall.
+~ Like a theme-park ride operator: starts the ride, watches it, stops it safely and hands you your photo.
+* _saved: the last checkpoint, ready to write.
+* _resuming: a saved run still waiting to be given back to the player.
+* _settle: a short delay before saving again.
+- Config: The settings file that tunes endless mode.
+- DifficultyTier: Which zone you are in now.
+- DistanceMeters: The furthest you have got in this run, in metres.
+- Awake: Finds all the other parts and signs them up for restarts.
+- OnEnable: Listens for card menus, rooms, gates, prizes, falls, boss events and leaving.
+- OnDisable: Stops listening and puts the rule sheet back to normal.
+- Start: Sets up all the parts, picks Normal or Hard, and if you chose CONTINUE, restores your saved run.
+- TakeUp: Loads a saved run into the loadout, levels, storm and world.
+- CanSave: Is it safe to save now? (Run started, alive, weapon chosen...)
+- Checkpoint: Saves everything: room, health, supers, cards, level, storm.
+- Leave: You're quitting: keep the save, with any health you lost in this room.
+- OnApplicationPause: Unity says the app went to the background: save.
+- OnApplicationQuit: When the app is closing, saves your run before it goes.
+- Update: Finishes restoring a saved run, saves when due, fades zone lighting and counts your distance.
+- FadeToZone: Gradually changes the light and background colour (redder in Nightmare).
+- ResetState: Starts a new run from scratch and forgets the old save. In Normal mode you may strike guards from any side.
+- OnMilestoneBossCleared: After a boss, quietly moves the world back near zero.
+- HandleRoomEntered: Saves, and if it's a new zone, raises difficulty and shows the zone banner (or Nightmare screen).
+- HandleGateOpened: When a gate opens: plays its sound, shakes the camera a little and buzzes the phone.
+- HandlePrizeTaken: After you take a prize, plays a sound and saves the run a moment later.
+- HandleBossWarning: One warning sound, even when many shapes appear at once.
+- HandleBossBeaten: Records the win, plays a fanfare and shakes the camera.
+- Play: Plays one sound at a chosen volume, if there is one.
+- ApplyTierScaling: Writes this zone's toughness onto the rule sheet (faster guards, more shots...).
+- HandleDraftOpened: A card menu: stop your movement, freeze the game, play a sound.
+- HandleDraftAnswered: Passes your pick to progression; unfreezes when nothing more is asked.
+- CoinsFor: Works out the coins a run earned: one for every 20 metres, plus 15 for every boss.
+- HandleLevelFailed: **Game over:** deletes the save, pays your coins, saves your records (Hard runs also have their own best distance) and shows the summary.
+
+@@ Endless/EndlessWorldStreamer.cs
+@ Builds the endless corridor of rooms as you go.
+## EndlessWorldStreamer
+The **road builder**. It keeps about 48 m of rooms built ahead of you, lines up each entrance with the last gate, fills rooms as you approach and takes away rooms far behind to reuse them.
+It also moves the whole world back near zero now and then (**origin shifting**), because very big numbers make physics shaky.
+~ Like a treadmill that lays new track in front and picks up old track behind.
+* _activeChunks: the rooms currently standing.
+* _pools: spare copies of each room waiting to be reused.
+* TotalOriginShiftZ: how far the world has been moved back in total (so distance stays correct).
+- CurrentRoomIndex: The number of the room you are in.
+- ActiveRooms: The rooms that exist around you right now.
+- Awake: Finds the other parts and builds one of every room, hidden.
+- Update: One new room or one new guard per frame, removes old rooms, notices room changes, culls far guards' sight and lets the storm sweep.
+- PlaceNextGuard: Puts one waiting guard into the current or next room.
+- RemoveChunksBehind: Recycles rooms the storm has swallowed or that are far behind.
+- TrackRoom: Detects walking into the next room and tells everyone.
+- ResetState: Clears the world, deals a new deck and builds the first three rooms.
+- TryPerformOriginShift: Moves *everything* (player, camera, storm, shots, rooms...) back so you're near zero again.
+- WarpToNextBossArena: A testing cheat: jumps straight to this zone's boss room.
+- WarpToNextZone: A testing cheat: jumps to the start of the next zone.
+- WarpTo: The testing cheat behind the others: moves you to a room number, building it if needed.
+- PrewarmPools: Creates one hidden copy of each room at loading time.
+- PoolOf: Gets the pile of spare copies of one kind of room.
+- CreateChunk: Makes a brand new copy of a room, when there is no spare one.
+- Describe: Writes down which room this is and where it is, so a saved run can rebuild it.
+- StandAtDoor: When you continue a run, puts you at the saved room's entrance with the camera on you.
+- Resume: Rebuilds the world from a saved room. Returns false if that room no longer exists.
+- SpawnNextChunk: **Lays the next room:** choose from the deck, pick its zone colours, position it at the last gate, fill it.
+- ReturnChunkToPool: Switches off a room you have left far behind and keeps it as a spare.
+
+@@ Endless/FloorPatch.cs
+@ Poison clouds or spikes you leave on the floor.
+## FloorPatch
+Something you **leave on the floor**: a poison cloud or a scatter of spikes. It affects each guard who steps in, once.
+- IsFree: Answers: is this patch not in use, so it can be used again?
+- Create: Builds one reusable floor patch (for poison or spikes).
+- Lay: Places the patch on the floor with a size, how long it lasts and what it does to guards who step in it.
+- Clear: Removes the patch from the floor.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves the patch too.
+- Update: Five times a second, applies the effect to new guards inside.
+
+@@ Endless/ForkRoom.cs
+@ A room with two doors, each with a different prize.
+## ForkRoom
+A **choose-your-path room**. Each door has its prize written above it. Walk into one and the other shuts for good; the prize waits at the far end.
+- Awake: At the start, finds the player, the progression and the room's walking grid.
+- Begin: Picks a random prize for each side and labels the doors.
+- Update: Watches which side you walk into, then opens its exit once the needed guards are down.
+- Choose: You picked a side: locks the other door and puts out the matching prize.
+- Take: Gives you the prize you took: a reward, or a promise of cards from a family.
+- NameOf: The words shown over one side's door, such as what prize lies there.
+- ColourOf: The colour matching one side's prize.
+
+## ForkRoom.Side
+One lane of the fork: its entry door, exit gate, floor area and sign.
+
+@@ Endless/GuardPool.cs
+@ Lends out guards to rooms and takes them back.
+## GuardPool
+A **library of guards**. Rooms borrow guards as you approach and return them when left behind, so about thirty guards can serve a run of any length.
+- Count: How many guards the pool has made so far.
+- Awake: At the start, makes a few spare guards of each kind, so none need making mid-game.
+- Rent: Hands out a guard of a kind (making a new one if needed).
+- Return: Takes a guard back into the pool to use again later.
+- Put: Switches a guard off and puts it on the shelf.
+- Create: Makes a new guard of a kind when there is no spare.
+
+@@ Endless/Lightning.cs
+@ Draws lightning arcs.
+## Lightning
+Draws **jagged lightning** jumping between two points; each arc lasts a blink and is reused.
+- Awake: At the start, adds the part that plays sounds.
+- Arc: Draws a zig-zag lightning bolt from one point to another for a split second.
+- Zap: Plays the sound (once for several arcs together).
+- Update: Flickers live arcs and turns off finished ones.
+- Crackle: Makes the line jagged by nudging points randomly.
+- CreateLine: Builds one line drawer, used to draw a bolt.
+
+@@ Endless/Loadout.cs
+@ Your weapon and cards, and everything they do.
+## Loadout
+Your **backpack for the run**: the chosen sword and every card. It keeps the [[IBlade]] promise, so guards ask it "can this player hit me from the front? how hard?". It passes events (kills, dashes, bolts) to each card, and adds up all the lasting bonuses.
+~ Like a toolbelt: each tool reacts when the right job comes up.
+* _cards: the cards you hold.
+* Weapon: your sword.
+* Fevered: true during a kill streak.
+- Awake: Gets the dash and ghost parts and builds smoke clouds.
+- OnEnable: Listens for kills, rooms, storm bolts and dashes.
+- OnDisable: Stops listening when switched off.
+- ResetState: Drops all cards, clears effects and takes the default sword.
+- Equip: Picks up a sword: shows it in your hands and recalculates your bonuses.
+- SetLevel: Tells the backpack your level, which makes your strikes stronger.
+- Store: Writes your sword, cards, ranks and card counters into the run's save.
+- Restore: Rebuilds your sword and cards from a saved run.
+- Add: Takes a card (or raises its rank). Only one super and one dash style at a time.
+- RankOf: The rank of a card you hold, or 0 if you don't have it.
+- Holds: Answers: do you have the card with this name?
+- Find: Gets your card of a particular kind, if you have one.
+- CardsIn: How many different cards from a school (for mastery).
+- Recompute: **Adds up all lasting bonuses from zero:** weapon, level, then every card. Starting from zero means nothing gets counted twice.
+- Update: Lets cards tick and applies temporary speed and damage bonuses.
+- ShowStatuses: Updates the little lines on screen saying which card powers are ready, only when something changed.
+- OpensAnySide: Asks each card if this guard can be hit from the front.
+- Swing: A strike begins: cards may strengthen it or make it an ambush.
+- Land: A strike hits: the sword's sweep, then each card's on-hit effect.
+- Deflect: Answers: does any of your cards bounce this bullet back?
+- Soak: First tells every card you have been hit, then lets each one reduce the damage before it reaches you.
+- Rescue: Answers: does any of your cards save you from a deadly hit?
+- Chimed: Tells every card that your chime rang.
+- SweepArc: With the long sword, also cuts every other guard in front of you.
+- HandleGuardDefeated: When a guard falls, tells every card, so they can react.
+- HandleRoomEntered: When you enter a room, updates the zone and tells every card.
+- HandleStormBolt: When a storm bolt lands, tells every card.
+- HandleDashEnded: Shortens the cool-down if you dashed through someone, and tells cards.
+- Near: Living guards within reach with nothing solid between, nearest first.
+- StrikeNow: An instant full strike (used by chaining cards).
+- Bolt: Calls your own lightning on a spot; it hurts guards but not you.
+- Blast: Hurts every guard around a spot, labelled as lightning damage.
+- Smoke: Puts a smoke cloud at a spot for a few seconds.
+- Patch: Puts a poison or spike patch on the floor, reusing a spare one.
+- Decoy: Leaves a see-through copy of you somewhere, to fool guards.
+- Mark: Puts your crow over a guard to mark them, or sends it away.
+- LateUpdate: At the end of each frame, makes the crow hover and spin over its target.
+- TryFindSpotBehind: Finds open floor behind a guard that you could blink to.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves smoke, patches and decoys too.
+- Flat: Drops the height from a position.
+
+@@ Endless/Nightmares.cs
+@ Names and descriptions of Nightmare ranks.
+## Nightmares
+The **words for Nightmare mode**: each rank's name and what it brings.
+- Name: The title of a Nightmare rank.
+- About: The words explaining what a Nightmare rank adds.
+- Index: Picks which list entry a rank uses; ranks past the last one reuse the last.
+- Roman: Writes a number in Roman numerals (IV, XII...).
+
+@@ Endless/RecordsPage.cs
+@ The records screen (trophy wall).
+## RecordsPage
+The **trophy wall** screen: best distance, zone, kills, bosses, best per weapon and fastest boss times. Unbeaten bosses stay hidden as "???".
+- Awake: Connects the buttons that open and close the Nightmares page.
+- ShowNightmares: Fills in the Nightmare page: which ranks you have reached and your counts.
+- OnEnable: When the records page opens, fills in all your best numbers.
+
+@@ Endless/RewardPedestal.cs
+@ A floating prize you walk up to.
+## RewardPedestal
+A **prize floating on a stand**. Walk up to it and it's yours.
+- IsOffering: Answers: is a prize waiting to be taken?
+- Awake: At the start, finds the player, to notice when you step close.
+- Offer: Puts a prize out with an icon, label and what happens when taken.
+- Withdraw: Takes the prize away and hides the stand.
+- Update: Bobs and spins; if you're close, gives it to you.
+- NameOf: The label shown over a prize, such as "HEAL" or "BONUS XP".
+- ColourOf: The colour matching a prize.
+
+@@ Endless/RoomDeck.cs
+@ Shuffles rooms like cards and decides their order.
+## RoomCard
+The few facts the deck needs about a room: name, shape, kind, earliest zone and where its doors are.
+
+## RoomDeck
+**Deals the rooms like a deck of cards.** Every zone has the same rhythm: **opener, stealth, fork, peak, shrine, boss**. A room only repeats after the others of its kind, the same shape never comes twice running, and rooms may be mirrored to keep the road near the middle.
+~ Like shuffling a deck so you don't draw the same card twice in a row.
+- ctor: Takes the list of rooms and a random-number maker.
+- Themes: Which zone styles have been dealt so far.
+- Restore: Continues the room dealer where a saved run left off.
+- ZoneOf: Which zone a room number is in (6 rooms per zone).
+- Next: Draws the next room and decides whether to mirror it.
+- ThemeOf: Picks each zone's look: in order for the first five, then shuffled.
+- Fits: Answers: is this room the right type for this step of a zone? Each step has a type (opening, sneaking, fork and so on).
+- Draw: Takes a fitting room from the pile, refilling when it runs out.
+- Take: Finds the first allowed card in a pile and removes it.

@@ -159,7 +159,7 @@ namespace ShadowStrike.Endless
             near[0].Jolt(mods.StrikeDamage(StrikeShare, false), transform.position, Loadout.JoltSeconds);
         }
 
-        // Each guard fooled by it is struck once, for twice a strike.
+        // Each guard fooled by it is struck once, for three times a strike.
         private void Counter(float dt)
         {
             var due = new List<GuardBase>();

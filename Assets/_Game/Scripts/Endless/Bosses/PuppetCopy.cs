@@ -70,13 +70,15 @@ namespace ShadowStrike.Endless
                 PlanPathTo(_goal.Value);
                 _goal = null;
             }
+            // Like the real one it loses sight of a hidden player, and does not turn to follow them.
+            bool sees = Player != null && !Player.IsHidden;
             if (_facing > 0f && Player != null)
             {
                 _facing -= deltaTime;
-                RotateTowardPosition(Player.transform.position, 360f, deltaTime);
+                if (sees) RotateTowardPosition(Player.transform.position, 360f, deltaTime);
                 return;
             }
-            if (!FollowPath(WalkSpeed, true, deltaTime) && Player != null) RotateTowardPosition(Player.transform.position, 90f, deltaTime);
+            if (!FollowPath(WalkSpeed, true, deltaTime) && sees) RotateTowardPosition(Player.transform.position, 90f, deltaTime);
         }
 
         public override void TakeHit(int damage)

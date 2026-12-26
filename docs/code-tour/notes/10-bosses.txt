@@ -1,0 +1,211 @@
+@@ Endless/Bosses/BossGuard.cs
+@ What every boss shares: a scripted fight, openings and tools.
+## BossGuard
+The **template for every boss** (a child of [[GuardBase]]). A boss writes its fight as a list of steps that can pause and continue (a *coroutine-like* "iterator"), advanced only while the game runs. Hits don't interrupt it: it just can't be hurt again for a moment. When **open** (gold ring) it stands helpless and can be struck from any side.
+It also provides tools all bosses use: warning shapes, walking, aiming and hurting you.
+~ Like a dance routine: the boss keeps dancing even if you tap its shoulder.
+* _steps: the stack of attack steps in progress.
+* _openLeft: time left standing helpless.
+* _guardLeft: time left that it can't be hurt again.
+- KindHealth: How much health this boss starts with.
+- XpValue: How much XP (experience) you earn for beating this boss.
+- IsOpen: Answers: is the boss helpless right now, so your hits count?
+- SecondHalf: Below half health (or Nightmare): attacks get nastier.
+- Rank: Which Nightmare level the boss is fighting at: 0 means normal, higher means harder.
+- Walls: Which things block the boss's attacks: solid obstacles and glass.
+- Awake: Does the normal guard setup, then hides the vision cone, because bosses don't use one.
+- IsBusy: Says bosses are always busy, so they never wander off to check noises.
+- IsOpenFromAnySide: While the boss is helpless you may strike it from any side.
+- CanBeAutoKilled: Answers: may your attack hit it now? Only if it has no shield and was not hit a moment ago.
+- IsGuarding: Answers: was it hit so recently that it cannot be hit again yet?
+- Fight: **The blank each boss fills in:** its attack routine.
+- Tick: A blank step run every frame, open or not, that a boss can fill in with its own extra work.
+- OnCancelled: A blank step for when an attack is broken off; each boss cleans up its own mess here.
+- OnClosed: A blank step for when the helpless moment ends; a boss can fill it in.
+- BeginFight: Starts the boss fight: remembers its arena, notes where you are and begins the attack pattern.
+- UpdateGuardBehavior: Finds where you were last seen, runs the boss's tick and attack steps (plus Nightmare extras).
+- Hex: Nightmare's extra attack: patches of ground that burst where you are heading, and at rank 3 a spreading ring with a gap, which pillars also shelter you from.
+- Burst: One ground blast: waits out the warning (pausing with the game), then hurts you if you are still inside.
+- Hexed: Paints the warning shape for one of the extra Nightmare blasts.
+- EndHex: Stops the extra Nightmare attack and hides its warnings.
+- Update: Also counts down the guard and opening timers.
+- Step: Advances the attack routine one frame, following sub-steps.
+- FromTheTop: Waits a moment, then starts the boss's attack pattern from the beginning.
+- Restart: Throws away the current attack and starts over.
+- Open: Makes the boss stand helpless for a few seconds, with a gold ring, so you can hit it.
+- Survive: A hit that doesn't finish it: brief protection, no knock-back.
+- OnStaggered: After being knocked off balance, the boss starts its attack pattern again.
+- Resume: Normal guards go back to searching here; bosses do nothing instead.
+- Stun: Bosses cannot be stunned, so this does nothing.
+- Jolt: Bosses can't be knocked about: they just lose health, unless they are untouchable at that moment.
+- CompleteKill: Stops all its attacks and warnings, then lets it fall.
+- OnResetGuard: Puts the boss back as it was before the fight.
+- OnDisable: When switched off, clears away any warning shapes it left behind.
+- ShiftOrigin: Moves with the world and restarts the current attack.
+- BodyRadius: How much space the boss's body needs, so it doesn't get stuck against walls.
+- LateUpdate: Pushes a big boss out of walls it has sunk into.
+- Nothing: An attack step that does nothing, used when a step must be skipped.
+- Wait: An attack step that simply waits for some seconds.
+- Turn: A step that turns toward a point for some time.
+- Square: An attack step that turns the boss until it is facing you.
+- AimLane: A warning lane that follows you for a while, then holds still.
+- Approach: An attack step that walks towards you until it is close enough to hit.
+- WalkTo: An attack step that walks to a chosen spot.
+- Apart: How far away a point is, ignoring height.
+- IsFree: Answers: could someone stand here, inside the arena and not inside a wall or pillar?
+- SpotNear: Picks a random free spot between two distances from a point.
+- ClearWay: Measures how far the boss could charge in a direction before hitting a wall or pillar, and what it would hit.
+- Warn: Paints a red warning shape on the floor, so you know where an attack will land.
+- Unwarn: Hides one warning shape.
+- Hint: Paints a fainter shape that hints at what is coming.
+- ClearMarks: Hides every warning and hint shape.
+- Impact: Shows the flash when a marked patch of floor is actually hit.
+- Strikes: Hurts you if you're in the shape (and no wall protects you).
+- Harm: Hurts you and labels the damage with this boss's name, so the end screen can say who did it.
+- PlayAnimation: Plays an animation, but only if this boss's model has one with that name.
+- Flat: Drops the height from a position, so distances are measured along the floor.
+
+@@ Endless/Bosses/CrescentTwin.cs
+@ Boss pair: one dashes, one throws blades.
+## CrescentTwin
+**Two bosses at once.** One vanishes and dashes through you; the other throws fans of blades and whirls them all round. Every third dash they cross. A dash that misses leaves the dasher open. When one falls, the other takes up both jobs, faster.
+- Thrown: How many blades she throws in one fan; more at higher Nightmare levels.
+- Alone: Answers: has the other twin been beaten?
+- Haste: A twin that is left alone waits less between attacks, so it is faster.
+- IsShielded: A twin cannot be hurt while it has vanished.
+- BeginFight: Resets its counters and makes its flying blades ahead of time, then starts the fight.
+- Fight: Chooses between dashing, throwing and crossing.
+- Cross: Called by the other twin: "dash now, from this side", so they cross over you.
+- Dash: Vanish, reappear behind you, warn, and slash through. A miss means it is open.
+- Volley: Every third throw is a spinning whirl of blades; the others are fans.
+- Whirl: Blades all around, then again in the gaps; faint lines show where they'll fly.
+- Fan: Walks to a good distance and throws a spread of blades. Deep in Nightmare a second spread follows.
+- Show: Makes the twin appear or vanish.
+- OnCancelled: If its attack is broken off while invisible, it reappears.
+- CompleteKill: Makes sure the twin is visible as it falls.
+
+@@ Endless/Bosses/FloorImpact.cs
+@ The flash and sparks when a floor strike lands.
+## FloorImpact
+The **special effect of a strike on the floor**: a bright flash, a ring running out, sparks and dust, in the boss's colour.
+- Forget: Empties the store of spare impact effects when the game starts.
+- Play: Shows the flash and shockwave where an attack landed, reusing a spare effect if there is one.
+- Create: Builds a new impact effect: a flash shape and a shockwave ring.
+- Begin: Starts an impact effect on the shape that was just hit.
+- Throw: Scatters sparks and dust across the patch that was hit.
+- Update: Ages the effect every frame and puts it back in the store when it has finished.
+- Show: Fades the flash out and grows the ring as time passes.
+
+@@ Endless/Bosses/FloorShape.cs
+@ A patch of floor a boss is about to hit.
+## FloorShape
+**One shape used both for the warning and for the damage**, so what you see is exactly what hurts: a lane, a pie slice or a ring piece.
+~ Like a stencil: you paint through it and you check with it.
+- Forward: The direction the shape points in.
+- Length: How far the shape reaches.
+- IsDisc: Answers: is this shape a full circle?
+- Area: Roughly how much floor it covers, used to decide how many sparks to throw.
+- Somewhere: Picks a random spot inside the shape, for sparks.
+- Lane: Makes a long straight strip, such as the path of a charge.
+- Wedge: Makes a pie slice, such as a sweeping swing.
+- Disc: Makes a circle.
+- Band: Makes part of a ring, such as a spreading wave of sound, and can leave gaps in it.
+- Draw: Paints this shape on the floor as a warning.
+- Covers: Answers: is this spot inside the shape? This decides whether an attack actually hits you.
+- Flat: Drops the height from a direction and makes it one unit long (straight ahead if there is no direction).
+
+@@ Endless/Bosses/IronShogun.cs
+@ Boss 1: cleaves, floor splits and a bull charge.
+## IronShogun
+The **first boss**. He does three cleaves, splits the floor in a fan, and every third turn charges like a bull. **Lead his charge into a pillar** and he is stunned. Late in the fight, hiding behind a pillar makes him slam the ground on you.
+- BodyRadius: The Shogun is broad, so he needs more space from walls than other bosses.
+- Fight: The Shogun's attack pattern, turn by turn: usually sword swings or cuts that split the floor, every third turn charges, and a slam if you hide in his second half.
+- Cleaves: Walks up to you and swings three or more times in a row.
+- Charge: Squares up, aims a lane, then charges; hitting a pillar opens him.
+- Ahead: Guesses where you will be by the time his charge arrives, so he can aim ahead of you.
+- ChargeLane: The strip of floor his charge will travel along, which is where the warning is painted.
+- OpenRun: Answers: is there a clear run at you? A pillar in the way still counts, so you can bait him into one.
+- Waves: Slashes the air so the floor splits open in a fan of lines: three of them, or five when he is badly hurt.
+- Slam: Smashes a circle of floor where you are hiding. Walls do not protect you from this one.
+
+@@ Endless/Bosses/PuppetCopy.cs
+@ A fake copy of the Puppeteer.
+## PuppetCopy
+A **false Puppeteer**. It walks and throws like the real one but leaves no footprints. Hit it and it pops, leaving a bomb; no XP.
+- IgnoresBlasts: Bombs do not hurt the copies.
+- IsUp: Answers: is this copy out on the floor right now?
+- IsBusy: Says it is always busy, so it never wanders off to check noises.
+- HoldsPosition: Says it stays put when an alarm goes off instead of joining in.
+- CanBeAutoKilled: Your attack can always hit a copy.
+- Awake: Does the normal guard setup, then hides the vision cone.
+- Deploy: Makes a copy appear at a spot, fresh, with one health and a purple puff of smoke.
+- WalkTo: Tells the copy where to stroll to.
+- Pretend: Plays an attack animation with nothing behind it.
+- Face: Makes the copy turn to look at you for a while, like the real Puppeteer would.
+- MoveTo: Jumps the copy straight to a spot, used when the boss swaps places with one.
+- Collapse: Makes the copy vanish in a puff of smoke.
+- UpdateGuardBehavior: Every frame, walks the copy where it was told to go, and turns it to face you if it can see you.
+- TakeHit: Hitting a copy is a trap: it drops a bomb and vanishes.
+- Jolt: Being knocked counts as a hit, so the copy drops its bomb.
+- Sap: Poison does nothing to a copy.
+- Stun: A copy cannot be stunned.
+
+@@ Endless/Bosses/Puppeteer.cs
+@ Boss: hides among copies of himself.
+## Puppeteer
+The **hide-and-seek boss**. Copies of him walk and throw as he does. **Only the real one leaves faint footprints** and throws a hook. Sometimes all cast threads at once. Hit the real one and all copies fall and he stands open. Later he swaps places more, with more copies and two turrets.
+~ Like a shell game: watch carefully which one is real.
+- IgnoresBlasts: The Puppeteer's own bombs cannot hurt him.
+- BeginFight: Starts his fight: forgets any copies and footprints from before.
+- Fight: Scatter copies, swap, stroll, throw bombs, threads or hook.
+- Throw: Everyone pretends to throw; one bomb really flies.
+- Threads: He and every copy point threads at you: the warnings appear, then the threads fly out. Get out of their way.
+- Reaches: Answers: did the flying end of a thread just pass through you? Dodging protects you.
+- Scatter: The trick: brings out his copies (more once he is badly hurt) and jumps to a new spot among them himself, well away from you, in puffs of purple smoke.
+- Swap: Trades places with a copy in smoke; others fake it.
+- Hook: A hook flies out; if it catches you, you're dragged in and hurt.
+- HookLane: The strip of floor his hook will travel along.
+- ShowThread: Draws one visible string between two points.
+- HideThreads: Hides all the strings.
+- LetGo: Stops dragging you, so you can move again.
+- Survive: Hit while hidden: found out, copies collapse, he opens.
+- OnClosed: When he recovers from being stunned, he is ready to bring out copies again.
+- OnCancelled: If his attack is broken off, he lets go of you and hides his threads.
+- Collapse: Makes every copy vanish.
+- LateUpdate: At the end of each frame, leaves footprints as the real Puppeteer walks: a clue to which one is him.
+- FadePrints: Makes the footprints slowly fade away.
+- CreatePrint: Makes one footprint shape to reuse.
+- HidePrints: Hides all the footprints.
+- PutAway: Puts away the copies, turrets, footprints and threads.
+- CompleteKill: Lets go of you, falls and tidies everything up.
+- OnResetGuard: Puts him back as before the fight, with everything put away.
+- OnDisable: When switched off, lets go of you and hides his footprints and threads.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves him and his footprint trail along.
+
+@@ Endless/Bosses/StormCaller.cs
+@ Boss: blinks between pads and calls lightning.
+## StormCaller
+The **lightning boss**. He teleports between five pads, then calls bolts that follow you, turning beams of lightning, or a cage of bolts with one gap. After every third blink he must "ground himself": that's your chance.
+- BeginFight: Starts the fight: resets the count of his jumps and finds the lightning maker.
+- Fight: Blink, attack, and every third time stand open.
+- Blink: Teleports to one of the pads far from you, and lights that pad up as he lands on it.
+- Bolts: Marks circles that follow you, then strikes them.
+- Cage: A ring of bolts with a gap, then one in the middle.
+- Charge: Leaves a patch of floor crackling with electricity for a while after lightning hits it.
+- Tick: Every frame, hurts you if you stand on crackling floor and clears patches that have run out.
+- Beams: Fires lightning beams that slowly turn around him like the hands of a clock.
+- OnCancelled: If his attack is broken off, the crackling floor stops.
+
+## StormCaller.Charged
+A patch of floor still crackling: its shape and time left.
+
+@@ UI/ChimeStick.cs
+@ The chime button that works like a tiny joystick.
+## ChimeStick
+The **chime button**: hold it, drag to aim, let go to throw. Let go near the middle to cancel.
+- Start: At the start, finds your abilities.
+- OnPointerDown: When your finger touches the chime button, shows the knob and starts aiming.
+- OnDrag: As your finger moves, updates the aim guide.
+- OnPointerUp: When you lift your finger, throws the chime, or cancels if you barely moved.
+- OnDisable: If the button is hidden, cancels the aim.
+- Release: Puts the knob back in the middle and hides it.

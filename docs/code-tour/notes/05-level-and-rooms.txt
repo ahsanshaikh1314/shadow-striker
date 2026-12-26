@@ -1,0 +1,268 @@
+@@ Level/CoinPickup.cs
+@ Coins lying on the floor (campaign).
+## CoinPickup
+A **coin on the floor**. Walk over it for +5, which goes straight into your wallet. Each coin pays only once ever, so restarting can't farm it.
+- Start: Finds the player and puts the coin back.
+- Update: Spins the coin, and if you're close enough, collects it.
+- ShowPopup: Shows "+5" floating up and fading away where the coin was.
+- ResetState: Shows the coin again only if you haven't collected it before.
+
+@@ Level/KeyPickup.cs
+@ A key that opens a matching door.
+## KeyPickup
+A **coloured key**. Pick it up and the door of the same colour will open for you.
+- Awake: Forgets any key of this colour carried over from an earlier level, and finds the player.
+- Update: Spins the key; picks it up when you walk over it.
+- ResetState: Puts the key back in the level and takes it off your key ring.
+
+@@ Level/KeyRing.cs
+@ Which keys you're holding.
+## KeyRing
+Your **keyring**: just a list of the colours of keys you hold right now.
+- Has: Answers: do you hold the key of this colour?
+- Add: Adds a key of this colour to your key ring.
+- Remove: Takes a key of this colour off your key ring.
+- Clear: Empties your key ring when the game starts.
+
+@@ Level/LevelProgress.cs
+@ Saves your campaign progress: unlocked levels, stars, best times.
+## LevelProgress
+The campaign's **save book**: which level you've unlocked, stars earned, best times and coins already picked up. Saved on the device.
+- EnsureSaveVersion: If the levels have changed since your save, wipes old progress once.
+- GetPickups: Which floor coins in a level you've already collected (stored as a set of on/off bits).
+- ClaimPickups: Marks coins as collected and returns only the ones that are new.
+- GetUnlockedLevel: The highest level you are allowed to play.
+- UnlockUpTo: Unlocks up to a level (never locks one again).
+- GetStars: Which stars you have earned on a level.
+- CountStars: Counts how many stars are in that set.
+- AddStars: Adds stars and returns only the newly earned ones (so coins are paid once).
+- GetBestTime: Your fastest time on a level, or 0 if you never beat it.
+- SubmitTime: Saves a level time, but only if it beats your best.
+- ResetProgress: Wipes all progress, wallet, supers, skins and the tutorial: you are a new player.
+
+@@ Level/LevelRegistry.cs
+@ The list of campaign levels.
+## LevelEntry
+One line in the level list: its number, scene name, title and hint.
+## LevelRegistry
+The **list of all campaign levels** in order, saved as a data file.
+- MainMenuSceneName: The name of the menu scene.
+- Levels: The list of all campaign levels.
+- LevelCount: How many levels there are.
+- TryGetLevel: Looks up a level by number; says whether it was found.
+- SetLevels: Replaces the list of levels; used by the builder.
+
+@@ Level/LockedDoor.cs
+@ A door that needs a key.
+## LockedDoor
+A **locked door**. Shut, it blocks movement, sight, bullets and guard paths like a wall. Walk up with the matching key and it vanishes.
+- Awake: At the start, finds its wall, its look and the player.
+- Update: Every frame, opens the door if you hold the right key and are close enough.
+- ResetState: Shuts the door again.
+- SetShut: Turns the wall on or off, and tells the path map to redraw.
+
+@@ Level/NavGrid.cs
+@ A grid map so guards can find a way round walls.
+## NavGrid
+A **chessboard map of the floor** that guards use to find their way. It splits the area into 0.5 m squares, marks squares touching walls or windows as blocked, then finds the shortest route with a method called **A\*** ("A star").
+~ Like solving a maze on graph paper, always exploring the most promising square first.
+* _walkable: which squares can be walked on.
+- At: Gives the map that covers a position (the level's, or the current endless room's).
+- OnEnable: When it appears, adds this walking grid to the list the guards search.
+- OnDisable: When it disappears, removes it from that list.
+- TryFindPath: Finds a route from A to B, then removes unnecessary zig-zags where you can walk straight. Returns false if there's no way.
+- Rebuild: Forgets the map so it is redrawn next time (after a door opens).
+- SetMirrored: Flips the walking grid for a room that was mirrored.
+- TryGetRandomPath: Picks a random reachable spot within a radius (for wandering).
+- Build: Once, checks every square of floor to see whether it can be walked on.
+- ObstacleMask: Which things block walking (walls and glass).
+- IsClear: Could you walk straight between two points without bumping anything?
+- CellCenter: The spot in the world at the middle of a grid square.
+- CellAt: Which grid square a spot is in (or none).
+- NearestWalkable: The closest free square to a point (within 1.5 m).
+- Search: **The A\* search:** keep a list of squares to try, always take the one that looks cheapest (steps so far plus a guess of steps left), spread to its 8 neighbours without cutting corners, until the goal is reached.
+
+@@ Level/SkinShop.cs
+@ Buying and wearing skins and light blades.
+## SkinShop
+The **costume shop**: three skins and the glowing "light blades", bought with coins. Looks only.
+- OwnsLightBlades: Answers: have you bought the light blades?
+- LightBlades: Answers: are the light blades switched on?
+- BuyOrSwapLightBlades: Buys them (if you can afford it) or swaps between them and steel.
+- Owns: Answers: do you own this skin? The first one is free.
+- Worn: Which skin you are wearing.
+- BuyOrWear: Puts on a skin, buying it first if you need to and can afford it.
+- Reset: Forgets all skin purchases.
+
+@@ Level/SuperShop.cs
+@ Buying and choosing super attacks (campaign).
+## SuperType
+The three super attacks: Shadow Dash, Whirlwind, Shadow Flurry.
+## SuperShop
+The **super-attack shop**: Shadow Dash is free; Whirlwind and Flurry cost coins. Endless mode chooses supers through cards instead.
+- Owns: Answers: do you own this super attack?
+- Equipped: Which super attack you have chosen.
+- BuyOrEquip: Chooses a super attack, buying it first if you need to and can afford it.
+- Reset: Forgets all super attack purchases.
+
+@@ Level/TutorialProgress.cs
+@ Remembers whether you've done the tutorial.
+## TutorialProgress
+Remembers if the player has **seen the tutorial**.
+- Done: Answers: has the player finished the tutorial?
+- MarkDone: Remembers that the tutorial has been finished.
+- Reset: Forgets it, so the tutorial plays again.
+
+@@ Level/Wallet.cs
+@ Your coins.
+## Wallet
+Your **coin purse** (starts with 50), saved on the device.
+- Balance: How many coins you have.
+- Add: Gives you more coins.
+- TrySpend: Spends coins, but only if you have enough; says whether it worked.
+- Reset: Puts your coins back to the starting amount.
+- Save: Saves the new coin total and announces it.
+
+@@ Endless/Afterimage.cs
+@ The decoy copy of you that a dash can leave behind.
+## Afterimage
+A **ghostly copy of you** left where a dash started (from the Afterimage card). Guards that are after you go for the copy instead; others come to look. Upgrades make it strike back.
+~ Like leaving a cardboard cut-out of yourself and sneaking off.
+* _drawn: guards currently fooled, and for how long.
+- Create: Builds one reusable see-through copy of you (a decoy) that guards can be tricked by.
+- Appear: Places it, copies your current pose, and starts its timer.
+- Copy: Takes a "snapshot" of your body's shape at this instant and builds a see-through version, part by part.
+- Part: Makes one piece of the copy, one for each part of your character's body.
+- OnDestroy: When the decoy is deleted, frees the 3D shapes it made so they don't waste memory.
+- Clear: Hides the decoy and tells every guard it fooled to stop looking at it.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves the decoy along with it.
+- Update: Counts down, fools nearby guards and (with upgrades) slashes at them.
+- Counter: With "Mirror": a guard that went for the decoy gets struck after a moment.
+
+@@ Endless/BossArenaController.cs
+@ Runs a boss fight: locks the doors, shows the health bar, opens the way after.
+## BossArenaController
+The **boss-fight organiser** in each boss room. When you enter, it shuts the gates, asks the storm to circle in, wakes the boss(es), shows their name and health bar; when they fall it opens the way, heals you a bit, gives a chime back and records your time.
+- Room: The room this boss fight takes place in.
+- Title: The boss's name, shown on screen.
+- Nightmare: Answers: is this fight happening in a Nightmare zone, the harder repeats?
+- Awake: At the start, finds the storm, the run manager and the player, which it will need.
+- OnEnable: Starts listening for guards being hurt or taken down, so it can follow the boss fight.
+- OnDisable: Stops listening when switched off, so it isn't called after it is gone.
+- ResetForArena: Gets ready for a new fight when the room is reused.
+- Update: Waits for you to walk in, then starts the fight.
+- HandleGuardDamaged: If one of this arena's bosses was hurt during the fight, updates the boss health bar.
+- ShowHealth: Adds up the health of all the arena's bosses and shows it as one bar.
+- HandleGuardKilled: When every boss is down: open the gate, stop the ring, slow-motion, heal and reward.
+
+@@ Endless/CardLog.cs
+@ Remembers which cards you've seen and taken.
+## CardLog
+A **collector's notebook**: which cards you've been offered and which you've picked. The "Buffs" menu page uses it to hide unseen cards.
+- Seen: Answers: has this card ever been offered to you, or taken?
+- Used: Answers: have you ever taken this card?
+- Offer: Writes down every card you were just offered as "seen".
+- Take: Writes down that you took this card.
+- Clear: Forgets which cards you have seen and taken.
+- Has: Looks a name up (names are stored between `|` bars so one can't match inside another).
+- Note: Writes a card's name into a list saved on the phone, only once.
+
+@@ Endless/CombatFeedback.cs
+@ Damage numbers and health bars.
+## CombatFeedback
+The **floating numbers and health bars** over guards you hit in endless mode (ambush hits are gold, poison green). Champions always show their bar and trait name. Reuses numbers and bars rather than making new ones.
+- Awake: At the start, prepares the tool used to recolour damage numbers and bars.
+- OnEnable: Starts listening for guards being hurt, so it can show numbers and health bars.
+- OnDisable: Stops listening when switched off.
+- ResetState: Hides every floating number and health bar, ready for a fresh start.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves the floating numbers along.
+- HandleGuardDamaged: Shows a number (and a health bar if it survived).
+- Say: Makes words rise from a spot (e.g. "UNSEEN +25%").
+- Float: Takes a spare number (or makes one) and starts it floating.
+- ShowBar: Gives a guard a small health bar over its head (bosses have theirs at the top of the screen instead).
+- MarkChampions: A few times a second, makes sure every champion guard has its health bar.
+- LateUpdate: Animates the numbers popping up and fading, and keeps bars above heads, with a trailing "lost health" strip.
+- SetFill: Sets how full one bar strip is, anchored on the left.
+- Release: Frees a health bar so another guard can use it.
+- CreateText: Makes a new floating damage number to reuse.
+- CreateBar: Builds a new health bar (back, trailing strip, fill and trait label).
+- Quad: Makes one flat coloured rectangle, a piece of a health bar.
+
+@@ Endless/Draft.cs
+@ A simple "pick one of these" package for the screen.
+## Draft
+A **menu request**: a title and some choices (name, text, colour, rank). The game logic fills it in, the HUD shows it, and only the number of your pick comes back. The screen never needs to know what the choices *do*.
+~ Like a waiter's notepad: the kitchen writes the options, the waiter shows them, you say "number 2".
+
+## Draft.Choice
+One option on the menu: its name, tag, description, colours, icon and rank.
+
+@@ Endless/EndlessChunkDefinition.cs
+@ The recipe card for one room.
+## EndlessChunkDefinition
+The **recipe card for one room**: its name, shape, kind, size, how long a quick sneaky crossing takes, how many guards must fall to open the gate, and the pre-built room object. Made by the builder.
+
+## EndlessChunkDefinition.Lane
+One side of a fork room: how many kills it needs and what prizes it offers.
+
+@@ Endless/EndlessChunkInstance.cs
+@ A live room: filled with guards and dangers each time it is used.
+## RoomPlacement
+The **instructions given to a room** when it joins the run: position, mirrored or not, zone, colours, and a random-number maker.
+
+## EndlessChunkInstance
+**One room, live in the world.** The same room object is reused: each time it gets put back together, maybe mirrored, painted in the zone's colours, filled with guards and dangers, and its gate shut until enough guards fall.
+~ Like a theatre stage: same stage, new scenery and actors each show.
+* slots: marked spots where guards may stand.
+* _waiting: guards still waiting to be placed (one per frame).
+* _lanes: which fork side each guard belongs to.
+- ChunkIndex: The room's number in the run (bigger = tougher).
+- Zone: Which zone this room belongs to (1 if it is not placed yet).
+- Theme: The colours and style of this room's zone.
+- IsMirrored: Answers: has this room been flipped left to right, to make it feel new?
+- LengthZ: How long the room is from entrance to exit.
+- EndZ: How far along the endless road this room ends.
+- Guards: The guards that are in this room right now.
+- Lasers: The laser beams of this room.
+- Gate: The room's exit gate.
+- Fork: If this is a fork room (two paths, different prizes), its fork controller.
+- Shrine: If this is a shrine room (where you pick a gift), its shrine controller.
+- Waiting: How many guards are still waiting to arrive in this room.
+- Entrance: Where the room's entrance is, in the world.
+- Exit: Where the room's exit gate is, in the world.
+- InitializeDefinition: Attaches the room's "recipe card", which lists what belongs in it.
+- Awake: Once: collects all its parts and remembers exactly where each was drawn.
+- FromRoom: Turns a room-map position into a world position (handles mirroring).
+- ToRoom: Turns a spot in the world into a spot on this room's own map, allowing for mirroring.
+- Activate: **Sets the whole room up for a new visit:** position, mirroring, colours, hazards, guards, boss, gate and special parts.
+- PutPartsBack: Puts every piece back where it was drawn, or mirrored.
+- Dress: Paints the room's walls, floor and details in the zone's materials.
+- SetHazards: Switches on the chosen dangers for this zone (and turns walls into windows).
+- ChooseGuards: Asks [[RoomFiller]] which guards to put in each lane and queues them.
+- SettleResidents: Wakes guards built into the room, such as bosses.
+- PlaceNext: Brings in **one** queued guard from the [[GuardPool]], so no single frame does all the work.
+- Reinforce: Brings one extra guard into the room in the middle of a fight, borrowed from the guard pool.
+- Round: Creates the patrol points for one guard's walking route.
+- NeedsKills: Does the gate need kills? (Forks, shrines and boss rooms don't.)
+- SealOf: How many kills a lane demands (never more than it has guards).
+- Owed: How many are still to fall. Guards eaten by the storm count, so you can't get stuck.
+- Update: Opens the gate when the condition is met (kills, plate, prize or choice).
+- OpenGate: Opens the exit gate with a burst, and announces it.
+- Enter: You have walked into this room: greets you at a shrine and shows what to do.
+- Leave: Marks that you have left this room.
+- ObjectiveChanged: Tells the screen what to do next, such as "KILL 3 TO OPEN" or "CHOOSE A DOOR".
+- ReleaseGuards: Sends the borrowed guards back to the pool so other rooms can use them.
+- DeactivateAndReturnToPool: Empties the room, frees its hiding spots and switches it off, ready to be used again later.
+- ApplyStormSweep: The storm swallows guards, lasers, turrets and vents behind its front.
+- UpdateVisionCulling: Switches off the eyes of guards far from you.
+- ApplyOriginShift: Moves everything back when the world is shifted.
+
+## EndlessChunkInstance.Hazard
+One optional danger in a room: its type, the parts to show and the walls to turn into windows.
+
+@@ Endless/EndlessDebugHarness.cs
+@ Cheat keys for the developer (editor only).
+## EndlessDebugHarness
+**Developer cheat keys** (only in the Unity editor): F1 level up, F2 jump to boss, F3 get hurt, F4 alarm, F5 shift world, F6 next storm stage, F7 open gate, F8 next zone.
+- Awake: A testing helper: at the start, finds the progression, the room streamer and the player.
+- Update: A testing helper: watches the F keys on a keyboard for cheats, such as F1 to level up.

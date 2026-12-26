@@ -1,0 +1,26 @@
+@@ Editor/ShadowStrikeUIBuilder.cs
+@ Draws the menus and the shared in-game screen in code.
+## ShadowStrikeUIBuilder
+The **screen designer** (editor only). It builds the in-game HUD (health, joystick, buttons, pause, win, fail) and the main menu with all its pages, using widgets from [[UiKit]], then plugs each widget into its controller script.
+~ Like laying out a newspaper page by page, then labelling each box for the reporter.
+* ShowCampaign: a switch that hides the campaign button for now.
+- BuildHud: Builds the whole in-game screen (health, buttons, pause menu, card list, the red low-health edges and more) and saves it as a ready-made object.
+- Overlay: Builds a pop-up window: a dimmed screen with a card and a title on it.
+- BuildJoystick: Builds the on-screen thumbstick at the bottom of the screen, which you use to walk.
+- BuildMainMenu: **Builds the main menu:** title, PLAY, NORMAL or HARD, new run, the row of buttons, level select, settings, records, buffs and the two shops.
+- BuildMainMenu/Small: Makes one of the small buttons in the menu's bottom row, with an icon and a label.
+- SettingsRows: Builds the settings list: music and sound sliders, and on/off switches such as vibration.
+- Volume: Builds one volume slider, for either music or sound effects.
+- Buffs: Builds the "Buffs" page, where you can read about every card, grouped into families.
+- SubPage: Builds a menu page with a title and a back button, which the phone's Back can press too.
+- LevelGrid: Builds the scrolling grid that holds the level tiles.
+- BuildLevelCard: Builds one blank level tile, which is copied for every level.
+- BuildSuperShop: Builds the shop page where you buy super attacks with coins.
+- BuildSkinShop: Builds the shop page where you buy and wear skins.
+- Records: Builds the trophy page with your best runs.
+- NightmareFaces: Gets a portrait picture of each new enemy that appears in Nightmare ranks.
+- Nightmares: Builds the page that explains the Nightmare ranks, and the button that opens it.
+- Figures: Builds the row of three big numbers: zone reached, kills and bosses.
+- WeaponIcons: Draws the three weapon icons using maths instead of picture files.
+- DraftIcons: Draws the icons for the card families and the weapons shown when picking cards.
+- Sword: The formula that says which dots of an icon are part of a sword, which is how it gets drawn.

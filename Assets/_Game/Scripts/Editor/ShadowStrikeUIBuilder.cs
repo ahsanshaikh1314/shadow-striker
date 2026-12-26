@@ -24,11 +24,20 @@ namespace ShadowStrike.Editor
             shade.sprite = FadeDown;
             shade.color = new Color(0f, 0f, 0f, 0.86f);
             shade.raycastTarget = false;
+            // Red round the edges while health is low; the HUD brings it up and makes it beat.
+            Image wound = Stretch("LowHealth", canvas.transform).gameObject.AddComponent<Image>();
+            wound.sprite = Vignette;
+            wound.color = new Color(0.75f, 0f, 0.03f, 0f);
+            wound.raycastTarget = false;
+            wound.enabled = false;
             RectTransform safe = Stretch("SafeArea", canvas.transform);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
-            Image[] health = Bar("Health", safe, TopLeft, new Vector2(24f, -30f), new Vector2(430f, 46f), new Color(1f, 0.86f, 0.8f, 0.9f), new Color(0.42f, 0.86f, 0.3f, 1f), UITheme.Crimson);
-            TMP_Text healthLabel = Words("HealthLabel", safe, "100", 34f, UITheme.Text, TopLeft, new Vector2(468f, -30f), new Vector2(110f, 46f), TextAlignmentOptions.Left);
+            // Health is the biggest thing along the top: a heart, a tall bar, and the number written on it.
+            Picture("HealthIcon", safe, UiKit.Heart, UITheme.Crimson, TopLeft, new Vector2(20f, -17f), Vector2.one * 62f);
+            Image[] health = Bar("Health", safe, TopLeft, new Vector2(92f, -18f), new Vector2(480f, 60f), new Color(1f, 0.86f, 0.8f, 0.9f), new Color(0.42f, 0.86f, 0.3f, 1f), UITheme.Crimson);
+            TMP_Text healthLabel = Words("HealthLabel", safe, "100", 42f, UITheme.Text, TopLeft, new Vector2(92f, -18f), new Vector2(480f, 60f));
+            healthLabel.fontStyle = FontStyles.Bold;
             TMP_Text level = Words("LevelLabel", safe, "LEVEL 01", 34f, UITheme.Text, TopLeft, new Vector2(40f, -92f), new Vector2(340f, 42f), TextAlignmentOptions.Left, 4f);
             TMP_Text levelTitle = Words("TitleLabel", safe, "First Shadow", 28f, UITheme.Muted, TopLeft, new Vector2(40f, -132f), new Vector2(400f, 36f), TextAlignmentOptions.Left);
             Button pause = Square("PauseButton", safe, UiKit.Pause, TopRight, new Vector2(-26f, -26f), 88f);
@@ -81,15 +90,25 @@ namespace ShadowStrike.Editor
             TMP_Text superLabel = Words("Label", super.transform, "READY", 26f, UITheme.Gold, Center, new Vector2(0f, -114f), new Vector2(180f, 36f), spacing: 8f);
 
             // Pause
-            GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(820f, 900f), "PAUSED", out Transform pauseCard, out _);
-            Button resume = Chief("ResumeButton", pauseCard, "RESUME", Center, new Vector2(0f, 110f), new Vector2(620f, 164f));
-            Button pauseRestart = Plain("RestartButton", pauseCard, "RESTART", Center, new Vector2(0f, -56f), new Vector2(620f, 128f));
-            Button pauseMenu = Plain("MenuButton", pauseCard, "MAIN MENU", Center, new Vector2(0f, -336f), new Vector2(620f, 128f));
-            Button pauseSettings = Plain("SettingsButton", pauseCard, "SETTINGS", Center, new Vector2(0f, -196f), new Vector2(620f, 128f));
+            GameObject pausePanel = Overlay("PausePanel", canvas.transform, new Vector2(820f, 1040f), "PAUSED", out Transform pauseCard, out _);
+            Button resume = Chief("ResumeButton", pauseCard, "RESUME", Center, new Vector2(0f, 170f), new Vector2(620f, 164f));
+            Button pauseRestart = Plain("RestartButton", pauseCard, "RESTART", Center, new Vector2(0f, 10f), new Vector2(620f, 128f));
+            Button pauseBuffs = Plain("BuffsButton", pauseCard, "BUFFS", Center, new Vector2(0f, -134f), new Vector2(620f, 128f));
+            Voice(pauseBuffs, UiSound.Page);
+            Button pauseSettings = Plain("SettingsButton", pauseCard, "SETTINGS", Center, new Vector2(0f, -274f), new Vector2(620f, 128f));
+            Button pauseMenu = Plain("MenuButton", pauseCard, "MAIN MENU", Center, new Vector2(0f, -414f), new Vector2(620f, 128f));
             GameObject settingsSheet = Overlay("PauseSettings", pausePanel.transform, new Vector2(920f, 1420f), "SETTINGS", out Transform settingsCard, out _);
             SettingsRows(settingsCard, 390f);
             Button settingsDone = Chief("BackButton", settingsCard, "BACK", Center, new Vector2(0f, -600f), new Vector2(620f, 148f));
             settingsSheet.SetActive(false);
+            // The buff tree, over the pause screen, with the cards held in this run marked.
+            RectTransform buffsSheet = Stretch("PauseBuffs", pausePanel.transform);
+            buffsSheet.gameObject.AddComponent<SafeAreaFitter>();
+            Buffs(buffsSheet, out Button buffsDone);
+            buffsSheet.gameObject.SetActive(false);
+            GoesBack(resume);
+            GoesBack(settingsDone, 20);
+            GoesBack(buffsDone, 20);
 
             // Won, in the campaign
             GameObject winPanel = Overlay("WinPanel", canvas.transform, new Vector2(940f, 1300f), "COMPLETE", out Transform winCard, out _);
@@ -119,6 +138,8 @@ namespace ShadowStrike.Editor
             TMP_Text failReason = Words("ReasonLabel", failCard, string.Empty, 38f, UITheme.Muted, Center, new Vector2(0f, 118f), new Vector2(700f, 56f));
             Button retry = Chief("RetryButton", failCard, "AGAIN", Center, new Vector2(0f, -30f), new Vector2(620f, 176f));
             Button failMenu = Plain("MenuButton", failCard, "MAIN MENU", Center, new Vector2(0f, -216f), new Vector2(620f, 128f));
+            GoesBack(winMenu);
+            GoesBack(failMenu);
 
             HUDController hud = canvas.AddComponent<HUDController>();
             Set(hud, "levelLabel", level);
@@ -137,6 +158,10 @@ namespace ShadowStrike.Editor
             Set(hud, "alarmFill", alarmFill);
             Set(hud, "hiddenBadge", hidden.gameObject);
             Set(hud, "pauseButton", pause);
+            Set(hud, "lowHealth", wound);
+            Set(hud, "buffsButton", pauseBuffs);
+            Set(hud, "buffsPanel", buffsSheet.gameObject);
+            Set(hud, "buffsBack", buffsDone);
             Set(hud, "healButton", heal);
             Set(hud, "healPriceLabel", price);
             Set(hud, "coinsLabel", coins);
@@ -237,6 +262,18 @@ namespace ShadowStrike.Editor
             TMP_Text newRunLabel = Words("Label", newRun.transform, "NEW\nRUN", 38f, UITheme.Text, Center, Vector2.zero, new Vector2(230f, 130f), spacing: 4f);
             newRun.gameObject.SetActive(false);
 
+            // Above PLAY, the mode a new run is played in. A gold line marks the chosen one.
+            Button Mode(string name, string label, float x, out Image mark)
+            {
+                Button button = Plain(name, main, label, Bottom, new Vector2(x, 532f), new Vector2(300f, 100f), 36f);
+                mark = Line("Mark", button.transform, Center, new Vector2(0f, -32f), new Vector2(170f, 6f), UITheme.Gold);
+                Voice(button, UiSound.Tap);
+                return button;
+            }
+            Button normalMode = Mode("NormalButton", "NORMAL", -156f, out Image normalMark);
+            Button hardMode = Mode("HardButton", "HARD", 156f, out Image hardMark);
+            TMP_Text modeHint = Words("ModeHint", main, string.Empty, 28f, UITheme.Text, Bottom, new Vector2(0f, 642f), new Vector2(900f, 40f), spacing: 4f);
+
             // The row under PLAY shares its width between the buttons that are shown.
             int across = ShowCampaign ? 6 : 4, placed = 0;
             float wide = ShowCampaign ? 170f : 220f;
@@ -283,6 +320,11 @@ namespace ShadowStrike.Editor
             Set(controller, "endlessLabel", endlessLabel);
             Set(controller, "newRunButton", newRun);
             Set(controller, "newRunLabel", newRunLabel);
+            Set(controller, "normalButton", normalMode);
+            Set(controller, "hardButton", hardMode);
+            Set(controller, "normalMark", normalMark);
+            Set(controller, "hardMark", hardMark);
+            Set(controller, "modeHint", modeHint);
             Set(controller, "settingsButton", settings);
             Set(controller, "settingsPanel", settingsPage.gameObject);
             Set(controller, "settingsBack", settingsBack);
@@ -317,9 +359,8 @@ namespace ShadowStrike.Editor
             Setting(sheet, "Vibration", SettingKind.Vibration, new Vector2(0f, top - 260f), 700f);
             Setting(sheet, "Screen shake", SettingKind.Shake, new Vector2(0f, top - 380f), 700f);
             Setting(sheet, "Glow", SettingKind.Glow, new Vector2(0f, top - 500f), 700f);
-            Setting(sheet, "60 frames", SettingKind.Smooth, new Vector2(0f, top - 620f), 700f);
+            Setting(sheet, "60 FPS", SettingKind.Smooth, new Vector2(0f, top - 620f), 700f);
             Setting(sheet, "Floor shine", SettingKind.FloorShine, new Vector2(0f, top - 740f), 700f);
-            Setting(sheet, "Front strikes", SettingKind.FrontStrike, new Vector2(0f, top - 860f), 700f);
         }
 
         private static void Volume(Transform parent, string label, bool music, Vector2 position, float wide)
@@ -390,6 +431,7 @@ namespace ShadowStrike.Editor
             TMP_Text detailName = Words("Name", detail.transform, string.Empty, 50f, UITheme.Text, Center, new Vector2(0f, 122f), new Vector2(920f, 64f), spacing: 4f);
             TMP_Text detailKind = Words("Kind", detail.transform, string.Empty, 26f, UITheme.Muted, Center, new Vector2(0f, 74f), new Vector2(920f, 36f), spacing: 8f);
             TMP_Text detailText = Words("Text", detail.transform, string.Empty, 34f, UITheme.Text, Center, new Vector2(0f, -52f), new Vector2(920f, 200f));
+            detailText.textWrappingMode = TextWrappingModes.Normal;
 
             Set(codex, "content", content);
             Set(codex, "node", node);
@@ -412,6 +454,7 @@ namespace ShadowStrike.Editor
             UiKit.Title(page, title);
             back = Square("BackButton", page, UiKit.Back, TopLeft, new Vector2(32f, -32f), 92f);
             Voice(back, UiSound.Page);
+            GoesBack(back);
             return page;
         }
 
@@ -609,6 +652,7 @@ namespace ShadowStrike.Editor
             UiKit.Title(sheet, "NIGHTMARES");
             Button back = Square("BackButton", sheet, UiKit.Back, TopLeft, new Vector2(32f, -32f), 92f);
             Voice(back, UiSound.Page);
+            GoesBack(back, 20);
 
             Sprite[] pictures = NightmareFaces();
             int count = Endless.Nightmares.Told;

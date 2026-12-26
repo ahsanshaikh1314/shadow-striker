@@ -60,7 +60,7 @@ namespace ShadowStrike.Endless
                 sides[i].exit.Shut(seal);
                 sides[i].sign.color = ColourOf(i);
                 sides[i].sign.text = NameOf(i)
-                    + (seal > 0 ? $"\n<size=62%><color=#FF8A7A>{seal} TO KILL</color></size>" : "\n<size=62%><color=#C8D4EA>SNEAK PAST</color></size>");
+                    + (seal > 0 ? $"\n<size=62%><color=#FF8A7A>KILL {seal}</color></size>" : "\n<size=62%><color=#C8D4EA>SNEAK PAST</color></size>");
             }
         }
 

@@ -1,0 +1,196 @@
+@@ UI/CodexPage.cs
+@ The "Buffs" page: a tree of all cards.
+## CodexPage
+The menu's **buff tree**: a tab per card family, cards hanging from a trunk by rarity. Never-offered cards show "???", offered ones are dim, taken ones bright. Tap one to read it.
+- Awake: Connects the tab buttons of the card encyclopaedia.
+- OnEnable: When the page opens, shows the current tab.
+- Show: Rebuilds the page to show one family's cards, marking the ones you hold in this run.
+- Row: Draws one rarity row with its heading and branches.
+- Line: Draws a connecting line between two card boxes.
+- Node: Draws one card box, styled by whether you hold it now, or have ever seen or taken it.
+- Recipe: For fusions, the two ingredients ("?" if unseen).
+- Describe: Fills the detail box for the card you tapped (with your rank if you hold it), or hints at it if you have never seen it.
+- Count: Updates the "FOUND 30 OF 76" count of cards you have seen.
+- Make: Copies a template object to a chosen place.
+
+@@ UI/DashButton.cs
+@ The on-screen dash button.
+## DashButton
+The **dash button**. It reacts the instant your finger lands, its ring fills as the dash recharges, and it hops when ready.
+- Start: At the start, finds your dash ability.
+- OnPointerDown: Touching the dash button makes you dash.
+- Update: Every frame, updates the recharge ring and gives a little hop when the dash is ready.
+
+@@ UI/HUDController.cs
+@ The main in-game screen: health, buttons, pause, win and fail.
+## HUDController
+The **game screen manager** (both modes): health bar (with poison and damage trail), chime and super buttons, alarm bar, coins and heal, and the pause, win and fail panels.
+~ Like a car dashboard: it shows what's happening and passes button presses to the game.
+- Awake: At the start, connects the buttons and hides the pop-up panels.
+- NamePauseMenu: Renames the pause menu's exit button ("SAVE AND QUIT" in endless).
+- Start: Finds your abilities and the player.
+- Update: Every frame, refreshes the health, poison and alarm bars, and makes the screen edges pulse red when your health is low.
+- SetFill: Sets how full a bar is, from empty to full.
+- RefreshAbilities: Chime count, super meter and whether the buttons work.
+- OnEnable: Starts listening to the game's announcements (health, hiding, winning, losing and so on) so the screen can update.
+- OnDisable: Stops listening when switched off.
+- BindButtons: Says what each on-screen button does: super, heal, pause, resume, settings, the card list and more.
+- Bind: Connects one button to its job, if the button exists.
+- HandleLevelStarted: Sets the level title and hint, hides campaign-only parts in endless mode, and shows the card list button there.
+- MoveTo: Moves a small badge higher or lower on the screen.
+- HandleHPChanged: Updates the health number and the heal button when your health changes.
+- HandleCoinsChanged: Updates the heal button when your coins change.
+- RefreshHealUI: Updates your coin count, the price of healing and whether the heal button can be pressed.
+- HandleHiddenChanged: Shows or hides the "hidden" badge.
+- HandlePausedChanged: Shows or hides the pause menu, closing the settings and card pages with it.
+- HandleLevelCleared: When you win, closes other panels, fills in the win screen and shows it after a moment.
+- FillWinScreen: Writes the stars, time, coins and best time onto the win screen.
+- HandleLevelFailed: When you lose, shows the fail screen with why it happened.
+- ShowAfterDelay: Shows a panel after a short wait, so you can see what happened first.
+- ShowPanelRoutine: Waits a moment (even if the game is paused), then shows the panel.
+- HideAllOverlays: Closes the pause, win and fail panels.
+
+@@ UI/HintToast.cs
+@ The level hint that fades away.
+## HintToast
+A **pop-up hint** that shows for 6 seconds and fades.
+- Show: Shows a short hint message for a few seconds (nothing if there is no message).
+- Update: Every frame, counts the hint down and fades it out.
+- SetAlpha: Changes how see-through the hint is.
+
+@@ UI/LevelCard.cs
+@ One level button in level select (campaign).
+## LevelCard
+One **level tile**: number, title, stars or a lock.
+- Show: Fills in a level tile: number, name, stars, and whether it is locked.
+
+@@ UI/MainMenuController.cs
+@ The main menu: play, continue, settings, records, reset.
+## MainMenuController
+The **main menu**. PLAY starts endless (or the tutorial for a new player); CONTINUE resumes a saved run; NEW RUN and RESET need two taps. Also opens settings, records and the buff tree.
+- Awake: Checks the save version and connects every button, including NORMAL and HARD.
+- Wire: Connects a page's "open" and "back" buttons.
+- Start: When the menu loads, shows the main page.
+- Update: F9 skips the tutorial (testing); times out the "tap again" prompts.
+- ShowMain: Shows the main page and refreshes the numbers on it.
+- ShowLevelSelect: Shows the grid of campaign levels.
+- TotalLevels: How many campaign levels there are.
+- CurrentLevel: The highest campaign level you have unlocked.
+- RefreshSummary: Coins, stars, the play button text and level name.
+- OnPlayClicked: Plays your current campaign level.
+- ShowPlay: Sets the big button to PLAY or CONTINUE (plus NEW RUN) depending on a saved run, and shows your best distance for the chosen mode.
+- ShowNewRun: Makes the "new run" button read "NEW RUN" or "TAP AGAIN".
+- OnEndlessClicked: Starts the tutorial for a brand-new player, else endless mode.
+- OnNewRunClicked: A safety check: the first tap asks again, the second throws away the old run and starts a new one.
+- OnResetProgressClicked: A safety check: tap twice to wipe all your progress.
+- SetResetLabel: Changes the words on the reset button.
+- BuildLevelCards: Creates one tile for every campaign level.
+- LoadLevelNumber: Opens the campaign level with this number.
+
+@@ UI/MenuStage.cs
+@ Your character posing behind the menu.
+## MenuStage
+Your ninja **standing behind the menu**. It turns slowly in the shop, and you can spin it with your finger.
+- Awake: Remembers which way the menu's turntable faces at the start.
+- OnEnable: While the menu is up, draws it in sharper quality.
+- OnDisable: When the menu closes, puts the normal quality back.
+- Show: Shows one skin on the turntable, spinning or still, with or without light blades.
+- Update: Every frame, spins the model, turns it back, or lets your finger turn it.
+- Drag: Lets you spin the model with your finger.
+- OnButton: Is your finger on a button (not the character)?
+
+@@ UI/PopIn.cs
+@ A bouncy "pop in" animation.
+## PopIn
+Makes a panel **pop in** with a little bounce, even while the game is paused.
+- OnEnable: Starts the pop-in animation when something appears.
+- OnDisable: Puts the size back to normal when hidden.
+- Update: Moves the pop-in animation forward every frame.
+- Apply: The maths that makes it grow with a small bounce past full size.
+
+@@ UI/PressFeedback.cs
+@ Makes buttons squish and click.
+## PressFeedback
+Buttons **shrink when pressed** and make a sound when released.
+- Awake: At the start, finds the button it is on.
+- OnDisable: Puts the button back to normal size.
+- Works: Answers: can the button be pressed right now?
+- OnPointerDown: Squashes the button a little while your finger is on it.
+- OnPointerUp: Puts it back to normal size when you lift your finger.
+- OnPointerClick: Plays a tap sound, or a "no" sound if the button can't be used.
+
+@@ UI/SafeAreaFitter.cs
+@ Keeps the UI clear of phone notches.
+## SafeAreaFitter
+Keeps buttons **away from the phone's notch and rounded corners**.
+- Awake: At the start, fits the screen layout inside the safe area.
+- Update: Fits it again if the screen changes, such as a different size.
+- ApplySafeArea: Keeps buttons away from notches and rounded corners.
+
+@@ UI/SettingRow.cs
+@ One on/off switch in settings.
+## SettingKind
+Which setting a switch controls: 60 FPS, glow, vibration, screen shake or floor shine.
+## SettingRow
+One **settings switch**. It reads and writes its own setting.
+- Value: Reads or changes whichever setting this row is for.
+- Awake: Tapping the row switches the setting on or off.
+- OnEnable: When shown, displays the current value.
+- Show: Shows a ticked or empty box.
+
+@@ UI/SkinShopController.cs
+@ The skins page.
+## SkinShopController
+The **skins shop**: tap a card to preview, then press the button to buy or wear it (so coins are never spent by accident).
+- Awake: Connects the shop's buttons.
+- OnBlades: Answers: are you looking at the light blades rather than a skin?
+- Start: At the start, shows the skin you are wearing.
+- Show: Opens or closes the skin shop.
+- Wear: Refreshes the shop after your progress is reset.
+- Refresh: Updates the model on show, the prices and the button labels.
+
+@@ UI/SuperShopController.cs
+@ The supers shop (campaign).
+## SuperShopController
+The **super-attack shop**: buy with coins and equip one.
+- Awake: Connects the super shop's buttons.
+- Start: At the start, shows the prices.
+- Show: Opens or closes the super shop.
+- Refresh: Updates each super's label: equipped, owned or its price.
+
+@@ UI/TutorialDirector.cs
+@ Runs the tutorial, one lesson at a time.
+## TutorialDirector
+The **tutorial teacher**. Six lessons down a corridor (move, strike, steam, chime, dash, super), then a word about cards. Each ability is locked until its lesson, each guard can only be beaten the way that lesson teaches, you can't fall, and being seen too long restarts the lesson.
+~ Like a driving instructor with dual controls: you can't crash, and you practise one skill at a time.
+* _step: which lesson you're on.
+- Start: Locks the buttons, sets each guard's special rule, lets you strike from any side as in a normal run, gives the lesson super and shows the welcome page.
+- OnDestroy: Stops listening to the dash and puts the striking rule back when the tutorial goes away.
+- HandleDashed: Answers for the dash lesson: did your dash go through the laser beam?
+- Allow: Locks a button (greyed out) or unlocks it.
+- Settle: Puts every guard still standing back as it was and calms the alarm.
+- Begin: Closes the welcome page and starts the first lesson.
+- Leave: Marks the tutorial done and goes to endless mode.
+- Enter: Sets up one lesson: its instructions and what counts as done.
+- Say: Shows the lesson's title and a line of instructions.
+- Point: Puts a ring around the button you should press.
+- Open: Opens the next gate with a puff of smoke.
+- Update: Checks whether each lesson's goal is done and changes the hint to match what's happening.
+- Chime: The chime lesson's special logic (was the guard lured? did he return?).
+- Retry: Seen for too long? Back to the door and try again.
+- Down: Answers: has this guard been taken down?
+
+@@ UI/UITheme.cs
+@ All the screen colours in one place.
+## UITheme
+The **colour palette** of every screen: ink black, crimson, bone and gold; teal means safe.
+- Rgb: Makes a colour from red, green and blue numbers between 0 and 255.
+
+@@ UI/UiSounds.cs
+@ Menu sounds.
+## UiSound
+The kinds of menu sound: tap, page, card, buy, refuse.
+## UiSounds
+Plays **menu clicks and swooshes** from one shared sound player.
+- Forget: When the game starts, forgets sounds kept from before.
+- Play: Plays a sound, loading the set the first time.

@@ -22,6 +22,7 @@ namespace ShadowStrike.Editor
         public static Color Glow(Color colour, float strength = 1f) => new Color(colour.r, colour.g, colour.b, strength);
         public static Color Matt(Color colour) => new Color(colour.r, colour.g, colour.b, 0f);
         public static Color Matt(string hex) { ColorUtility.TryParseHtmlString(hex, out Color c); return Matt(c); }
+        public static Color Glow(string hex, float strength) { ColorUtility.TryParseHtmlString(hex, out Color c); return Glow(c, strength); }
 
         /// <summary>One cell of the zone's palette instead of a colour, for pieces that wear the room's material.</summary>
         public static Color Cell(int index) => new Color(index, 0f, 0f, -1f);
@@ -116,6 +117,25 @@ namespace ShadowStrike.Editor
                 Face(m, colour, uo + up, ui + up, vi + up, vo + up);
                 Face(m, colour, vo - up, vi - up, ui - up, uo - up);
             }
+            return this;
+        }
+
+        /// <summary>A flat piece of a ring, or all of one, facing up. Degrees turn like a compass: 0 is north.</summary>
+        public PropMesh Sector(float height, float inner, float outer, float from, float to, Color colour, int steps = 4)
+        {
+            Vector3 At(float radius, float degrees) => Quaternion.Euler(0f, degrees, 0f) * new Vector3(0f, 0f, radius) + Vector3.up * height;
+            for (int i = 0; i < steps; i++)
+            {
+                float a = Mathf.Lerp(from, to, (float)i / steps), b = Mathf.Lerp(from, to, (float)(i + 1) / steps);
+                Face(Matrix4x4.identity, colour, At(inner, a), At(outer, a), At(outer, b), At(inner, b));
+            }
+            return this;
+        }
+
+        /// <summary>A flat triangle facing up: corners as east and north, going clockwise seen from above.</summary>
+        public PropMesh Triangle(float height, Color colour, Vector2 a, Vector2 b, Vector2 c)
+        {
+            Face(Matrix4x4.identity, colour, new Vector3(a.x, height, a.y), new Vector3(b.x, height, b.y), new Vector3(c.x, height, c.y));
             return this;
         }
 

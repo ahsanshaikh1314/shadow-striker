@@ -1,0 +1,98 @@
+@@ Core/GameManager.cs
+## GameManager
+- CurrentLevelNumber: Tells other scripts which level number this scene is.
+- WinOnBossKill: Does taking down the boss win? (True in the campaign; false in endless and the tutorial.)
+
+@@ Editor/LevelPlan.cs
+## LevelPlan
+- IsEndless: Is this plan an endless room? (It has a name.)
+
+@@ Editor/UiKit.cs
+## UiKit
+- Rim: The thin glowing outline sprite, for card edges.
+- Chosen: The red frame picture that shows which item is selected.
+
+@@ Endless/Bosses/ArenaBell.cs
+## ArenaBell
+- IsRinging: Answers: is this bell ringing right now?
+
+@@ Endless/Bosses/FloorShape.cs
+## FloorShape.Form
+The three kinds of floor shape: a lane, a wedge (pie slice) or a band (ring piece).
+
+@@ Endless/Cards/CardDeck.cs
+## CardDeck
+- Deal/Draw: A helper inside Deal: picks one card that passes a test and adds it to the hand.
+
+@@ Endless/CombatFeedback.cs
+## CombatFeedback.Number
+One floating damage number: its text, where it started and how old it is.
+## CombatFeedback.Bar
+One health bar: which guard it follows and its pieces.
+
+@@ Endless/EndlessProgressionController.cs
+## EndlessProgressionController.Question
+What the screen is asking: nothing, which weapon, or which card.
+## EndlessProgressionController
+- PayForRoom/Stamp: A helper inside PayForRoom: adds one bonus stamp (+25% XP) and its word.
+
+@@ Endless/GuardPool.cs
+## GuardPool.Kind
+One row of the pool's shopping list: which kind, its prefab and how many to prepare.
+
+@@ Endless/Lightning.cs
+## Lightning.Spark
+One live arc: its line, ends, time left and width.
+
+@@ Endless/Loadout.cs
+## Loadout
+- Cards: The cards you are holding (to look at, not change).
+- Player: The player these cards belong to.
+- Storm: The storm, for cards that care about it.
+- Lightning: The lightning drawer, for cards that zap.
+
+@@ Endless/XpOrbs.cs
+## XpOrbs.Orb
+One XP orb: its ball, speed, age and worth.
+
+@@ Guards/GuardBase.cs
+## GuardBase.Errand
+The special job a guard may be on: none, **alerted** (hunting), **investigate** (a noise), **search** (where it was hit or saw a body) or **returning** home.
+
+@@ Guards/HunterGuard.cs
+## HunterGuard.Mode
+Posted, chasing, searching or roaming.
+## HunterGuard
+- ChaseSpeed: How fast the hunter runs when chasing you.
+- RoamSpeed: How fast the hunter walks while wandering.
+- StopDistance: How close the hunter comes before it stops to shoot.
+- RoamRadius: How far each of the hunter's wanders goes.
+
+@@ Guards/LungeGuard.cs
+## LungeGuard.Phase
+The Ninja's five stages: watch, stalk, wind-up, dash, recover.
+
+@@ Player/PlayerController.cs
+## PlayerController
+- CurrentHP: How much health you have now.
+- MaxHP: The most health you can have.
+- IsHidden: Answers: are you inside a hiding spot, unseen?
+- Visual: The character model, which can spin on its own.
+- MoveDirection: Which way the stick is pushed, on the ground.
+- PoisonPending: How much health the poison in you will still take.
+- IsInvincible: Answers: can nothing hurt you right now?
+- IsDodging: Answers: are you slipping through danger with a dash?
+- IsDead: Answers: has your health run out?
+- IsMoving: Answers: are you actually moving?
+
+@@ UI/LevelCard.cs
+## LevelCard
+- Button: The level tile's button, so the menu can give it a job.
+
+@@ UI/TutorialDirector.cs
+## TutorialDirector.Step
+The tutorial's lessons in order: intro, move, strike, steam, chime, dash, super, cards.
+
+@@ Editor/ShadowStrikeAssetBuilder.cs
+## ShadowStrikeAssetBuilder.ShotLook
+The shot shapes: bullet, rifle tracer, arrow, dart, bolt or blade.

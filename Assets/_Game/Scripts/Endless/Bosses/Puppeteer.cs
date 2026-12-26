@@ -35,6 +35,9 @@ namespace ShadowStrike.Endless
         private const float CastSpeed = 28f;      // how fast the end of a thread flies
         private const float ReelSeconds = 0.18f;  // and how long it takes to come back
         private const int EarlyCopies = 4;
+        private const float MoveOff = 3.5f;       // how far the real one gets from where it was
+        private const float ClearOfPlayer = 3.5f;
+        private const float ClearOfOthers = 2.2f;
         private const float PrintEvery = 0.8f;
         private const float PrintLasts = 2.4f;
         private const float PrintShows = 0.55f; // at its clearest
@@ -175,11 +178,48 @@ namespace ShadowStrike.Endless
             return along >= from - 0.4f && along <= to + 0.4f;
         }
 
+        // The copies come out of smoke, and the real one goes into it and comes out somewhere else, facing as they
+        // do: neither where it stood when it was struck nor how it stood says which is which.
         private void Scatter()
         {
             _scattered = true;
             int count = Mathf.Min(copies.Length, SecondHalf ? copies.Length : EarlyCopies);
-            for (int i = 0; i < count; i++) copies[i].Deploy(SpotNear(Flat(center.position), 2.5f, 5f));
+            Vector3 was = Flat(transform.position);
+            var spots = new List<Vector3>();
+            for (int i = 0; i <= count; i++) spots.Add(Fresh(spots));
+
+            // Any of the places well away from where it was, or failing that the furthest.
+            var away = spots.FindAll(s => (s - was).sqrMagnitude >= MoveOff * MoveOff);
+            Vector3 mine = away.Count > 0 ? away[Random.Range(0, away.Count)] : spots[0];
+            if (away.Count == 0) foreach (Vector3 spot in spots) if ((spot - was).sqrMagnitude > (mine - was).sqrMagnitude) mine = spot;
+            spots.Remove(mine);
+
+            Color smoke = new Color(0.7f, 0.4f, 0.9f, 1f); // the copies' own, so that the puffs are all alike
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, smoke, 8, 0.6f);
+            transform.SetPositionAndRotation(new Vector3(mine.x, transform.position.y, mine.z), Quaternion.Euler(0f, 180f, 0f));
+            CharacterVfxHelper.SpawnSmokePuff(transform.position, smoke, 8, 0.6f);
+            _lastPrint = transform.position;
+            HidePrints(); // the old trail led to the place it has left
+            for (int i = 0; i < count; i++) copies[i].Deploy(spots[i]);
+        }
+
+        // A free place with room round it, clear of the others and not on top of the player.
+        private Vector3 Fresh(List<Vector3> taken)
+        {
+            Vector3 player = Player != null ? Flat(Player.transform.position) : Flat(center.position);
+            Vector3 best = Flat(center.position);
+            float most = -1f;
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                Vector3 spot = SpotNear(Flat(center.position), 2f, 6f);
+                float room = (spot - player).magnitude / ClearOfPlayer;
+                foreach (Vector3 other in taken) room = Mathf.Min(room, (spot - other).magnitude / ClearOfOthers);
+                if (room >= 1f) return spot;
+                if (room <= most) continue;
+                most = room;
+                best = spot;
+            }
+            return best;
         }
 
         private void Swap()

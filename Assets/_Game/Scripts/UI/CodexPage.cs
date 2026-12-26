@@ -32,6 +32,7 @@ namespace ShadowStrike.UI
         private readonly List<GameObject> _made = new List<GameObject>();
         private int _tab;
         private float _down;
+        private Loadout _run; // the run under way, when the tree is opened from its pause screen
 
         private void Awake()
         {
@@ -47,6 +48,7 @@ namespace ShadowStrike.UI
         private void Show(int tab)
         {
             _tab = tab;
+            _run = FindAnyObjectByType<Loadout>();
             foreach (GameObject made in _made) Destroy(made);
             _made.Clear();
             for (int i = 0; i < tabMarks.Length; i++) tabMarks[i].enabled = i == tab;
@@ -110,14 +112,19 @@ namespace ShadowStrike.UI
             TMP_Text[] words = button.GetComponentsInChildren<TMP_Text>(true);
             Image edge = button.transform.Find("Edge").GetComponent<Image>();
 
+            int rank = Held(card);
             words[0].text = seen ? card.Name : "? ? ?";
-            words[0].color = used ? UITheme.Text : UITheme.Muted;
-            words[1].text = card.Needs.Length > 0 ? Recipe(card) : used ? "TAKEN" : seen ? "SEEN" : "NOT FOUND";
-            words[1].color = used ? UITheme.Gold : UITheme.Muted;
+            words[0].color = used || rank > 0 ? UITheme.Text : UITheme.Muted;
+            words[1].text = rank > 0 ? card.Ranks > 1 ? $"OWNED {rank}/{card.Ranks}" : "OWNED"
+                : card.Needs.Length > 0 ? Recipe(card) : used ? "TAKEN" : seen ? "SEEN" : "NOT FOUND";
+            words[1].color = rank > 0 ? CardCatalog.ColourOf(card.School) : used ? UITheme.Gold : UITheme.Muted;
             Color rarity = CardCatalog.ColourOf(card.Rarity);
             edge.color = seen ? new Color(rarity.r, rarity.g, rarity.b, used ? 1f : 0.45f) : new Color(0.4f, 0.4f, 0.45f, 0.35f);
+            if (rank > 0) edge.rectTransform.sizeDelta = new Vector2(edge.rectTransform.sizeDelta.x, 14f); // a heavier line for what is in hand
             button.onClick.AddListener(() => Describe(card));
         }
+
+        private int Held(CardInfo card) => _run != null ? _run.RankOf(card) : 0;
 
         private static string Recipe(CardInfo card) =>
             string.Join(" + ", System.Array.ConvertAll(card.Needs, n => CardLog.Seen(n) ? n : "?"));
@@ -126,30 +133,32 @@ namespace ShadowStrike.UI
         {
             if (card == null)
             {
-                detailName.text = "TAP A BUFF";
+                detailName.text = "TAP A CARD";
                 detailName.color = UITheme.Muted;
                 detailKind.text = string.Empty;
-                detailText.text = "Taken ones are bright. Question marks are still out there.";
+                detailText.text = _run != null ? "Cards marked OWNED are yours in this run." : "Bright cards are ones you have taken.";
                 return;
             }
             bool seen = CardLog.Seen(card.Name);
             detailName.text = seen ? card.Name : "? ? ?";
             detailName.color = CardCatalog.ColourOf(card.School);
+            int held = Held(card);
             detailKind.text = $"{card.Rarity.ToString().ToUpperInvariant()}  -  {CardCatalog.NameOf(card.School)}";
+            if (held > 0) detailKind.text += card.Ranks > 1 ? $"  -  YOUR RANK: {held}" : "  -  YOURS";
             detailKind.color = CardCatalog.ColourOf(card.Rarity);
             string text;
             if (!seen)
             {
-                text = card.Needs.Length > 0 ? $"Hold {Recipe(card)} in one run."
-                    : card.Rarity == CardRarity.Mastery ? $"Hold three {CardCatalog.NameOf(card.School)} cards in one run."
-                    : "Not offered to you yet.";
+                text = card.Needs.Length > 0 ? $"Get {Recipe(card)} in the same run."
+                    : card.Rarity == CardRarity.Mastery ? $"Get three {CardCatalog.NameOf(card.School)} cards in one run."
+                    : "You have not been offered this card yet.";
             }
             else
             {
                 var ranks = new List<string>();
                 for (int rank = 1; rank <= card.Ranks; rank++) ranks.Add(card.Ranks > 1 ? $"{rank}.  {card.Text(rank)}" : card.Text(rank));
                 text = string.Join("\n", ranks);
-                if (card.Needs.Length > 0) text += $"\nFrom {Recipe(card)}";
+                if (card.Needs.Length > 0) text += $"\nMade from {Recipe(card)}";
             }
             detailText.text = text;
         }

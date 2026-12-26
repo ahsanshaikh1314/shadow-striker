@@ -345,7 +345,7 @@ namespace ShadowStrike.Editor
             asset.lookPauseDuration = 1.6f;
             asset.killRange = 1.5f;
             asset.backArcDotThreshold = -0.3f;
-            asset.killWindUpDuration = 0.18f;
+            asset.killWindUpDuration = 0.06f; // the strike lands as the blade moves
             asset.meterFillRate = 0.5f;
             asset.meterDecayRate = 1.0f;
             // Bosses fire a three-bullet fan and chase more heavily than Hunters.
@@ -1227,7 +1227,7 @@ namespace ShadowStrike.Editor
             BoxCollider col = root.AddComponent<BoxCollider>();
             col.isTrigger = true;
             col.center = new Vector3(0f, 0.85f, 0f);
-            col.size = new Vector3(1.5f, 1.7f, 1.5f);
+            col.size = new Vector3(1.8f, 1.7f, 1.8f); // as far as the steam is seen to reach
 
             PropMesh.Place("Grate", root.transform, StageKit.Vent(), Vector3.zero, Quaternion.identity, Vector3.one, sharedMat);
             StageKit.Steam(root.transform);

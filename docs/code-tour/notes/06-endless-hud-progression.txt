@@ -1,0 +1,152 @@
+@@ Endless/EndlessEvents.cs
+@ The loudspeaker for endless-mode-only announcements.
+## EndlessEvents
+The **endless mode loudspeaker**, like [[GameEvents]] but for things only endless has: XP, cards, storm, rooms, bosses, streaks and banners. The screen (HUD) listens to most of them.
+- RaiseXPChanged: Announces your XP, how much the next level needs, and your level, so the XP bar can update.
+- RaiseDraftOpened: Announces "show the player a choice now". The game waits for an answer.
+- RaiseDraftAnswered: Announces which choice the player picked (by its number).
+- RaiseStatusesChanged: "Here's what your cards have ready right now."
+- RaiseRunMetricsChanged: Announces your new distance, zone and takedown count.
+- RaiseStormProximityChanged: Announces how dangerous the storm feels, from 0 (far) to 1 (on top of you).
+- RaiseStormChanged: Announces how far behind the storm is, its stage and how long until the next stage.
+- RaiseRoomEntered: Announces "the player has entered room number N".
+- RaiseGateOpened: Announces "this room's exit gate has just opened".
+- RaisePrizeTaken: Announces "a fork or shrine prize has been taken".
+- RaiseObjectiveChanged: "What to do next, and where the open gate is."
+- RaiseLevelUp: Announces "you have reached a new level!".
+- RaiseBossMilestoneUpdated: Announces the state of the boss health bar: shown or hidden, and how much health is left.
+- RaiseBossIntro: Announces a boss's name and a hint, so its name card can appear.
+- RaiseBossBeaten: Announces "the boss fight is won".
+- RaiseBossWarning: Announces "a boss just painted a warning", so a warning sound can play.
+- RaiseStreakChanged: Announces your takedown streak and its bonus.
+- RaiseNightmare: Announces "a new Nightmare rank has begun".
+- RaiseStatusBanner: Asks the screen to show a short message.
+- ResetStaticEvents: When the game starts, forgets everyone who was listening before.
+
+@@ Endless/EndlessGate.cs
+@ The glowing barrier that opens when a room is beaten.
+## EndlessGate
+The **glowing barrier** at a room's exit. Lanterns show how many guards still need to fall; it blocks you, sight and bullets until it bursts.
+* IsOpen: has it opened?
+- Awake: At the start, finds the gate's barrier and remembers its glow colour and height.
+- Shut: Closes it, lighting one lantern per guard still owed.
+- ShowOwed: Lights as many lanterns as there are things still to do before the gate opens.
+- Open: Lets you through, with a burst of sparks if it's a big moment.
+- Update: Each frame while opening, slides the barrier down into the floor.
+- SetHeight: Sets how tall the barrier is and how white it flashes.
+
+@@ Endless/EndlessHUDController.cs
+@ Endless mode's screen: distance, storm, boss bar, card picking.
+## EndlessHUDController
+Runs the **on-screen display in endless mode**: distance, zone, XP bar, kill streak, storm warnings, boss health, banners, the "which way now" arrow and the card-picking screen.
+It listens to [[EndlessEvents]] and [[GameEvents]]; it never decides game rules itself.
+~ Like the scoreboard and announcer screen at a stadium.
+* _draft: the choice currently on screen.
+- Awake: Connects all the on-screen buttons (card picks, reroll, skip and more) and hides the pop-ups.
+- OnEnable: Starts listening to all the endless announcements, so the screen can update.
+- OnDisable: Stops listening when switched off.
+- Update: Counts down banners, fades the storm and hurt effects and animates the boss bar.
+- Shimmer: Makes the edges of rare cards gently glow.
+- HandleObjectiveChanged: Shows what you should do now, in a brighter colour once the gate is open.
+- LateUpdate: Puts an arrow at the screen edge pointing to an open gate you can't see.
+- ShowRunSummary: At the end of a run, shows the summary after a short pause.
+- HandlePaused: Hides the run's on-screen information while the game is paused.
+- HandlePlayerHit: A red flash around the screen; harder hits are redder.
+- HandleLevelStarted: A new run is starting: closes every pop-up and summary from before.
+- HandleBossIntro: Shows the boss's name card and hint for a few seconds.
+- HandleXPChanged: Updates your level number and fills the XP bar.
+- HandleRunMetricsChanged: Updates the distance and zone shown on screen.
+- ShowTier: Shows "ZONE 3" or, in red, "NIGHTMARE II".
+- HandleNightmare: A full-screen warning when a new rank begins; the game pauses.
+- LeaveNightmareScreen: Tapping it away (ignored for the first second).
+- HandleStormProximityChanged: Makes the screen edges darker as the storm gets closer.
+- HandleStormChanged: Updates the "safe ground behind you" bar and words.
+- HandleLevelUp: Flashes a "LEVEL N" message.
+- HandleBossMilestoneUpdated: Shows, updates or hides the boss health bar.
+- HandleStreakChanged: Shows a badge such as "x3" while your takedown streak is going.
+- HandleStatusBanner: Shows a short message for about two seconds.
+- HandleStatusesChanged: Updates the lines showing your card powers and timers.
+- HandleDraftOpened: Fills in the choice screen and hides the run display.
+- CloseDraft: Closes the card-choice screen and brings back the normal display.
+- Place: Places the cards neatly one under another, whether there are three or four.
+- Fill: Writes one card's name, text, colour and rank dots.
+- Offer: Shows or hides a button such as REROLL or HEAL.
+- Answer: You tapped something (ignored for the first third of a second so a thumb on its way down doesn't pick): close and announce your choice.
+
+@@ Endless/EndlessModeConfig.cs
+@ Every number that shapes an endless run.
+## ZoneLook
+The **colours of a zone**: materials for walls, floor, trims, outside land, and light colours.
+## EndlessModeConfig
+The **control panel for endless mode**: storm speed, damage, how enemies grow, XP needed per level, prizes and more. Change numbers here to make the game harder or easier.
+* enemyHealthGrowth: enemies gain 7% health per room.
+* chunkCatalog: the list of all rooms.
+* zoneLooks: colours for each zone.
+- ZoneOf: Works out which zone room number N belongs to.
+- IsBossRoom: Answers: is room number N a boss room? (The last room of each zone.)
+- StormSlack: How generous the storm's timer is in this zone.
+- StormLeash: How far the storm is allowed to fall behind you in this zone.
+- ForZone: Picks the value for a zone (the last one repeats).
+- EnemyHealth: A guard's health: its base × armoured/champion bonus × growth per room.
+- BossHealth: A boss's health for this point in the run: it grows the further you get.
+- EnemyDamage: How much harder enemies hit this far into the run.
+- StormDamage: How much the storm hurts this far into the run.
+- XpToLevelUp: How much XP you need for the next level.
+- XpWorth: Later rooms give more XP than early ones.
+
+@@ Endless/EndlessProgress.cs
+@ Your endless records: the only thing kept between runs.
+## EndlessProgress
+The **trophy shelf**: furthest distance, most kills and bosses, best distance per weapon, fastest boss kills and Nightmare visits. It is all that survives a run.
+- BestDistance: Your furthest run ever, in metres (saved on the phone).
+- BestKills: The most takedowns you have made in one run.
+- BestBosses: The most bosses you have beaten in one run.
+- BestZone: The deepest zone you have reached.
+- FastestKill: Your fastest time beating a particular boss.
+- BestWith: Your furthest distance with a particular weapon.
+- DeepestNightmare: The highest Nightmare rank you have reached.
+- NightmareVisits: How many times you have entered a Nightmare rank.
+- NightmareBosses: How many bosses you have beaten in a Nightmare rank.
+- RecordNightmare: Adds one to your visits of a Nightmare rank and saves it.
+- RecordNightmareBoss: Adds one boss win to a Nightmare rank and saves it.
+- Reset: Deletes all your saved records.
+- RecordBoss: Saves your time against a boss, but only if it beats your best.
+- RecordRun: At the end of a run, saves anything that beats a record.
+- Raise: Saves a number only if it's higher than before.
+
+@@ Endless/EndlessProgressionController.cs
+@ XP, levels, streaks and card choices.
+## EndlessProgressionController
+The **levelling coach** of a run. It collects XP, levels you up, counts kill streaks ("Shadow Fever"), pays room bonuses and decides *when* to offer cards (only in a calm moment).
+~ Like a teacher handing out stickers, then offering a prize at break time, never mid-test.
+* _pending: card hands you're owed but haven't picked yet.
+* _open: what question is on screen (weapon, cards, or nothing).
+- Awake: At the start, finds the player, the rooms, the XP orbs and your card backpack.
+- OnEnable: Listens for takedowns, being seen, health changes, rooms entered and boss wins.
+- OnDisable: Stops listening when switched off.
+- Update: Counts down streak and fever, and deals owed cards after 0.6 s of nobody hunting you.
+- ResetState: A brand-new run: level 1, new card deck, weapon choice due.
+- HasChosenWeapon: Answers: have you picked your starting sword, so the run has really begun?
+- Store: Writes level, XP, takedowns, bosses and any choice waiting into the run's save.
+- Restore: Reads all of that back from a save when you continue.
+- GrantXP: Adds XP; for each level gained, more health, a heal and a card hand owed.
+- IsDraftOpen: Answers: is a choice on screen right now?
+- AskForWeapon: At the start of a run, offers you the three swords to choose from.
+- Answer: Your pick arrived: equip the weapon, add the card, reroll or heal.
+- DealNext: Opens the next owed hand (using any promises made by doors).
+- Deal: Gets cards from the [[CardDeck]] and sends a menu to the HUD.
+- DescribeBuild: The line showing how close each school is to mastery.
+- DashToOffer: A dash style you don't have yet (for a shrine).
+- TakeDash: Gives you a new kind of dash and shows a message about it.
+- Plain: Removes the colour codes from a text.
+- CardToSharpen: Picks one of your cards that can still be upgraded, at random.
+- Sharpen: Upgrades a card by one rank, choosing another if that one is already at its top.
+- PromiseSchool: "Your next cards will all be from this school."
+- Give: Pays out a door or shrine prize: health, XP, rare cards or a full super.
+- HandleSpotted: Remembers that you were seen in this room.
+- HandleHealth: Remembers if you lost any health in this room.
+- HandleRoomEntered: Pays the last room's bonus and gives rerolls in a new zone.
+- EnterRoom: Entering a room: starts its stopwatch and clears the "seen" and "hurt" marks.
+- PayForRoom: XP for leaving a room, with bonuses for UNSEEN, SWIFT and UNTOUCHED.
+- HandleBossBeaten: Counts the boss you beat and owes you a relic choice.
+- HandleGuardDefeated: A kill: count it, grow the streak (maybe start Fever) and drop XP orbs.

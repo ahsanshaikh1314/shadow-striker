@@ -12,7 +12,7 @@ namespace ShadowStrike.Endless
         private const float Share = 0.6f;
         private const float Reach = 5f;
 
-        public override string Text(int rank) => $"Strikes shock {Number(rank + 1)} more foes";
+        public override string Text(int rank) => $"Strikes zap {Number(rank + 1)} more guards";
 
         public override void Landed(in Blow blow)
         {
@@ -35,7 +35,7 @@ namespace ShadowStrike.Endless
 
         private bool Inside => Run.Storm.Distance <= Reach;
 
-        public override string Text(int rank) => $"+{Percent(Strike[rank - 1])} damage near the storm";
+        public override string Text(int rank) => $"Near the storm: +{Percent(Strike[rank - 1])} damage, move faster";
 
         public override void Live(ref float speed, ref float strike)
         {
@@ -53,7 +53,7 @@ namespace ShadowStrike.Endless
         private static int Push(int rank) => 2 + 2 * rank;
         private static int Heal(int rank) => 2 + 4 * rank;
 
-        public override string Text(int rank) => $"Kills push the storm {Number($"{Push(rank)} m")}";
+        public override string Text(int rank) => $"Kills heal {Number(Heal(rank))} and push the storm back {Number($"{Push(rank)} m")}";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -66,7 +66,7 @@ namespace ShadowStrike.Endless
     {
         private static float Share(int rank) => 0.8f + 0.7f * rank;
 
-        public override string Text(int rank) => $"Dash calls lightning for {Percent(Share(rank))}";
+        public override string Text(int rank) => $"Dashing calls lightning ({Percent(Share(rank))} damage)";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -79,7 +79,7 @@ namespace ShadowStrike.Endless
     {
         private const float Share = 2.5f;
 
-        public override string Text(int rank) => "Lightning hits foes, not you";
+        public override string Text(int rank) => "Lightning strikes guards and spares you";
         public override void Apply(RunModifiers mods) => mods.BoltsSparePlayer = true;
         public override void StormBolt(Vector3 at) => Run.Blast(at, Loadout.BoltRadius, Share);
     }
@@ -93,7 +93,7 @@ namespace ShadowStrike.Endless
 
         private float _wait = Every;
 
-        public override string Text(int rank) => $"Lightning strikes every {Seconds(Every)}";
+        public override string Text(int rank) => $"Lightning hits the toughest guard every {Seconds(Every)}";
 
         public override void Tick(float deltaTime)
         {

@@ -111,7 +111,8 @@ namespace ShadowStrike.Guards
                 _hitsLeft = Mathf.Min(_fullHealth, _hitsLeft + whole);
             }
 
-            if (Trait == EliteTrait.Stormbound && CurrentState != GuardState.Patrol && Player != null)
+            // Its lightning needs to know where to fall: a hidden player gives it nothing to aim at.
+            if (Trait == EliteTrait.Stormbound && CurrentState != GuardState.Patrol && Player != null && !Player.IsHidden)
             {
                 _boltClock += deltaTime;
                 if (_boltClock >= StormboundEvery)

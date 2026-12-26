@@ -178,7 +178,9 @@ namespace ShadowStrike.Editor
             prompt.gameObject.AddComponent<PopIn>();
             Set(director, "prompt", prompt.gameObject);
             Set(director, "promptTitle", Words("Title", prompt.transform, string.Empty, 68f, UITheme.Gold, Center, new Vector2(0f, 34f), new Vector2(880f, 80f), spacing: 10f));
-            Set(director, "promptLine", Words("Line", prompt.transform, string.Empty, 36f, UITheme.Text, Center, new Vector2(0f, -44f), new Vector2(900f, 50f)));
+            TMP_Text promptLine = Words("Line", prompt.transform, string.Empty, 36f, UITheme.Text, Center, new Vector2(0f, -48f), new Vector2(900f, 84f));
+            promptLine.textWrappingMode = TextWrappingModes.Normal;
+            Set(director, "promptLine", promptLine);
 
             Image ring = Picture("Pointer", safe,
                 Shape("ui_pointer_ring", 256, (x, y) => x * x + y * y <= 0.98f && x * x + y * y >= 0.82f), UITheme.Gold, Center, Vector2.zero, Vector2.one * 262f);
@@ -196,23 +198,24 @@ namespace ShadowStrike.Editor
             Words("TitleTop", intro, "SHADOW", 150f, UITheme.Text, Center, new Vector2(0f, 430f), new Vector2(1000f, 160f), spacing: 10f);
             Words("TitleBottom", intro, "STRIKE", 62f, UITheme.Crimson, Center, new Vector2(0f, 290f), new Vector2(700f, 76f), spacing: 66f);
             Flourish(intro, Center, new Vector2(0f, 200f), 460f, UITheme.Crimson);
-            string[] creed = { "Stay unseen", "Strike from behind", "Outrun the storm" };
+            string[] creed = { "Stay unseen", "Strike without warning", "Outrun the storm" };
             for (int i = 0; i < creed.Length; i++)
             {
                 Words($"Creed_{i + 1}", intro, creed[i], 52f, UITheme.Text, Center, new Vector2(0f, 60f - i * 100f), new Vector2(900f, 70f));
             }
             Set(director, "beginButton", Chief("BeginButton", intro, "LEARN", Center, new Vector2(0f, -430f), new Vector2(620f, 170f)));
+            intro.gameObject.AddComponent<BackButton>(); // the phone's Back leaves from here
             Set(director, "introPage", intro.gameObject);
 
             // The cards, by their schools
             RectTransform cards = Page("Cards", safe);
             Backdrop(cards, 0.97f);
             Words("Heading", cards, "CARDS", 96f, UITheme.Text, Center, new Vector2(0f, 800f), new Vector2(900f, 110f), spacing: 20f);
-            Words("Note", cards, "Level up in a run and pick one", 40f, UITheme.Muted, Center, new Vector2(0f, 706f), new Vector2(960f, 56f));
+            Words("Note", cards, "Level up during a run to pick one", 40f, UITheme.Muted, Center, new Vector2(0f, 706f), new Vector2(960f, 56f));
             (CardSchool school, string what)[] schools =
             {
-                (CardSchool.Shadow, "Strikes from hiding"), (CardSchool.Blade, "Winning a fight in the open"), (CardSchool.Storm, "Lightning, and the storm"),
-                (CardSchool.Venom, "Poison"), (CardSchool.Spirit, "Decoys and companions"), (CardSchool.Body, "Staying alive")
+                (CardSchool.Shadow, "Stealth and ambushes"), (CardSchool.Blade, "Stronger attacks"), (CardSchool.Storm, "Lightning and the storm"),
+                (CardSchool.Venom, "Poison"), (CardSchool.Spirit, "Decoys and companions"), (CardSchool.Body, "Health and survival")
             };
             Sprite[] icons = ShadowStrikeUIBuilder.DraftIcons();
             for (int i = 0; i < schools.Length; i++)
@@ -224,8 +227,10 @@ namespace ShadowStrike.Editor
                 Words("Name", row.transform, school.ToString().ToUpperInvariant(), 52f, colour, Center, new Vector2(100f, 30f), new Vector2(660f, 62f), TextAlignmentOptions.Left, 6f);
                 Words("What", row.transform, what, 36f, UITheme.Muted, Center, new Vector2(100f, -36f), new Vector2(660f, 48f), TextAlignmentOptions.Left);
             }
-            Words("Fusion", cards, "Some pairs fuse. Bosses give relics.", 38f, UITheme.Gold, Center, new Vector2(0f, -520f), new Vector2(960f, 52f));
-            Set(director, "playButton", Chief("PlayButton", cards, "PLAY", Center, new Vector2(0f, -690f), new Vector2(620f, 170f)));
+            Words("Fusion", cards, "Some pairs fuse. Bosses drop relics.", 38f, UITheme.Gold, Center, new Vector2(0f, -520f), new Vector2(960f, 52f));
+            Button play = Chief("PlayButton", cards, "PLAY", Center, new Vector2(0f, -690f), new Vector2(620f, 170f));
+            play.gameObject.AddComponent<BackButton>(); // Back goes on into the game
+            Set(director, "playButton", play);
             Set(director, "cardsPage", cards.gameObject);
 
             intro.gameObject.SetActive(false);

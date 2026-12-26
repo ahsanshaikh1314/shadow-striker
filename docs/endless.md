@@ -32,7 +32,7 @@ Shots fly 12% faster a rank (up to 45%), shooters aim 10% quicker a rank (down t
 
 Each rank opens with a screen of its own (`Nightmares` holds its words; the HUD builder lays it out), the HUD counts the rank in red, and the records have a page of them.
 
-**Bosses** get a layer of their own on top (`BossGuard.Hex`): ground that bursts under you, up to three in a row, and from rank 3 a ring with one gap. It pauses while the boss is open. Their own attacks also grow with the rank (more cleaves and charges, bolts and beams, blades and a second fan, rings, helpers, bombs).
+**Bosses** get a layer of their own on top (`BossGuard.Hex`): ground that bursts under you, up to three in a row, and from rank 3 a ring with one gap, which pillars and walls shelter from. It pauses while the boss is open. Their own attacks also grow with the rank (more cleaves and charges, bolts and beams, blades and a second fan, rings, helpers, bombs).
 
 ## Rooms
 
@@ -62,10 +62,10 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 | Crescent Twins, 290 each | one vanishes and dashes, one throws five blades and every third time whirls them all round (marked faintly); every third dash they cross | a dash that misses: 1 s | the one left takes up both, faster |
 | Bell Abbess, 525 | sound rings with three gaps, stopped by bells and pillars; every 9 s tolls fall on where you stand; calls two Gunners | cannot be hurt until three bells ring: 3 s | rings in pairs; bells ring 14 s instead of 24 |
 | Storm Caller, 560 | blinks between five pads; in turn, bolts that follow, turning beams (lightning is the only warning) and a ring of bolts with one gap | grounds himself after three blinks: 1.8 s | four beams, five bolts, charged floor |
-| Puppeteer, 560 | four copies that also throw, a flying hook every other round, every third round a thread from each of them; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 1.6 s | five copies, swaps and hooks every round, two bombs at once, two turrets |
+| Puppeteer, 560 | four copies that also throw, a flying hook every other round, every third round a thread from each of them; swaps with a copy while another pair pretends to | strike the real one (it alone leaves footprints, faint and gone in 2.4 s): 1.6 s; then he and the copies all reappear in new places | five copies, swaps and hooks every round, two bombs at once, two turrets |
 
 - **Health:** the number in the table is what the boss is built with; endless multiplies it by 2.5 (`bossHealthScale`) and by the growth per room.
-- **Shared rules** (`BossGuard`): a hit does not stop a boss or restart its attack; it cannot be hurt again for 1.6 s (`GuardSeconds`, shorter with Twin Fangs). While open (gold ring) it stands helpless and can be struck from any side, 0.9 s apart. Bosses keep `BodyRadius` clear of walls (the Shogun 0.8 m). It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
+- **Shared rules** (`BossGuard`): a hit does not stop a boss or restart its attack; it cannot be hurt again for 1.1 s (`GuardSeconds`, shorter with Twin Fangs). While open (gold ring) it stands helpless and can be struck from any side, 0.65 s apart. Bosses keep `BodyRadius` clear of walls (the Shogun 0.8 m). It attacks where a hidden player was last seen. Lingering harm (`GuardBase.Sap`) ignores the stagger but not a shield.
 - **Warnings:** a `FloorShape` both draws the warning and decides who is hit.
 - **Colour and impact:** each boss's warning material has its own colour (`EndlessRoomBuilder.Theme`); call `Impact(shape)` as a patch is struck and `FloorImpact` shows it in that colour.
 - **Aiming:** `Square` turns a boss all the way round to you and `AimLane` lets a lane follow before it holds. A plain `Turn` is timed and can stop short of anyone behind.
@@ -100,7 +100,7 @@ Iron Shogun always holds zone 1; the other four come in a new order in zones 2 t
 | | Strike | Ambush | Also |
 |---|---|---|---|
 | Katana | 100 | x2 | a dash through a guard leaves only a quarter of the wait for the next |
-| Twin Fangs | 70, lands sooner | x4 | a guard that survives can be hurt again after 0.7 s instead of 1.2 s |
+| Twin Fangs | 70, lands sooner | x4 | a guard that survives can be hurt again after 0.33 s instead of 0.55 s |
 | Nodachi | 135, lands later | x1.5 | hits everyone in front within 2.2 m |
 
 **Dash forms** (from shrines, one held at a time): *Smoke Step* (leaves smoke), *Blade Step* (cuts everyone you pass for 130%), *Twin Step* (one more dash in store), *Phase Step* (through inner walls and glass, never outer walls or sealed gates).
@@ -154,9 +154,9 @@ It holds the room (and whether mirrored), the zones dealt, the storm's stage, he
 - **Summary** (`RunSummaryPage`, filled by `EndlessRunManager`): the distance counts up beside the best, then zone, kills, bosses and coins land one by one, over the retry panel.
 - **Sources of harm:** wrap anything that hurts in `using (DamageTag.As("NAME"))`, or the summary says THE DARK felled you.
 
-## Front strikes (trial)
+## Normal and hard mode
 
-With the setting on (`Preferences.FrontStrike`, off by default), any guard or boss in endless can be struck from any side (`GuardBase.IsPlayerInBackArcAndRange`). Ambush damage still needs a guard that has not noticed you. The owner is comparing the two.
+Normal mode lets a strike land on any guard or boss from any side; hard mode (`Preferences.HardMode`, chosen above PLAY on the menu) only from behind (`RunModifiers.AnySide`, set by `EndlessRunManager`). Ambush damage still needs a guard that has not noticed you. The mode is fixed for a run and saved with it (`RunSave.hard`); hard runs also keep their own best distance (`EndlessProgress.BestHardDistance`). The tutorial plays by normal rules.
 
 ## Looks of a run
 

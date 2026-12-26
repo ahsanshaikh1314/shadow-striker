@@ -13,8 +13,8 @@ namespace ShadowStrike.Endless
     /// </summary>
     public abstract class BossGuard : GuardBase
     {
-        private const float StrikeGap = 0.9f;    // between strikes on an open boss
-        private const float GuardSeconds = 1.6f; // no second hit for this long on one that is not open
+        private const float StrikeGap = 0.65f;   // between strikes on an open boss
+        private const float GuardSeconds = 1.1f; // no second hit for this long on one that is not open
         private const float FirstPause = 0.6f;   // before a fight, or after being thrown clear
         private const float CourtHalfX = 6.2f;   // how far from the middle of an arena a boss will go
         private const float CourtHalfZ = 10.8f;
@@ -97,6 +97,7 @@ namespace ShadowStrike.Endless
         private const float HexRingWidth = 0.8f;
         private const float HexRingEnd = 13f;
         private const float HexGap = 80f; // degrees left open in the ring
+        private const int HexParts = 4;   // it is drawn in so many pieces, fine enough for a pillar's shadow to show
 
         // Laid over whatever the boss itself is doing: ground that bursts under the player, then under where
         // they are heading, and from the third rank a ring with one way through.
@@ -121,13 +122,18 @@ namespace ShadowStrike.Endless
                 if (Rank < 3) continue;
                 for (float left = 1.2f; left > 0f; left -= Delta) yield return null;
                 Vector3 from = Flat(transform.position);
+                System.Func<float, float> shelter = Shadows(from, HexRingEnd + 1f); // it breaks on pillars, and shows it
+                float arc = (360f - HexGap) / HexParts;
                 Vector3 toPlayer = Target - from;
                 float gap = Mathf.Atan2(toPlayer.x, toPlayer.z) * Mathf.Rad2Deg + (Random.value < 0.5f ? 90f : -90f);
                 bool struck = false;
                 for (float radius = 0.5f; radius < HexRingEnd; radius += HexRingSpeed * Delta)
                 {
-                    Vector3 opposite = Quaternion.Euler(0f, gap + 180f, 0f) * Vector3.forward;
-                    Hexed(blasts, FloorShape.Band(from, opposite, Mathf.Max(0f, radius - HexRingWidth * 0.5f), radius + HexRingWidth * 0.5f, 180f - HexGap * 0.5f, null));
+                    for (int part = 0; part < HexParts; part++)
+                    {
+                        Vector3 way = Quaternion.Euler(0f, gap + HexGap * 0.5f + arc * (part + 0.5f), 0f) * Vector3.forward;
+                        Hexed(blasts + part, FloorShape.Band(from, way, Mathf.Max(0f, radius - HexRingWidth * 0.5f), radius + HexRingWidth * 0.5f, arc * 0.5f, shelter));
+                    }
                     if (!struck && Player != null && !Player.IsDead)
                     {
                         Vector3 offset = Flat(Player.transform.position) - from;
@@ -141,7 +147,7 @@ namespace ShadowStrike.Endless
                     }
                     yield return null;
                 }
-                _hexMarks[blasts].Hide();
+                for (int part = 0; part < HexParts && blasts + part < _hexMarks.Count; part++) _hexMarks[blasts + part].Hide();
             }
         }
 
@@ -399,6 +405,23 @@ namespace ShadowStrike.Endless
                 if (IsFree(spot)) return spot;
             }
             return Flat(center.position);
+        }
+
+        /// <summary>
+        /// How far something spreading along the floor from a point gets on each bearing before a wall or pillar
+        /// stops it, for a ring to be drawn with their shadows in it.
+        /// </summary>
+        protected static System.Func<float, float> Shadows(Vector3 from, float reach)
+        {
+            const int Ways = 180;
+            var clear = new float[Ways];
+            Vector3 eye = Flat(from) + Vector3.up;
+            for (int i = 0; i < Ways; i++)
+            {
+                Vector3 way = Quaternion.Euler(0f, i * 360f / Ways, 0f) * Vector3.forward;
+                clear[i] = Physics.Raycast(eye, way, out RaycastHit hit, reach, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : reach;
+            }
+            return degrees => clear[Mathf.RoundToInt(Mathf.Repeat(degrees, 360f) * Ways / 360f) % Ways];
         }
 
         /// <summary>How far something this wide can go that way before a wall or pillar.</summary>

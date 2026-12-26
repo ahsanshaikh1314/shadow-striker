@@ -12,7 +12,7 @@ namespace ShadowStrike.Endless
     {
         private static float Lasts(int rank) => 1.5f + 1.5f * rank;
 
-        public override string Text(int rank) => $"Dash leaves a decoy for {Seconds(Lasts(rank))}";
+        public override string Text(int rank) => $"Dashing leaves a decoy for {Seconds(Lasts(rank))}";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) => Run.Decoy(from, Lasts(Rank));
     }
@@ -23,7 +23,7 @@ namespace ShadowStrike.Endless
 
         private float _clock;
 
-        public override string Text(int rank) => $"{Number("+1")} chime every {Seconds(Every[rank - 1])}";
+        public override string Text(int rank) => $"Gain a chime every {Seconds(Every[rank - 1])}";
 
         public override void Tick(float deltaTime)
         {
@@ -39,7 +39,7 @@ namespace ShadowStrike.Endless
         private const float Reach = 6f;
         private static float Share(int rank) => 0.5f + 0.25f * rank;
 
-        public override string Text(int rank) => $"A shadow strikes too, for {Percent(Share(rank))}";
+        public override string Text(int rank) => $"A shadow hits a 2nd guard for {Percent(Share(rank))} damage";
 
         public override void Landed(in Blow blow)
         {
@@ -64,10 +64,16 @@ namespace ShadowStrike.Endless
         /// <summary>The guard the crow is over.</summary>
         public GuardBase Marked { get; private set; }
 
-        public override string Text(int rank) => $"+{Percent(More(rank))} to the marked foe";
+        public override string Text(int rank) => $"A crow marks a guard: +{Percent(More(rank))} damage to it";
 
         public override void Tick(float deltaTime)
         {
+            // While the killing blow lands the mark stays put, so that the kill still counts as the crow's.
+            if (Marked != null && Marked.CurrentState != GuardState.Dead && Marked.IsKilledOrDying)
+            {
+                Run.Mark(Marked);
+                return;
+            }
             _wait -= deltaTime;
             if (_wait <= 0f)
             {
@@ -120,7 +126,7 @@ namespace ShadowStrike.Endless
     /// <summary>Spirit's mastery.</summary>
     public sealed class Procession : Card
     {
-        public override string Text(int rank) => "Your decoys fight";
+        public override string Text(int rank) => "Your decoys lure and attack guards";
         public override void Apply(RunModifiers mods) => mods.DecoysStrike = true;
     }
 }

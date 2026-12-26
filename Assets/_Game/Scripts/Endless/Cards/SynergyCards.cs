@@ -13,7 +13,7 @@ namespace ShadowStrike.Endless
 
     public sealed class SpareStep : Card
     {
-        public override string Text(int rank) => $"{Number($"+{rank}")} dash in store";
+        public override string Text(int rank) => $"{Number($"+{rank}")} dash charge{(rank > 1 ? "s" : string.Empty)}";
         public override void Apply(RunModifiers mods) => mods.ExtraDashes += Rank;
     }
 
@@ -28,7 +28,7 @@ namespace ShadowStrike.Endless
 
         public bool Full => _stacks >= Most;
 
-        public override string Text(int rank) => $"Each dash: +{Percent(Step(rank))} damage, stacks {Number(Most)}";
+        public override string Text(int rank) => $"Each dash: +{Percent(Step(rank))} damage (max {Number(Most)} times)";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -52,7 +52,7 @@ namespace ShadowStrike.Endless
     {
         private static readonly float[] Cut = { 0.4f, 0.7f, 1f };
 
-        public override string Text(int rank) => $"Kills recharge dash {Percent(Cut[rank - 1])}";
+        public override string Text(int rank) => $"Each kill recharges {Percent(Cut[rank - 1])} of your dash";
         public override void Killed(GuardBase guard, bool ambush) => Run.Dash.Shorten(1f - Cut[Rank - 1]);
     }
 
@@ -63,7 +63,7 @@ namespace ShadowStrike.Endless
         private const float Reach = 4f;
         private static float Share(int rank) => 0.4f + 0.7f * rank;
 
-        public override string Text(int rank) => $"Chime hurts for {Percent(Share(rank))}";
+        public override string Text(int rank) => $"Your chime blasts guards for {Percent(Share(rank))} damage";
 
         public override void Chimed(Vector3 point, float radius)
         {
@@ -77,7 +77,7 @@ namespace ShadowStrike.Endless
         private const float Reach = 6f;
         private const float Share = 1.4f;
 
-        public override string Text(int rank) => $"Chime calls {Number(rank + 1)} bolts";
+        public override string Text(int rank) => $"Your chime calls {Number(rank + 1)} lightning bolts";
 
         public override void Chimed(Vector3 point, float radius)
         {
@@ -91,12 +91,12 @@ namespace ShadowStrike.Endless
 
     public sealed class LastStand : Card
     {
-        private const float Below = 0.45f;
+        internal const float Below = 0.45f;
         private static float More(int rank) => 0.2f + 0.4f * rank;
 
         public bool Holding => Run.Player.CurrentHP <= Run.Player.MaxHP * Below;
 
-        public override string Text(int rank) => $"Hurt: +{Percent(More(rank))} damage";
+        public override string Text(int rank) => $"Below {Percent(Below)} health: +{Percent(More(rank))} damage";
 
         public override void Live(ref float speed, ref float strike)
         {
@@ -115,17 +115,16 @@ namespace ShadowStrike.Endless
 
         private float _wait;
 
-        public override string Text(int rank) => $"Hit you: {Percent(Share(rank))} to all near";
+        public override string Text(int rank) => $"When hit, damage everyone near you ({Percent(Share(rank))})";
         public override void Tick(float deltaTime) => _wait -= deltaTime;
 
-        public override int Soak(int damage)
+        public override void Struck()
         {
-            if (_wait > 0f) return damage;
+            if (_wait > 0f) return;
             _wait = Again;
             Vector3 here = Run.Player.transform.position;
             CharacterVfxHelper.SpawnSlashArc(here, Run.Player.transform.rotation, new Color(0.45f, 0.9f, 0.55f, 1f), Reach);
             Run.Blast(here, Reach, Share(Rank));
-            return damage;
         }
     }
 
@@ -135,7 +134,7 @@ namespace ShadowStrike.Endless
 
         private int _shield;
 
-        public override string Text(int rank) => $"{Number(Shield(rank))} shield each room";
+        public override string Text(int rank) => $"{Number(Shield(rank))} shield in every room";
         public override void Gained() => _shield = Shield(Rank);
         public override void RoomEntered() => _shield = Shield(Rank);
 
@@ -158,7 +157,7 @@ namespace ShadowStrike.Endless
     {
         private static float Chance(int rank) => 0.08f + 0.1f * rank;
 
-        public override string Text(int rank) => $"{Percent(Chance(rank))} chance of {Number("x3")}";
+        public override string Text(int rank) => $"{Percent(Chance(rank))} chance to deal {Number("x3")} damage";
 
         public override void Swinging(ref Blow blow)
         {
@@ -168,7 +167,7 @@ namespace ShadowStrike.Endless
 
     public sealed class GlassCannon : Card
     {
-        public override string Text(int rank) => $"{Number("x2")} damage, take {Percent(0.4f)} more";
+        public override string Text(int rank) => $"{Number("x2")} damage, but take {Percent(0.4f)} more";
 
         public override void Apply(RunModifiers mods)
         {
@@ -181,11 +180,11 @@ namespace ShadowStrike.Endless
     {
         private static float PerSpeed(int rank) => 1f + rank;
 
-        public override string Text(int rank) => $"Speed adds damage {Number($"x{PerSpeed(rank):0}")}";
+        public override string Text(int rank) => $"Each 1% extra speed adds {Number($"{PerSpeed(rank):0}%")} damage";
 
         public override void Live(ref float speed, ref float strike)
         {
-            float faster = RunModifiers.Active.MoveSpeedMultiplier - 1f + speed;
+            float faster = RunModifiers.Active.MoveSpeedMultiplier - 1f + RunModifiers.Active.LiveSpeed; // all of it, in any order of cards
             if (faster > 0f) strike += faster * PerSpeed(Rank);
         }
     }
@@ -197,7 +196,7 @@ namespace ShadowStrike.Endless
 
         private int _stacks;
 
-        public override string Text(int rank) => $"Ambush kills: +{Percent(Step(rank))} damage till hit";
+        public override string Text(int rank) => $"+{Percent(Step(rank))} damage per ambush kill, until hit";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -221,7 +220,7 @@ namespace ShadowStrike.Endless
     {
         private static float More(int rank) => 0.15f + 0.3f * rank;
 
-        public override string Text(int rank) => $"+{Percent(More(rank))} to poisoned foes";
+        public override string Text(int rank) => $"+{Percent(More(rank))} damage to poisoned guards";
 
         public override void Swinging(ref Blow blow)
         {
@@ -237,7 +236,7 @@ namespace ShadowStrike.Endless
 
         private float _wait;
 
-        public override string Text(int rank) => $"Kills call a bolt, {Percent(Share(rank))}";
+        public override string Text(int rank) => $"Kills call lightning nearby ({Percent(Share(rank))} damage)";
         public override void Tick(float deltaTime) => _wait -= deltaTime;
 
         public override void Killed(GuardBase guard, bool ambush)
@@ -254,7 +253,7 @@ namespace ShadowStrike.Endless
     {
         private static float Lasts(int rank) => 1f + rank;
 
-        public override string Text(int rank) => $"Kills leave a decoy {Seconds(Lasts(rank))}";
+        public override string Text(int rank) => $"Kills leave a decoy for {Seconds(Lasts(rank))}";
         public override void Killed(GuardBase guard, bool ambush) => Run.Decoy(guard.transform.position, Lasts(Rank));
     }
 
@@ -265,7 +264,7 @@ namespace ShadowStrike.Endless
         private const float Reach = 5f;
         private const float Share = 0.9f;
 
-        public override string Text(int rank) => "Dash arcs to all near";
+        public override string Text(int rank) => "Dashing zaps every guard nearby";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -279,7 +278,7 @@ namespace ShadowStrike.Endless
         private const float Reach = 2.8f;
         private const float Share = 1.8f;
 
-        public override string Text(int rank) => "Full momentum: dash ends in a spin";
+        public override string Text(int rank) => "At full Momentum, your dash ends in a spin";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -300,7 +299,7 @@ namespace ShadowStrike.Endless
         private const float Share = 1.6f;
         private const float Stays = 4f;
 
-        public override string Text(int rank) => "Dash leaves poison pools";
+        public override string Text(int rank) => "Your dash leaves poison at both ends";
 
         public override void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed)
         {
@@ -315,7 +314,7 @@ namespace ShadowStrike.Endless
 
         private int _kills;
 
-        public override string Text(int rank) => $"Every {Number(Every)}nd kill: {Number("+1")} chime";
+        public override string Text(int rank) => $"Every {Number(Every)}nd kill gives you a chime";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -329,7 +328,7 @@ namespace ShadowStrike.Endless
     {
         private const int Heal = 14;
 
-        public override string Text(int rank) => $"Hurt: kills heal {Number(Heal)}";
+        public override string Text(int rank) => $"Below {Percent(LastStand.Below)} health, kills heal {Number(Heal)}";
 
         public override void Killed(GuardBase guard, bool ambush)
         {

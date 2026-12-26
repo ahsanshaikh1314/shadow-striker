@@ -14,7 +14,7 @@ namespace ShadowStrike.Core
         private const string EffectsKey = "ShadowStrike_Effects";
         private const string VibrationKey = "ShadowStrike_Vibration";
         private const string ShakeKey = "ShadowStrike_Shake";
-        private const string FrontKey = "ShadowStrike_FrontStrike";
+        private const string HardKey = "ShadowStrike_Hard";
         private const string ShineKey = "ShadowStrike_FloorShine";
         private static readonly int ShineId = Shader.PropertyToID("_GroundShine");
 
@@ -58,13 +58,13 @@ namespace ShadowStrike.Core
             }
         }
 
-        /// <summary>Strikes land from any side, not only from behind. Being tried out; off to begin with.</summary>
-        public static bool FrontStrike
+        /// <summary>The mode the next run is played in. In hard mode strikes land only from behind.</summary>
+        public static bool HardMode
         {
-            get => PlayerPrefs.GetInt(FrontKey, 0) != 0;
+            get => PlayerPrefs.GetInt(HardKey, 0) != 0;
             set
             {
-                PlayerPrefs.SetInt(FrontKey, value ? 1 : 0);
+                PlayerPrefs.SetInt(HardKey, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
         }

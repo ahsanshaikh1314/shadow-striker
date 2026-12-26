@@ -39,7 +39,7 @@ namespace ShadowStrike.Player
         private static readonly float[] StrikeSeconds = { 0.22f, 0.3f, 0.5f };
         private const float FlinchSeconds = 0.15f;
         private const float RescueShare = 0.3f;    // health left after a death that was cheated
-        private const float RescueSeconds = 1.5f;
+        private const float RescueSeconds = 2.5f;  // and how long nothing at all can hurt after it, the storm included
 
         private Rigidbody _rb;
         private Vector3 _spawnPosition;
@@ -48,6 +48,7 @@ namespace ShadowStrike.Player
         private float _turnVelocity;
         private float _invincibilityTimer;
         private float _dodgeTimer;
+        private float _rescueTimer;
         private float _poisonTimer;
         private float _poisonRate;
         private float _poisonCarry;
@@ -151,6 +152,7 @@ namespace ShadowStrike.Player
 
             _moveInput = joystick != null ? joystick.Direction : Vector2.zero;
             _dodgeTimer = Mathf.Max(0f, _dodgeTimer - Time.deltaTime);
+            _rescueTimer = Mathf.Max(0f, _rescueTimer - Time.deltaTime);
             TickPoison(Time.deltaTime);
 
             if (_invincibilityTimer > 0f)
@@ -280,7 +282,8 @@ namespace ShadowStrike.Player
         /// <summary>Standing in the storm hurts steadily, so it ignores the moment of safety after a hit.</summary>
         public void TakeStormDamage(int damage)
         {
-            if (damage <= 0 || IsDead) return;
+            // A death just cheated is the exception, or the storm would take it straight back.
+            if (damage <= 0 || IsDead || _rescueTimer > 0f) return;
             LoseHealth(Mathf.Max(1, Mathf.RoundToInt(damage * RunModifiers.Active.DamageTaken)), flinch: false); // running out of it must not stutter
         }
 
@@ -290,7 +293,8 @@ namespace ShadowStrike.Player
             if (left == 0 && RunModifiers.Active.Blade != null && RunModifiers.Active.Blade.Rescue())
             {
                 left = Mathf.Max(1, Mathf.RoundToInt(maxHP * RescueShare));
-                _invincibilityTimer = RescueSeconds;
+                _invincibilityTimer = _rescueTimer = RescueSeconds;
+                CurePoison();
             }
             _currentHP = left;
             GameEvents.RaisePlayerHit(damage);
@@ -405,6 +409,7 @@ namespace ShadowStrike.Player
             _currentHP = maxHP;
             _invincibilityTimer = 0f;
             _dodgeTimer = 0f;
+            _rescueTimer = 0f;
             IsCarried = false;
             CurePoison();
             _hidingOverlapCount = 0;

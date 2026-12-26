@@ -63,7 +63,7 @@ namespace ShadowStrike.Endless
     {
         private const float Seconds_ = 3.5f;
 
-        public override string Text(int rank) => $"Chime stuns for {Seconds(Seconds_)}";
+        public override string Text(int rank) => $"Your chime stuns guards for {Seconds(Seconds_)}";
 
         public override void Chimed(Vector3 point, float radius)
         {
@@ -78,18 +78,18 @@ namespace ShadowStrike.Endless
     {
         private const float Wait = 10f;
 
-        public override string Text(int rank) => $"The storm waits {Seconds(Wait)} a room";
+        public override string Text(int rank) => $"The storm pauses {Seconds(Wait)} in every room";
         public override void RoomEntered() => Run.Storm.Hold(Wait);
     }
 
     public sealed class PuppetHeart : Card
     {
-        private const float PushBack = 6f;
+        private const float PushBack = 12f;
 
         private int _zone;
         private bool _used;
 
-        public override string Text(int rank) => "Cheat death once a zone";
+        public override string Text(int rank) => "Survive a killing blow once per zone";
         public override void Gained() => _zone = Run.Zone;
         public override int Kept => _used ? 1 : 0;
 
@@ -110,8 +110,10 @@ namespace ShadowStrike.Endless
         {
             if (_used) return false;
             _used = true;
-            Run.Storm.PushBack(PushBack);
-            EndlessEvents.RaiseStatusBanner("THE PUPPET HEART BEATS");
+            Run.Storm.Relent(PushBack);
+            CharacterVfxHelper.SpawnSmokePuff(Run.Player.transform.position + Vector3.up, new Color(1f, 0.35f, 0.75f, 1f), 24, 1.4f);
+            Haptics.Vibrate(120);
+            EndlessEvents.RaiseStatusBanner("PUPPET HEART SAVED YOU!");
             return true;
         }
 
@@ -124,7 +126,7 @@ namespace ShadowStrike.Endless
         private const float More = 1f;
         private const float Less = 0.35f;
 
-        public override string Text(int rank) => $"+{Percent(More)} damage, -{Percent(Less)} health";
+        public override string Text(int rank) => $"+{Percent(More)} damage, -{Percent(Less)} max health";
         public override void Apply(RunModifiers mods) => mods.StrikeBonus += More;
         public override void Gained() => Run.Player.ApplyMaxHPDelta(-Mathf.RoundToInt(Run.Player.MaxHP * Less), healDelta: false);
     }
@@ -137,7 +139,7 @@ namespace ShadowStrike.Endless
 
     public sealed class RavenFeather : Card
     {
-        public override string Text(int rank) => $"{Number("+1")} dash";
+        public override string Text(int rank) => $"{Number("+1")} dash charge";
         public override void Apply(RunModifiers mods) => mods.ExtraDashes += 1;
     }
 }

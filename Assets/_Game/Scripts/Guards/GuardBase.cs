@@ -53,10 +53,11 @@ namespace ShadowStrike.Guards
         [Tooltip("The golden ring under a champion in endless mode.")]
         [SerializeField] private GameObject eliteRing;
 
-        private const float KnockbackDistance = 2.8f;
-        private const float KnockbackSeconds = 0.25f;
-        private const float ReactSeconds = 1.2f; // untouchable this long after surviving a hit
+        private const float KnockbackDistance = 1.5f; // near enough to be on it again in a step or two
+        private const float KnockbackSeconds = 0.18f;
+        private const float ReactSeconds = 0.55f; // untouchable this long after surviving a hit
         private const float ReelSeconds = 0.7f;  // time to follow up on a guard that is not thrown clear
+        private const float BlowGap = 0.15f;     // between blows on a guard that stays put, so each is seen
         private const float BossExecuteShare = 0.4f; // bosses are finished off that much later than others
         private const float AmbushBonus = 0.3f;  // extra reach when striking from cover
         private const float BodyCheckInterval = 0.2f;
@@ -105,6 +106,7 @@ namespace ShadowStrike.Guards
         private bool _byBlade;       // struck by the blade itself, not by something it set off
         private int _extraTaken;
         private float _stunTimer;
+        private float _blowWait; // until the next blow of the blade can begin
         private float _reactSeconds;
         private float _reactTimer;
         private Vector3 _knockStart;
@@ -164,6 +166,13 @@ namespace ShadowStrike.Guards
         public bool IsSearching => _errand == Errand.Search;
         /// <summary>Gone to see what made a noise.</summary>
         public bool IsInvestigating => _errand == Errand.Investigate;
+        /// <summary>Back to its own post or round, with nothing on its mind.</summary>
+        public bool IsIdle => _errand == Errand.None;
+        /// <summary>Stays at what it went to look at for at least this long. For the tutorial, which allows time.</summary>
+        public void KeepLooking(float seconds)
+        {
+            if (_errand == Errand.Investigate) _errandTimer = Mathf.Max(_errandTimer, seconds);
+        }
         /// <summary>
         /// When set, the automatic strike only lands while this says so. The tutorial holds a guard back with it
         /// until what that guard is there to teach has been done.
@@ -195,7 +204,8 @@ namespace ShadowStrike.Guards
         protected float WaypointReachThreshold => settings != null ? settings.waypointReachThreshold : 0.15f;
         protected float KillRange => (settings != null ? settings.killRange : 1.5f) + RunModifiers.Active.KillRangeBonus;
         protected float BackArcDotThreshold => settings != null ? settings.backArcDotThreshold : -0.3f;
-        protected float KillWindUpDuration => Mathf.Max(0.05f, (settings != null ? settings.killWindUpDuration : 0.18f) * RunModifiers.Active.KillWindUpMultiplier);
+        // All but at once; a heavier blade takes a little longer.
+        protected float KillWindUpDuration => Mathf.Max(0.03f, (settings != null ? settings.killWindUpDuration : 0.06f) * RunModifiers.Active.KillWindUpMultiplier);
         protected float LookTurnSpeed => settings != null ? settings.lookTurnSpeedDegPerSec : 90f;
         protected float LookPauseDuration => settings != null ? settings.lookPauseDuration : 1.6f;
 
@@ -338,6 +348,7 @@ namespace ShadowStrike.Guards
 
             TickStatus(Time.deltaTime);
             if (CurrentState == GuardState.Dead) return;
+            _blowWait -= Time.deltaTime;
 
             if (_isDying)
             {
@@ -1164,6 +1175,7 @@ namespace ShadowStrike.Guards
             _hitsLeft = _fullHealth;
             _reactTimer = 0f;
             _stunTimer = 0f;
+            _blowWait = 0f;
             _extraTaken = 0;
             _leftBody = false;
             _bodyCheckTimer = 0f;
@@ -1338,13 +1350,18 @@ namespace ShadowStrike.Guards
 
             float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
             IBlade blade = RunModifiers.Active.Blade;
-            bool open = dot <= BackArcDotThreshold || IsOpenFromAnySide || IsStunned || (blade != null && blade.OpensAnySide(this))
-                || (RunModifiers.Active.IsEndlessMode && Preferences.FrontStrike);
+            bool open = dot <= BackArcDotThreshold || RunModifiers.Active.AnySide || IsOpenFromAnySide || IsStunned
+                || (blade != null && blade.OpensAnySide(this));
             return open && Sensor.HasClearStrike(Player.transform.position);
         }
 
         private void EvaluateAutoKill()
         {
+            if (_blowWait > 0f)
+            {
+                SetTargetRingActive(false);
+                return;
+            }
             bool eligible = (StrikeRule == null || StrikeRule()) && IsPlayerInBackArcAndRange() && CanBeAutoKilled();
             SetTargetRingActive(eligible);
 
@@ -1381,6 +1398,7 @@ namespace ShadowStrike.Guards
         {
             int damage = _pendingDamage;
             bool ambush = _ambushed;
+            _blowWait = BlowGap * RunModifiers.Active.RecoveryMultiplier;
             _byBlade = true;
             TakeHit(damage);
             _byBlade = false;

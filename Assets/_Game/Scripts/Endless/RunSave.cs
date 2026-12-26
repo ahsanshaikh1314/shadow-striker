@@ -13,6 +13,7 @@ namespace ShadowStrike.Endless
         private const int Version = 1;
 
         public int version = Version;
+        public bool hard;         // strikes only from behind
 
         // The world
         public int room;

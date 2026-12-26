@@ -1,0 +1,74 @@
+# Format:  Term | other words for it :: explanation
+# A word starting with "=" only matches with exactly that capitalisation.
+class | classes :: A blueprint. It says what something remembers and what it can do. From one blueprint you can build many objects.
+object | objects | instance :: One real thing built from a class blueprint, like one guard built from the Guard blueprint.
+method | methods | function :: A named list of instructions that a class knows how to carry out, like "TakeDamage".
+field | fields :: A piece of information an object remembers, such as its health.
+property | properties :: A field with a doorman: other code asks for it, and the class can work out the answer or protect it.
+variable | variables :: A named box that holds a value.
+parameter | parameters :: A piece of information you hand to a method when you call it.
+return value :: The answer a method hands back when it finishes. "void" means no answer.
+static :: Belongs to the whole game, not to one object. There is only one copy.
+public :: Any part of the code may use it.
+private :: Only the class itself may use it.
+protected :: Only the class and its child classes may use it.
+internal :: Only code in the same compiled package may use it.
+abstract :: A blank left for child classes to fill in. You cannot make an object of an abstract class on its own.
+virtual :: A method that a child class is allowed to replace.
+override | overrides :: A child class replacing its parent's version of a method.
+inheritance | inherits | child class | parent class :: A class can start as a copy of another (its parent) and add or change things.
+interface | interfaces :: A promise: "I will have these methods." Code can then use it without knowing which class it is.
+enum | enums :: A short list of named choices, such as Patrol, Attack, Dead.
+struct | structs :: A small bundle of values that is copied around rather than shared.
+event | events | announcement | announcements :: A loudspeaker message. Scripts sign up with += and are called when it is raised.
+delegate | Action | Func :: A variable that holds a method, so it can be called later.
+lambda | => :: A tiny method written on the spot, like x => x + 1.
+coroutine | coroutines :: A method that can do a bit, pause until a later frame, then carry on.
+IEnumerator | yield :: The C# tools coroutines are made of. "yield return" means "pause here".
+namespace :: A folder-like name that groups classes so their names do not clash.
+singleton :: A class with exactly one object, reachable from anywhere (like the referee).
+readonly | const :: A value that cannot be changed after it is set.
+null :: "Nothing here": no object.
+using :: At the top of a file it imports other code; inside a method it promises to clean something up afterwards.
+MonoBehaviour :: Unity's base class for a script that you attach to a thing in the game world. Unity calls its special methods for you.
+ScriptableObject :: A box of data saved as a file, which many objects can share.
+GameObject | GameObjects :: Any thing in a Unity scene. It gets its abilities from components attached to it.
+component | components :: A plug-in part of a GameObject, such as a script, a collider or a light.
+prefab | prefabs :: A saved, ready-made object you can stamp copies of.
+scene | scenes :: One screen or level of a game, with everything in it.
+Transform :: A component holding position, rotation and size.
+Vector3 :: Three numbers (x, y, z) for a position or a direction.
+Vector2 :: Two numbers (x, y), for things like a thumbstick.
+Quaternion :: Unity's way of storing a rotation.
+Rigidbody :: Makes a thing move using physics.
+Collider | colliders :: An invisible shape used to detect touching or block movement.
+trigger :: An invisible area that notices things entering it without blocking them.
+layer | layers :: A numbered label used to choose what physics checks should see.
+tag | tags :: A name label on a GameObject, such as "Player".
+Raycast | raycast | Linecast | linecast :: An invisible laser beam fired by code to see what it hits.
+=Awake :: Unity calls this once, first thing, when the object is created.
+=Start :: Unity calls this once, just before the object's first frame.
+=Update :: Unity calls this on every frame.
+=FixedUpdate :: Unity calls this at a steady physics beat, not tied to the picture rate.
+=LateUpdate :: Unity calls this on every frame, after all the Updates.
+=OnEnable :: Unity calls this whenever the object is switched on.
+=OnDisable :: Unity calls this whenever the object is switched off.
+frame | frames :: One picture on screen. This game aims to draw 30 a second.
+Time.deltaTime | deltaTime :: How many seconds the last frame took, so movement is equally fast on every phone.
+pooling | pooled | pool :: Keeping used objects to reuse instead of destroying and remaking them.
+mesh | meshes :: The 3D shape of a thing, made of triangles.
+material | materials :: How a surface looks: colour, shine and texture.
+shader | shaders :: A small program on the graphics chip that paints each pixel.
+Animator :: Unity's component that plays animations according to a flowchart.
+avatar :: Unity's map of a character's skeleton, so different bodies can share animations.
+canvas :: The layer the buttons and text are drawn on.
+PlayerPrefs :: Unity's small notebook on the device for saving settings and progress.
+roguelike :: A game where each run starts from scratch and you build up as you go.
+XP :: Experience points. Enough of them raise your level.
+telegraph :: A visible warning before an attack lands.
+hit-stop :: A very short freeze that makes a blow feel heavy.
+A* | pathfinding :: A clever way to find the shortest route on a grid.
+dot product :: A sum that tells how much two directions point the same way. Negative means "behind".
+origin shifting :: Moving the whole world back to the starting point so numbers stay small and exact.
+editor script | editor scripts | builder :: Code that runs only inside the Unity editor to make the game's files.
+Git :: A tool that keeps every version of the code.

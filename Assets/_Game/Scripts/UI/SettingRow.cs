@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace ShadowStrike.UI
 {
-    public enum SettingKind { Smooth, Glow, Vibration, Shake, FloorShine, FrontStrike }
+    public enum SettingKind { Smooth, Glow, Vibration, Shake, FloorShine }
 
     /// <summary>One switch on the settings page. It reads and writes its own setting.</summary>
     [RequireComponent(typeof(Button))]
@@ -25,7 +25,6 @@ namespace ShadowStrike.UI
                     case SettingKind.Glow: return GlowSetting.IsOn;
                     case SettingKind.Vibration: return Preferences.Vibration;
                     case SettingKind.FloorShine: return Preferences.FloorShine;
-                    case SettingKind.FrontStrike: return Preferences.FrontStrike;
                     default: return Preferences.Shake;
                 }
             }
@@ -37,7 +36,6 @@ namespace ShadowStrike.UI
                     case SettingKind.Glow: GlowSetting.IsOn = value; break;
                     case SettingKind.Vibration: Preferences.Vibration = value; break;
                     case SettingKind.FloorShine: Preferences.FloorShine = value; break;
-                    case SettingKind.FrontStrike: Preferences.FrontStrike = value; break;
                     default: Preferences.Shake = value; break;
                 }
             }

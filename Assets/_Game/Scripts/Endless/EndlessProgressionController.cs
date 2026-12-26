@@ -240,7 +240,7 @@ namespace ShadowStrike.Endless
             _open = Question.Weapon;
             var draft = new Draft
             {
-                Title = "YOUR BLADE",
+                Title = "CHOOSE A BLADE",
                 Records = true
             };
             for (int i = 0; i < Weapon.All.Length; i++)
@@ -314,8 +314,8 @@ namespace ShadowStrike.Endless
                 Title = _handSchool != null ? CardCatalog.NameOf(_handSchool.Value) : _handKind == HandKind.Relic ? "RELIC"
                     : _handKind == HandKind.Boss ? "SPOILS" : "LEVEL UP",
                 Note = DescribeBuild(),
-                Reroll = _rerolls > 0 && _handKind != HandKind.Relic ? $"REROLL {_rerolls}" : null,
-                Skip = $"HEAL {config.healPerSkip}"
+                Reroll = _rerolls > 0 && _handKind != HandKind.Relic ? $"REROLL ({_rerolls})" : null,
+                Skip = $"SKIP: +{config.healPerSkip} HP"
             };
             foreach (CardInfo card in _hand)
             {

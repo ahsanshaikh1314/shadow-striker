@@ -34,24 +34,24 @@ namespace ShadowStrike.Endless
         public void Welcome()
         {
             if (_storm != null && _run != null) _storm.Hold(_run.Config.shrineSeconds);
-            EndlessEvents.RaiseStatusBanner("SHRINE: THE STORM WAITS");
+            EndlessEvents.RaiseStatusBanner("SHRINE: THE STORM IS PAUSED");
 
             offers[0].Offer((int)RewardType.Heal, "HEAL", RewardPedestal.ColourOf(RewardType.Heal), () => Take(RewardType.Heal, offers[0]));
 
             CardInfo card = _progression != null ? _progression.CardToSharpen() : null;
             if (card != null)
             {
-                offers[1].Offer(RewardPedestal.RankIcon, $"SHARPEN\n<size=62%>{card.Name}</size>", RewardPedestal.ColourOf(RewardType.RareCard), () =>
+                offers[1].Offer(RewardPedestal.RankIcon, $"UPGRADE\n<size=62%>{card.Name}</size>", RewardPedestal.ColourOf(RewardType.RareCard), () =>
                 {
                     CardInfo raised = _progression.Sharpen(card);
-                    if (raised != null) EndlessEvents.RaiseStatusBanner($"{raised.Name} GROWS STRONGER");
+                    if (raised != null) EndlessEvents.RaiseStatusBanner($"{raised.Name} UPGRADED");
                     else _progression.Give(RewardType.Experience, offers[1].transform.position);
                     Finish(offers[1]);
                 });
             }
             else
             {
-                offers[1].Offer((int)RewardType.Experience, "BIG XP", RewardPedestal.ColourOf(RewardType.Experience), () => Take(RewardType.Experience, offers[1]));
+                offers[1].Offer((int)RewardType.Experience, "BONUS XP", RewardPedestal.ColourOf(RewardType.Experience), () => Take(RewardType.Experience, offers[1]));
             }
             CardInfo form = _progression != null ? _progression.DashToOffer() : null;
             if (form != null)

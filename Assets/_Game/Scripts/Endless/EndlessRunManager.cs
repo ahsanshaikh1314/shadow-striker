@@ -35,6 +35,7 @@ namespace ShadowStrike.Endless
         private bool _started;
         private int _resumedZone;     // the zone a run was taken up in, already counted when first reached
         private bool _resetting;      // the run's parts are being set up afresh, one after another
+        private bool _hard;           // strikes only from behind; fixed for the whole run
 
         private int _difficultyTier = 1;
         private int _maxDistanceMeters;
@@ -109,6 +110,7 @@ namespace ShadowStrike.Endless
         {
             RunSave save = RunSave.Resume ? RunSave.Load() : null;
             RunSave.Resume = false;
+            _hard = save != null ? save.hard : Preferences.HardMode;
 
             // Restart resets these through GameManager; the first run has to set them up here.
             loadout?.ResetState();
@@ -148,6 +150,7 @@ namespace ShadowStrike.Endless
             if (!CanSave) return;
             var save = new RunSave();
             if (!streamer.Describe(streamer.CurrentRoomIndex + (_roomSpent ? 1 : 0), save)) return;
+            save.hard = _hard;
             save.distance = _maxDistanceMeters;
             save.zone = config.ZoneOf(streamer.CurrentRoomIndex);
             save.health = player.CurrentHP;
@@ -240,6 +243,7 @@ namespace ShadowStrike.Endless
             _stats.Clear();
 
             RunModifiers.Active.IsEndlessMode = true;
+            RunModifiers.Active.AnySide = !_hard;
 
             ApplyTierScaling();
 
@@ -358,8 +362,9 @@ namespace ShadowStrike.Endless
             {
                 Distance = _maxDistanceMeters, BestDistance = EndlessProgress.BestDistance, Zone = _difficultyTier, Kills = kills, Bosses = bosses, Coins = coins,
                 BestZone = _difficultyTier > EndlessProgress.BestZone, BestKills = kills > EndlessProgress.BestKills, BestBosses = bosses > EndlessProgress.BestBosses,
-                Felled = _stats.LastHarm
+                Felled = _stats.LastHarm, Hard = _hard
             };
+            if (_hard) EndlessProgress.RecordHard(_maxDistanceMeters);
 
             bool isRecord = EndlessProgress.RecordRun(_maxDistanceMeters, kills, bosses, _difficultyTier, loadout != null ? loadout.Weapon : null);
             if (isRecord) Play(epicClip, 0.7f);

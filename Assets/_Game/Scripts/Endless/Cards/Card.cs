@@ -95,6 +95,8 @@ namespace ShadowStrike.Endless
         public virtual void Dashed(Vector3 from, Vector3 to, IReadOnlyList<GuardBase> passed) { }
         public virtual void StormBolt(Vector3 at) { }
         public virtual bool Deflects() => false;
+        /// <summary>Something has hit the player, whether or not a shield is about to take all of it.</summary>
+        public virtual void Struck() { }
         /// <summary>A hit is about to land; answers how much of it gets through.</summary>
         public virtual int Soak(int damage) => damage;
         /// <summary>A blow is about to kill; true if it does not.</summary>

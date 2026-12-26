@@ -385,12 +385,12 @@ namespace ShadowStrike.Endless
             if (!_isCurrent) return;
             string text = string.Empty;
             if (gate.IsOpen) text = "GATE OPEN";
-            else if (_fork != null) text = _fork.Chosen < 0 ? "CHOOSE A DOOR" : "TAKE THE PRIZE";
-            else if (_shrine != null) text = "CHOOSE ONE";
+            else if (_fork != null) text = _fork.Chosen < 0 ? "CHOOSE A DOOR" : "TAKE THE REWARD";
+            else if (_shrine != null) text = "PICK ONE REWARD";
             else if (_bossArena == null)
             {
                 int owed = Owed(0);
-                text = $"{owed} LEFT" + (lever != null ? "  OR GOLD PLATE" : string.Empty);
+                text = lever != null ? $"KILL {owed} OR USE PLATE" : $"KILL {owed} TO OPEN";
             }
             EndlessEvents.RaiseObjectiveChanged(text, gate.IsOpen ? gate.transform : null);
         }

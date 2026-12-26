@@ -117,7 +117,7 @@ namespace ShadowStrike.Endless
             }
 
             EndlessEvents.RaiseBossBeaten();
-            if (EndlessProgress.RecordBoss(title, _fightSeconds)) EndlessEvents.RaiseStatusBanner($"{title}: {_fightSeconds:0.0} s, YOUR FASTEST");
+            if (EndlessProgress.RecordBoss(title, _fightSeconds)) EndlessEvents.RaiseStatusBanner($"{title}: NEW BEST TIME {_fightSeconds:0.0} s");
             _runManager?.OnMilestoneBossCleared();
         }
     }

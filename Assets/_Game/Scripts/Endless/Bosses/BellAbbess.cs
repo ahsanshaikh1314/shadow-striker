@@ -37,8 +37,6 @@ namespace ShadowStrike.Endless
         private readonly List<Ring> _rings = new List<Ring>();
         private readonly List<GuardBase> _helpers = new List<GuardBase>();
         // How far a ring gets each way before something stops it. She never moves, so once a fight is enough.
-        private const int Ways = 180;
-        private readonly float[] _clear = new float[Ways];
         private System.Func<float, float> _clearAt;
         private float _next;
         private float _pair;
@@ -62,16 +60,7 @@ namespace ShadowStrike.Endless
             foreach (ArenaBell bell in bells) bell.Listening = true;
         }
 
-        private void Listen()
-        {
-            Vector3 from = Flat(transform.position) + Vector3.up;
-            for (int i = 0; i < Ways; i++)
-            {
-                Vector3 way = Quaternion.Euler(0f, i * 360f / Ways, 0f) * Vector3.forward;
-                _clear[i] = Physics.Raycast(from, way, out RaycastHit hit, RingEnd + 1f, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : RingEnd + 1f;
-            }
-            _clearAt = degrees => _clear[Mathf.RoundToInt(Mathf.Repeat(degrees, 360f) * Ways / 360f) % Ways];
-        }
+        private void Listen() => _clearAt = Shadows(transform.position, RingEnd + 1f);
 
         protected override IEnumerator Fight()
         {

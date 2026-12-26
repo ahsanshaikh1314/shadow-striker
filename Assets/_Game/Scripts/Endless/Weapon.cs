@@ -26,17 +26,17 @@ namespace ShadowStrike.Endless
             new Weapon
             {
                 Name = "KATANA", Feel = "SWIFT", DashShare = 0.25f,
-                Text = $"Dash through foes to {Number("dash again")}"
+                Text = $"Dash through guards to {Number("recharge")} faster"
             },
             new Weapon
             {
                 Name = "TWIN FANGS", Feel = "ASSASSIN", Damage = 0.7f, Ambush = 4f, WindUp = 0.55f, Recovery = 0.6f,
-                Text = $"Fast. {Number("x4")} ambush damage"
+                Text = $"Fast strikes, {Number("x4")} ambush damage"
             },
             new Weapon
             {
                 Name = "NODACHI", Feel = "BRAWLER", Damage = 1.35f, Ambush = 1.5f, WindUp = 1.6f, Recovery = 1.15f, Reach = 0.3f, Arc = 2.2f,
-                Text = $"Slow. Cuts {Number("everyone")} ahead"
+                Text = $"Slow, but cuts {Number("everyone")} in front"
             }
         };
 

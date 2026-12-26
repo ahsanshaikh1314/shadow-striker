@@ -36,6 +36,7 @@ namespace ShadowStrike.Endless
 
         private readonly List<Charged> _charged = new List<Charged>();
         private Lightning _lightning;
+        private StormPad _on;     // the dais he stands on, lit while he does
         private int _blinks;
         private int _nextCharged;
 
@@ -82,6 +83,27 @@ namespace ShadowStrike.Endless
             CharacterVfxHelper.SpawnSmokePuff(transform.position, spark, 10, 0.6f);
             transform.position = new Vector3(to.position.x, transform.position.y, to.position.z);
             CharacterVfxHelper.SpawnSmokePuff(transform.position, spark, 10, 0.6f);
+            Leave();
+            _on = to.GetComponent<StormPad>();
+            if (_on != null) _on.Wake(_lightning);
+        }
+
+        private void Leave()
+        {
+            if (_on != null) _on.Rest();
+            _on = null;
+        }
+
+        protected override void CompleteKill()
+        {
+            Leave();
+            base.CompleteKill();
+        }
+
+        protected override void OnResetGuard()
+        {
+            Leave();
+            base.OnResetGuard();
         }
 
         private IEnumerator Bolts()

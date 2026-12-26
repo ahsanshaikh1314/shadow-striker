@@ -8,6 +8,7 @@ namespace ShadowStrike.Endless
         // Numbered anew when the rooms were rebuilt: distances from the old corridors do not compare.
         private const string Prefix = "ShadowStrike_Endless2_";
         private const string BestDistanceKey = Prefix + "BestDistance";
+        private const string BestHardKey = Prefix + "BestHard";
         private const string BestKillsKey = Prefix + "BestKills";
         private const string BestBossesKey = Prefix + "BestBosses";
         private const string BestZoneKey = Prefix + "BestZone";
@@ -20,6 +21,8 @@ namespace ShadowStrike.Endless
         public static readonly string[] Bosses = { "IRON SHOGUN", "CRESCENT TWINS", "BELL ABBESS", "STORM CALLER", "PUPPETEER" };
 
         public static int BestDistance => PlayerPrefs.GetInt(BestDistanceKey, 0);
+        /// <summary>The furthest a run in hard mode has gone. Such a run counts toward the other records too.</summary>
+        public static int BestHardDistance => PlayerPrefs.GetInt(BestHardKey, 0);
         public static int BestKills => PlayerPrefs.GetInt(BestKillsKey, 0);
         public static int BestBosses => PlayerPrefs.GetInt(BestBossesKey, 0);
         public static int BestZone => PlayerPrefs.GetInt(BestZoneKey, 0);
@@ -58,7 +61,7 @@ namespace ShadowStrike.Endless
 
         public static void Reset()
         {
-            foreach (string key in new[] { BestDistanceKey, BestKillsKey, BestBossesKey, BestZoneKey }) PlayerPrefs.DeleteKey(key);
+            foreach (string key in new[] { BestDistanceKey, BestHardKey, BestKillsKey, BestBossesKey, BestZoneKey }) PlayerPrefs.DeleteKey(key);
             foreach (string boss in Bosses) PlayerPrefs.DeleteKey(BossKey + boss);
             foreach (Weapon weapon in Weapon.All) PlayerPrefs.DeleteKey(WeaponKey + weapon.Name);
             for (int i = 0; i < Nightmares.Told; i++)
@@ -89,6 +92,12 @@ namespace ShadowStrike.Endless
             if (weapon != null) Raise(WeaponKey + weapon.Name, distance);
             PlayerPrefs.Save();
             return newRecord;
+        }
+
+        public static void RecordHard(int distance)
+        {
+            Raise(BestHardKey, distance);
+            PlayerPrefs.Save();
         }
 
         private static void Raise(string key, int value)

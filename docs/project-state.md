@@ -23,7 +23,8 @@ What is in it:
 | Cards: 53 plus 11 fusions, 8 relics, 4 dash forms | built; the 20 newest have never been played | [endless.md](endless.md) |
 | Saved runs (CONTINUE), records, buff tree | built | [endless.md](endless.md) |
 | Characters, rooms, land round the rooms, effects, UI | built | [asset-generation.md](asset-generation.md) |
-| Settings: volumes, vibration, shake, glow, 60 frames, floor shine, front strikes | built | [player.md](player.md) |
+| Settings: volumes, vibration, shake, glow, 60 FPS, floor shine | built | [player.md](player.md) |
+| Hard mode, phone Back, buffs in the pause menu, low-health warning | built, only compiled | [endless.md](endless.md), [player.md](player.md) |
 | Tutorial (`Tutorial.unity`), for a player who has never run | built, never played | [player.md](player.md) |
 | Campaign (15 levels) | on hold and hidden from the menu (`ShowCampaign` in `ShadowStrikeUIBuilder`); shares the pieces, not played since the overhauls | [levels.md](levels.md) |
 
@@ -40,7 +41,7 @@ Do not reverse these without being asked.
 - **Builds matter.** The owner likes cards that feed one another (their example: Thunder Step with a short dash cooldown and extra dashes) and wants more of that.
 - **Upgrades are rare and felt**, not constant.
 - **Bosses must be a real fight:** high health and no stun-locking (2026-12-26).
-- *Front strikes* is a trial the owner wants to compare; it is off by default until they decide.
+- **Strikes land from front and back by default; HARD mode is back only (2026-12-26).** Strikes are quick: the first almost at once.
 - Joystick movement; kills are automatic. No instant-death guards or lasers.
 - The super meter fills only from kills nobody noticed. The chime is aimed by dragging.
 - Subtle warnings and sight cones; the screen must not fill with red. Thunder attacks that are obvious by themselves get no floor mark.
@@ -58,7 +59,7 @@ Do not reverse these without being asked.
 
 ## Open items and risks
 
-- Balance: nothing has been balanced from long play. Newest and least known: boss health and guard window, the 20 synergy cards (Glass Cannon with Lucky Edge, stacked dash cards), Nightmare, front strikes.
+- Balance: nothing has been balanced from long play. Newest and least known: boss health now that bosses can be hit from the front and more often, guards in normal mode, the 20 synergy cards (Glass Cannon with Lucky Edge, stacked dash cards), Nightmare.
 - Never played by script or hand: most new boss moves, the Shogun's wider body against pillars, several card effects.
 - The new floor shader reads about nine textures a pixel; its cost on a phone is unmeasured.
 - Never run on a phone; no Android APK has been made. Bloom costs about 4 ms a frame on a laptop Intel UHD 620.

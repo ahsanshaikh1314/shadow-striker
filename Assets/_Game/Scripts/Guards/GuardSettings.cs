@@ -28,7 +28,7 @@ namespace ShadowStrike.Guards
         [Header("Auto-Kill")]
         [Min(0.5f)] public float killRange = 1.5f;
         [Range(-1f, 0f)] public float backArcDotThreshold = -0.3f;
-        [Min(0f)] public float killWindUpDuration = 0.18f;
+        [Min(0f)] public float killWindUpDuration = 0.06f;
 
         [Header("Sentinel Awareness")]
         [Min(0.05f)] public float meterFillRate = 0.5f;

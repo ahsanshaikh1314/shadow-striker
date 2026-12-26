@@ -11,7 +11,7 @@ namespace ShadowStrike.Endless
     {
         private const float Share = 1.5f;
 
-        public override string Text(int rank) => "Your smoke poisons";
+        public override string Text(int rank) => "Smoke from your kills is poisonous";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -29,7 +29,7 @@ namespace ShadowStrike.Endless
 
         private bool _was;
 
-        public override string Text(int rank) => "Reappear with lightning";
+        public override string Text(int rank) => "Lightning bursts when Vanish ends";
 
         public override void Tick(float deltaTime)
         {
@@ -49,7 +49,7 @@ namespace ShadowStrike.Endless
 
     public sealed class MirrorCounter : Card
     {
-        public override string Text(int rank) => $"Decoys counter for {Number("x3")}";
+        public override string Text(int rank) => $"Guards who attack your decoy take {Number("x3")} damage";
         public override void Apply(RunModifiers mods) => mods.MirrorCounter = true;
     }
 
@@ -60,7 +60,7 @@ namespace ShadowStrike.Endless
 
         private float _left;
 
-        public override string Text(int rank) => "Strikes recharge your dash";
+        public override string Text(int rank) => "Hits in a row recharge your dash";
 
         public override void Landed(in Blow blow)
         {
@@ -75,7 +75,7 @@ namespace ShadowStrike.Endless
     {
         private const float Reach = 12f;
 
-        public override string Text(int rank) => "The crow's kill poisons the room";
+        public override string Text(int rank) => "Kill the marked guard to poison all nearby";
 
         public override void Killed(GuardBase guard, bool ambush)
         {
@@ -97,7 +97,7 @@ namespace ShadowStrike.Endless
 
         private int _shield;
 
-        public override string Text(int rank) => $"Hits heal {Number(Heal)}, spare turns to shield";
+        public override string Text(int rank) => $"Strikes heal {Number(Heal)}. Extra healing becomes shield";
 
         public override void Landed(in Blow blow)
         {

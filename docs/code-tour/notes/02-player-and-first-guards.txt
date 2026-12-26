@@ -1,0 +1,169 @@
+@@ Player/PlayerController.cs
+@ Your ninja: moving, hiding, getting hurt, healing and animations.
+## PlayerController
+This is **your ninja**. It reads the joystick and moves the body, keeps track of health, knows when you are hidden, handles poison and short moments of safety, and tells the animation system what pose to show.
+~ Think of it as the ninja's own brain and body: it feels the hits and moves the legs.
+* joystick: where your thumb is pushing.
+* _currentHP: your health right now (0 means down).
+* _hidingOverlapCount: how many hiding spots you are touching (you're hidden if it's more than zero).
+* _invincibilityTimer: seconds of safety after being hit.
+- UseModel: A skin swaps in a different model; this tells the controller to animate that one instead.
+- Awake: First setup: grabs the physics body and capsule, makes the capsule *frictionless* (so you slide along walls instead of sticking), stops it falling or tipping over, and remembers the starting spot.
+- OnEnable: Starts listening for "level won" and "level lost".
+- OnDisable: Stops listening when switched off.
+- Start: Signs up to be rewound on restart and resets itself.
+- Update: Every frame: reads the joystick (ignored while a menu is open), counts down the safety timers, applies poison, flashes you if you were hurt and updates the animation.
+- FixedUpdate: The physics step (runs at a steady rate): turns smoothly toward the stick and moves at your walking speed times any speed bonus. Does nothing while a dash is carrying you.
+- SetJoystick: Gives the player a different thumbstick to listen to.
+- SetSpinning: Used by the Whirlwind: holds a swinging pose and stills the legs while the body spins.
+- GrantInvincibility: Makes you untouchable for some seconds (never shortens what you already have).
+- Dodge: Like invincibility but without the red flashing: used by the dash.
+- ApplyPoison: Starts poison damage that ticks over time. A new dose replaces the old one, and poison never takes your last health point.
+- CurePoison: Removes all poison from you.
+- TickPoison: Each frame, saves up fractions of poison damage and takes whole points once they add up.
+- EnterHidingSpot: You stepped into a hiding spot: poison is cured and the "how many spots" counter goes up.
+- ExitHidingSpot: You left a hiding spot: the counter goes down.
+- TakeDamage: The main way you get hurt: ignored if you're safe or a menu is open; otherwise scales the damage by endless-mode rules, lets cards soften it and takes the health.
+- TakeStormDamage: Damage from the storm. It ignores the short safety after an ordinary hit and doesn't make you flinch, but it does nothing just after a card has saved your life.
+- LoseHealth: Actually removes health. If it would finish you, a card may rescue you (also curing poison and keeping you safe for a moment). Then it announces the hit, flinches and puffs red smoke. At zero health you fall and the referee is told you failed.
+- Heal: Cures poison and gives health back, up to the maximum, with a green puff.
+- PlayKillStrike: The finishing move: turns to face the target, plays one of three strike animations in turn and draws a slash.
+- ApplyMaxHPDelta: Raises or lowers your *maximum* health (cards and level-ups), optionally healing the same amount.
+- RestoreHealth: Puts your health back exactly as it was in a saved run.
+- TeleportTo: Jumps you instantly to a spot (used by blinks and dashes).
+- ClearInput: Forgets the current stick push and stops you.
+- ResetState: Restart: full health, no poison, not hidden, back at the start with all animations reset.
+- HandleLevelCleared: When you win, stops the ninja and plays the victory pose.
+- HandleLevelFailed: When you lose, plays the falling-down animation.
+- UpdateHiddenState: Works out whether you are hidden; if that changed, puffs a little smoke, updates the animation and announces it.
+- UpdateInvincibilityVisual: Makes you blink red while you're safe after a hit.
+- ClearHitFlash: Removes the red flash after you were hit.
+- SetVisualVisible: Shows or hides your ninja's model.
+- UpdateAnimator: Tells the animator how fast you're moving (but not while a strike pose is being held).
+- HoldPose: Keeps a strike or flinch visible for a moment before the running animation takes over again.
+
+@@ Player/PlayerDash.cs
+@ Endless mode's dash: a quick burst, safe for a moment, that goes through guards.
+## PlayerDash
+The **dash** (only in endless mode). A quick burst the way your stick points. While dashing you can't be hurt, you slip *through* guards, but not through walls. If a guard is in the way, it lands you just behind them, ready to strike.
+~ Like a skateboard trick past someone: you zip by and end up at their back.
+* _spent: how many dashes are used up and recharging.
+* _wait: time until the next one is back.
+* Ended: an announcement "the dash just finished", with where it went and who it passed. Cards listen to it.
+- Wait01: A 0 to 1 number for the button's cool-down ring (0 means ready).
+- Charges: How many dashes are ready to use right now.
+- MostCharges: How many dashes you can hold: one plus any extra from cards.
+- CanDash: Can you dash now? Not mid-dash, a charge ready, alive and not casting a super.
+- Awake: Gets the other player parts, works out which collision layers are walls and guards, and makes a sound source and trail.
+- Start: Signs up with the referee, so a restart resets your dash.
+- OnDisable: If the script is switched off mid-dash, ends the dash cleanly.
+- Update: Recharges spent dashes, reads the space bar (for testing) and starts a dash if one was requested.
+- Press: The dash button was tapped. The press is remembered for 0.25 s, so tapping a bit early still works.
+- Refresh: Makes all your dashes ready at once.
+- Recover: Gives back one dash.
+- Shorten: Cuts the remaining cool-down (a reward from some cards).
+- Begin: Starts a dash: picks the direction and landing spot, starts the cool-down, turns guard collisions off, makes you untouchable, leans the body and starts the trail and sound.
+- FixedUpdate: Moves you toward the landing spot so you arrive exactly there, then announces that the dash ended.
+- Stop: Ends the dash and switches collisions back on.
+- PassWalls: Turns collisions with inner walls and glass off or on (the Phase Step form).
+- CanPhase: May this dash go *through* a wall? Only if it ends on open floor you could have walked to, and never through a sealed gate or the outside wall.
+- Landing: Works out where the dash comes down: shortened by walls (sliding along them if needed) and, with a guard in the way, ending just behind them.
+- Clear: Measures how far you can travel in a direction before bumping a wall, using invisible "feeler" rays.
+- CreateTrail: Makes the glowing streak that follows you when you dash.
+- ShiftOrigin: Moves a dash in progress along with the world in endless mode.
+- ResetState: Stops any dash and refills your dashes.
+
+@@ Player/PlayerSkin.cs
+@ Puts on the skin you chose.
+## PlayerSkin
+**Changes your ninja's outfit** to the skin you bought, before any other script has looked at the model. Skins only change looks.
+- Awake: Puts on the chosen skin and shows the right swords.
+- Wear: Swaps the old body model for the new one and copies the collision layer onto all its parts.
+
+@@ Player/PlayerSwords.cs
+@ Shows the right swords in your hands.
+## PlayerSwords
+A small helper that **shows the correct sword** in each hand: the katana, the twin fangs or the long nodachi, either as forged steel or as glowing "light blades" from the shop.
+- Show: Finds each hand's sword holder and turns on only the right model (and stretches the glowing blade to the right length).
+
+@@ Player/TopDownCameraFollow.cs
+@ The camera that follows you from above.
+## TopDownCameraFollow
+The **camera operator**: it looks down at an angle and smoothly follows you, shakes on impacts, widens its view on tall phones and leans back when the storm is close.
+* LookBack: 0 to 1, how much it should drop back to show the storm behind you.
+- Awake: At the start, finds the camera and the player to follow.
+- Start: Signs up for restarts and jumps straight to the right spot.
+- LateUpdate: After everything has moved: adjusts the zoom, glides toward the right position and adds any shake.
+- SetTarget: Tells the camera to follow something else.
+- ApplyOriginShift: When the world moves, moves the camera (and its remembered spot) with it so you don't see a jump.
+- ResetState: Snaps the camera straight back to its target.
+- Shake: Starts a shake of a given strength and length.
+- SnapToTarget: Jumps instantly to the right place with no gliding.
+- ApplyResponsiveFov: On narrow phones, widens the view so you still see the same width.
+- ComputeShakeOffset: A small random jiggle that fades away. It uses real time so it still shakes during a freeze-frame.
+- ComputeDesiredPosition: Trigonometry: from the tilt and distance, where the camera should sit (and farther back when looking behind).
+
+@@ Guards/AlarmNet.cs
+@ The shared alarm: a shout brings nearby guards, who hunt for you.
+## AlarmNet
+The **alarm system** shared by all guards. When a guard shouts, up to 4 guards within 10 m join the hunt and head for where you were last seen. The hunt lasts until nobody has seen you for 8 seconds (5 in endless).
+~ Like a neighbourhood watch phone tree: one call, and a few friends come running.
+* LastSeen: the last place anyone spotted you.
+* _timer: seconds of hunt left.
+- Active: Answers: is the alarm still ringing?
+- Remaining01: How much alarm time is left, from 1 to 0 (for on-screen bars).
+- Duration: How long the hunt lasts: 5 s in endless, 8 s otherwise.
+- Reset: Turns the alarm off.
+- Raise: A shout! Restarts the timer, stores where you were seen, recruits up to 4 nearby guards and announces the alarm if it's new.
+- Report: A hunting guard can see you: keep the alarm going and update your location.
+- Tick: Every frame, counts the alarm down until it stops.
+- ShiftOrigin: Moves the remembered location along with the world.
+
+@@ Guards/AlertMarkVisual.cs
+@ The "!" above a guard's head.
+## AlertMarkVisual
+The **"!"** that pops up over a guard who just spotted you, then disappears.
+- Show: Makes the "!" appear above a guard's head, restarting its little bounce.
+- LateUpdate: Makes it face the camera, pop from big to normal size and hide after 0.9 seconds.
+
+@@ Guards/AttackTelegraph.cs
+@ Warning shapes painted on the floor before an attack lands.
+## AttackTelegraph
+The **warning shapes** on the floor (a lane, a circle, a wedge or part of a ring) that show where an attack is about to hit, so you have time to move.
+~ Like the shadow under a falling object in a video game.
+* _mesh: the shape being drawn, rebuilt each time.
+- AttackTelegraph: Runs once, before anything else in this class is used: it prepares shared numbers for drawing the warning shapes.
+- BuildFanTriangles: Works out which corners make each triangle of a pie-slice shape.
+- BuildBandTriangles: Works out the triangles of a ring-shaped strip.
+- Create: Makes a new warning object with a chosen colour, hidden until used.
+- IsShown: Answers: is this warning shape visible right now?
+- Wear: Changes its colour (for shared shapes such as bomb circles).
+- Hide: Hides the warning shape.
+- Lane: Draws a long rectangle: "a shot or charge is coming along this line".
+- Wedge: Draws a pie slice: "a swing will hit everything in this angle".
+- Disc: Draws a full circle (a pie slice all the way round).
+- Band: Draws part of a ring between two distances, optionally cut short where walls block it.
+- Show: Places the finished shape on the floor and turns it on.
+
+@@ Guards/Bomb.cs
+@ A thrown bomb: a circle warns, then it blasts everyone nearby.
+## Bomb
+A **thrown bomb**. It flies in an arc while a circle on the floor shows where it will land, then explodes, hurting you *and* other guards that no wall protects. Used bombs are kept in a pool and reused.
+~ A water balloon: you see it coming, and whoever's inside the splash circle gets wet.
+* Pool: spare bombs waiting to be reused.
+* Live: bombs currently in the air.
+- Clear: Empties the store of spare bombs when the game starts.
+- Throw: Takes a spare bomb (or makes one), sets its start, target, fuse, size and damage, and shows the warning circle.
+- Create: Builds a brand-new bomb ball and its warning circle.
+- DespawnAll: Puts every flying bomb away, for example when the level restarts.
+- ShiftOrigin: Moves flying bombs with the world in endless mode.
+- Update: Flies along the arc (landing at 70% of the fuse) and explodes when the fuse ends.
+- Explode: Smoke and a floor flash; then hurts you if you're inside and not behind a wall, hurts guards too, and puts the bomb away.
+- Caught: Is a position inside the blast circle, with no wall between it and the bomb?
+- Despawn: Hides the bomb and keeps it as a spare.
+
+@@ Guards/BomberGuard.cs
+@ A gunner who throws bombs instead of bullets.
+## BomberGuard
+A **gunner that lobs bombs**. It is a *child class* of [[GunnerGuard]]: it inherits everything a gunner does and only changes what happens when it "fires".
+- FireAt: Throws one or more bombs in a row across your path (more in Nightmare). It won't throw if you're too close, or it would blow itself up.

@@ -263,6 +263,7 @@ namespace ShadowStrike.Endless
 
         public int Soak(int damage)
         {
+            for (int i = 0; i < _cards.Count; i++) _cards[i].Struck();
             for (int i = 0; i < _cards.Count && damage > 0; i++) damage = _cards[i].Soak(damage);
             return damage;
         }

@@ -1,0 +1,51 @@
+@@ Editor/ShadowStrikeAssetBuilder.cs
+@ Creates the game's materials, data files and prefabs from code.
+## ShadowStrikeAssetBuilder
+The **main factory** (editor only). It creates the colour palette, materials, meshes, guard stat cards, weapons, and every *prefab*: player, all guard types, turret, lasers, hiding spot, projectiles and the HUD.
+~ Like a toy factory: one button press and every toy is made fresh from the instructions.
+Never hand-edit what it makes: change this code and rebuild.
+* PaletteColors: the 16 colours almost everything is painted with.
+- BuildAllAssetsAndPrefabs: Menu command: **builds everything** above, in order.
+- EnsureDirectories: Creates all the folders the asset builder writes its files into.
+- EnsureFolder: Creates one folder in the project, if it is not there yet.
+- CreatePaletteTexture: Paints a 4x4 colour grid picture (optionally recoloured per zone).
+- CreateLitMaterial: Makes the material that walls and floors are painted with, using a small colour chart (a palette) and an optional grime tint.
+- CreateSightMaterial: A see-through material for cones and warnings.
+- CreateUnlitMaterial: Makes a plain material in one colour that ignores light and shadow, so it can look like it glows. It can be see-through.
+- SoftSpot: A soft round blob picture (shadows, light pools).
+- CreatePaletteMeshes: Makes simple shapes that sample one palette colour.
+- SavePalettePrimitiveMesh: Saves a simple shape (cube, ball and so on) as a file, painted with one colour from the chart.
+- LoadMesh: Loads one of the saved shapes by its name.
+- CreateOrUpdateGuardSettings: Writes a guard's "stat card" file: how far it sees, how fast it walks and so on, with different numbers for gunners and bosses.
+- CreateOrUpdateHunterSettings: Writes the hunter's stat card: a gunner's card with the hunter's own sight and movement numbers.
+- CreateOrUpdateWeaponSettings: Writes a weapon's "stat card" file, which says how its shots behave.
+- CreateOrUpdateLevelRegistry: Writes the file that lists all the campaign levels in order.
+- BuildProjectilePrefab: Models a shot (bullet, arrow, dart, bolt or blade) with a trail.
+- TrailMaterial: Makes the soft, fading streak used for trails behind moving things.
+- BuildSkinPrefab: Builds the ready-made model of the player wearing one of the skins.
+- CreateCloakMaterial: Makes the see-through "ghost" material used when something is cloaked.
+- BuildPlayerPrefab: Assembles the player: body, physics, animations, abilities, ghost look and skins.
+- BuildSentinelPrefab: Assembles a Warden (or Warden boss) with its suspicion meter.
+- BuildGunnerPrefab: Puts together a shooting guard from all its parts: the same recipe makes the gunner, the hunter and the gunner boss.
+- AddGuardExtras: Adds hit pips, champion ring and warning material.
+- KindSettings: Makes the stat card for a special enemy type.
+- KindWeapon: Makes the stat card for one kind of enemy shot: how much it hurts and how fast it flies.
+- BuildSpecialGuards: Creates sniper, lookout, spitter, bomber, ninja, reaver, gatling and demolisher.
+- BuildSpecialGuard: Assembles one of them with a coloured marker.
+- SetToughness: Gives a placed guard extra hits (and makes it bigger).
+- CreateSwitch: Builds a switch that turns turrets off, with glowing wires running to each of them.
+- Wire: Draws one straight piece of wire on the floor.
+- FlatBlock: Creates a flat box just for looks: nothing bumps into it.
+- BuildTurretPrefab: Puts together the spider turret: its model, its sight and its shooting brain.
+- BuildTurretPrefab/Paint: Picks the colour for each part of the spider model: dark parts, lighter parts and glowing eyes.
+- CreateGuardShell: The common body of every guard (collider, eyes, model, shadow, cone, ring).
+- CreateRing: Makes a flat ring on the floor that gently pulses, used to mark targets and spots.
+- CreateAlertMark: Makes the "!" that floats above a guard's head.
+- BuildLaserPrefab: Puts together a laser beam: its posts, the glowing line and the part that hurts you. It can also be a sweeping one.
+- BuildHidingSpotPrefab: Puts together a steam vent you can hide in, with its ring on the floor.
+- CreateMeshPart: Adds one simple shape with a material to an object being built.
+- CreateBlobShadow: Puts a soft dark circle under a character, a cheap pretend shadow.
+- GetOrCreateTmpFont: Creates the game's font the first time, and hands it over after that.
+- CreateWhiteSprite: Makes a plain white picture, used as the raw material for bars and panels on screen.
+- SetLayerRecursive: Puts an object and everything inside it on one "layer" (a group that physics and cameras treat alike).
+- Hex: Turns a colour code like "#3A2F40" into a colour Unity understands.

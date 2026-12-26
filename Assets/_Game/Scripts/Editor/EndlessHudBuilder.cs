@@ -167,8 +167,9 @@ namespace ShadowStrike.Editor
                     words.rectTransform.offsetMax = new Vector2(-36f, up + tall * 0.5f);
                     return words;
                 }
-                names[i] = Row("Name", 60f, UITheme.Text, 42f, 74f);
-                texts[i] = Row("Text", 42f, UITheme.Muted, -30f, 60f);
+                names[i] = Row("Name", 58f, UITheme.Text, 44f, 70f);
+                texts[i] = Row("Text", 38f, UITheme.Muted, -36f, 90f); // two lines when it needs them
+                texts[i].textWrappingMode = TextWrappingModes.Normal;
                 tags[i] = Row("Tag", 26f, UITheme.Text, 102f, 34f);
                 tags[i].alignment = TextAlignmentOptions.Right;
                 tags[i].characterSpacing = 10f;
@@ -230,6 +231,7 @@ namespace ShadowStrike.Editor
             TMP_Text about = Words("About", page, string.Empty, 40f, UITheme.Text, Center, new Vector2(0f, -450f), new Vector2(940f, 190f));
             about.lineSpacing = 16f;
             Button go = Chief("FaceItButton", page, "FACE IT", Center, new Vector2(0f, -690f), new Vector2(620f, 160f));
+            GoesBack(go, 30);
 
             // Each part lands after the one before.
             float wait = 0.12f;
@@ -282,6 +284,7 @@ namespace ShadowStrike.Editor
             Set(summary, "beats", beats);
 
             Button onward = Chief("Way", card, "CONTINUE", Bottom, new Vector2(0f, 84f), new Vector2(640f, 160f));
+            GoesBack(onward, 30);
             Set(hud, "summaryRoot", page.gameObject);
             Set(hud, "summaryPage", summary);
             Set(hud, "summaryButton", onward);

@@ -48,7 +48,7 @@ namespace ShadowStrike.Endless
                 bool reached = deepest >= rank;
                 nightmareFaces[i].color = reached ? Color.white : new Color(0.17f, 0.15f, 0.18f, 1f);
                 int visits = EndlessProgress.NightmareVisits(rank), fallen = EndlessProgress.NightmareBosses(rank);
-                string tally = visits > 0 ? $"REACHED x{visits}   BOSSES {fallen}" : "REACHED";
+                string tally = visits > 0 ? $"REACHED {visits}x  -  BOSSES BEATEN {fallen}" : "REACHED";
                 if (reached && rank == Nightmares.Told && deepest > rank) tally += $"   DEEPEST {Nightmares.Roman(deepest)}";
                 nightmareStates[i].text = reached ? tally : $"REACH ZONE {EndlessZones.Themes.Length + rank}";
                 nightmareStates[i].color = reached ? UITheme.Gold : UITheme.Muted;

@@ -1,0 +1,304 @@
+@@ Endless/RoomFiller.cs
+@ Decides which guards and dangers fill each room.
+## RoomFiller
+The **casting director** of a room. Each room has a *budget of points* that grows as you go; it "spends" them on guards, armour and champions for the marked spots, so the same room is never the same twice. It uses no Unity objects, so a test program can check thousands of rooms quickly.
+~ Like a shopping trip with pocket money: ninjas cost more than wardens.
+- Points: The budget for room N: from 5 points up to 14.
+- Cost: How many "points" a guard kind costs from a room's budget.
+- Share: Opening rooms and gauntlets get a smaller budget of guards.
+- Limit: The most of each kind in one room (only 1 sniper, 1 bomber...).
+- Guards: **Chooses the guards:** champions first, then ordinary guards while points last, some in armour, extra champions in Nightmare.
+- Toughen: In Nightmare, swaps some guards for heavier versions.
+- Heavier: Which heavier guard replaces a given one at a Nightmare rank.
+- Order: Makes the "order form" for one spot: kind and starting point.
+- Pick: A weighted random choice of which kind stands on a spot (newcomers of the zone are more likely).
+- MayStand: Answers: could this kind of guard ever be placed on this spot?
+- Weight: How likely a guard kind is to be chosen for a type of spot.
+- Letter: The letter that stands for a guard kind in floor plans.
+- Hazards: Picks which marked dangers are switched on in this zone.
+
+@@ Endless/RoomTypes.cs
+@ The basic words of endless rooms: kinds, slots, themes.
+## RoomKind
+The room types: Opener, Stealth, Fork, Gauntlet, Elite, Shrine, Boss.
+## SlotType
+Kinds of guard spot: walking, standing, long-range or champion.
+## HazardType
+Dangers: Beam, Sweep, Turret, Pool, Glass.
+## RewardType
+Prizes: Heal, Experience, RareCard, Focus (full super), School (cards of one school).
+
+## RoomSlot
+A **marked spot** in a room where a guard may stand, with its patrol path or look directions.
+
+## GuardOrder
+The **order form** for one guard: where, what kind, armour or champion, and where on its route it starts.
+- Walks: Answers: does this guard walk a patrol route?
+- Route: Its path, starting from its starting point (maybe backwards).
+- Yaw: The direction the guard faces at the start: along its route, or one of the spot's directions.
+- Headings: The turns a standing guard looks through, so it can look around.
+- Facings: Adjusts turns of exactly half a circle so it always turns the same way.
+
+## ZoneTheme
+A zone's name, its **new enemies** and its **dangers**.
+- ctor: Stores the name, number of hazards, newcomers and hazard types.
+
+## EndlessZones
+The **five zones** and helpers about them.
+- IsNightmare: Answers: is this zone beyond the fifth, the harder repeats?
+- NightmareRank: 0 before Nightmare, then 1 for the first repeat zone, 2 for the next, and so on.
+- KindsIn: All enemy types met by this zone (newcomers stay forever after).
+
+@@ Endless/RunSave.cs
+@ A run put by, so you can continue later.
+## RunSave
+A **bookmark for your run**: room, health, supers, cards, level and storm, stored on the device. Only one is kept, and it's deleted when the run ends.
+* Resume: set by the menu when you press CONTINUE.
+- Exists: Answers: is there a saved run to continue?
+- Load: Reads the saved run from the phone, ignoring broken or old-version saves.
+- Write: Saves this run to the phone.
+- Clear: Deletes the saved run.
+- ResetStatics: Forgets the "resume" request when the game starts.
+
+@@ Endless/RunStats.cs
+@ Remembers what hurt you last.
+## RunStats
+Notes **what hurt you last** so the summary can say "by LASER".
+- Clear: Forgets what hurt you last.
+- Listen: Starts or stops watching for damage, to remember what hurt you.
+- Taken: Remembers the label of the latest damage.
+- Poisoned: Remembers that poison hurt you.
+
+@@ Endless/RunSummaryPage.cs
+@ The end-of-run screen.
+## RunResult
+The numbers of a finished run: distance, zone, kills, bosses, coins and what felled you.
+- IsRecord: Answers: did this run beat your best distance?
+## RunSummaryPage
+The **end-of-run screen**: the distance counts up, then each number lands with a little pop and sound.
+- Fill: Takes the run's results and writes them onto the summary page.
+- OnEnable: When the summary page opens, restarts its counting-up animation.
+- Update: Every frame, moves the summary page's animation on.
+- Show: Draws the counting number, the progress bar and the popping-in figures.
+
+@@ Endless/SealPlate.cs
+@ A golden plate that opens the gate quietly.
+## SealPlate
+A **golden floor plate**: step on it and the gate opens, a sneaky alternative to defeating guards.
+- Awake: At the start, finds the player.
+- Rearm: Makes the floor plate ready to be stepped on again.
+- Light: Changes the plate's and wire's colour.
+- Update: Every frame, notices if you step onto the plate, and presses it.
+
+@@ Endless/ShadowStormController.cs
+@ The storm chasing you north.
+## StormStage
+The storm's four moods: Rising Wind, Downpour, Black Lightning and The Maw.
+
+## ShadowStormController
+The **storm that hunts you**. It creeps up the corridor at a pace set by each room, never falls too far behind, and grows angrier the longer a zone takes (bolts, then surges). Kills push it back; alarms pull it closer. In a boss fight it becomes a shrinking ring.
+~ Like a rising tide behind you: keep moving, and you're fine.
+* StormFrontZ: how far north the front has reached.
+* _zoneClock: time spent in this zone.
+- Gap: How far the storm's front is behind you: your safe distance.
+- RingActive: Answers: has the storm turned into a shrinking ring for a boss fight?
+- Distance: How much safe ground is left, to the storm front or to the ring's edge.
+- RingRadius: The current size of the boss ring, which shrinks over time.
+- Room: The number of the room you are in.
+- Zone: Which zone you are in.
+- Speed: Metres per second it advances: room length ÷ a quick crossing time × slack.
+- SecondsToNextStage: How long until the storm gets worse.
+- Awake: At the start, finds the player and the room streamer.
+- OnEnable: Starts listening for takedowns, alarms and called bolts.
+- OnDisable: Stops listening and clears away any waiting bolts.
+- Update: **Each frame:** ring shrinking or the front advancing, bolts falling, hurting you if caught, and reporting to the screen.
+- UpdateStage: Announces and moves to the next stage in time.
+- Advance: Moves the front forward, with surges at the worst stage.
+- Bolts: Drops lightning (near the front, later right on you).
+- Bolt: Marks a circle on the floor, then strikes it with lightning a moment later.
+- HandleBoltLanded: Thunder effect, and tells cards a bolt landed.
+- PlayerBolt: Lightning *you* call (from cards): it harms no one by itself.
+- Hurt: While the storm has caught you, hurts you every half second.
+- PlayerCaught: Answers: are you inside the storm (behind the front or outside the ring)?
+- LateUpdate: At the end of each frame, updates the clouds, rain and storm sounds.
+- Flat: Drops the height from a position.
+- Danger: Turns distance into a danger score from 0 (far away) to 1 (almost on you).
+- Report: Ten times a second, tells the screen about the storm.
+- BeginRing: For a boss fight, the storm stops chasing from behind and closes in as a ring from every side.
+- EndRing: After a boss falls, removes the ring, holds the storm for a rest and starts it over, gentle again.
+- Store: Writes the storm's clock and stage into the run's save.
+- Restore: Puts the storm back as it was in a saved run.
+- ResetStage: Returns the storm to its gentlest stage, "Rising Wind".
+- LurchForward: An alarm: jump closer (never right onto you).
+- PushBack: Pushes the storm front back some metres, as a reward for a takedown.
+- AdvanceTo: Moves the storm up to at least this point, for example when rooms behind are removed.
+- Hold: Keeps the storm still for some seconds, for example at a shrine.
+- SkipToNextStage: A testing cheat: jumps the storm to its next, worse stage.
+- ApplyOriginShift: When the endless world is moved back towards the centre, moves the storm and its bolts too.
+- ResetState: Puts the storm back to how it starts a run.
+- HandleGuardDefeated: A kill pushes it back (ambush more, champion most).
+- HandleAlarm: When an alarm goes off, the storm leaps forward and a warning message appears.
+
+@@ Endless/ShrineRoom.cs
+@ A quiet room offering one of three gifts.
+## ShrineRoom
+A **rest stop before the boss**. The storm waits while you pick one gift: health, a stronger card (or XP), or a new dash style (or a full super).
+- Awake: At the start, finds the progression, the storm and the run manager.
+- Begin: Sets up a fresh shrine: nothing chosen and no offers left over.
+- Welcome: Holds the storm and lays out the three prizes.
+- Take: Gives you the simple prize you picked, then finishes the shrine.
+- Finish: Marks that you have chosen and makes the other offers vanish in a puff.
+
+@@ Endless/SmokeCloud.cs
+@ Smoke you can hide in.
+## SmokeCloud
+A **cloud of smoke** (from a card) that works as a temporary hiding spot.
+- Create: Builds a reusable cloud with a hiding area and smoke effect.
+- Spread: Places the smoke cloud at a spot for some seconds: you can hide inside it.
+- Clear: Removes the smoke and puts anyone hiding in it back in the open.
+- Update: Every frame, counts down and thins the smoke until it is gone.
+
+@@ Endless/StormStrike.cs
+@ One lightning bolt: warning circle, then strike.
+## StormStrike
+**One lightning bolt.** It draws a circle that fills as a countdown, then strikes; used bolts are reused.
+- ResetStatics: Empties the store of spare bolts when the game starts.
+- Call: Starts a bolt at a spot with a delay, size and damage.
+- ClearAll: Removes every bolt that is waiting to strike.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves waiting bolts along.
+- Create: Builds one bolt: its warning circle, countdown ring and the lightning beam.
+- Update: Fills the countdown circle, then strikes and fades.
+- Land: The strike: flash, hurt you if inside (unless a card protects you), then tell whoever asked.
+- Retire: Hides a finished bolt and keeps it as a spare.
+
+@@ Endless/StormVisuals.cs
+@ What the storm looks and sounds like.
+## StormVisuals
+The storm's **special effects**: layered clouds, a glowing edge, rain, wind, thunder, and leaning the camera back as it nears.
+- Awake: At the start, builds the storm's clouds, glowing edge, rain and sounds.
+- OnDisable: When switched off, lets the camera look normally again.
+- Thunder: A lightning flash, a thunder crack and a little camera shake.
+- Flash: Makes the storm's edge blink for a while, to warn of a surge.
+- Show: Positions and animates everything each frame.
+- ShapeRing: Redraws the ring of storm clouds at its new size.
+- SetRing: Moves the points of a ring shape to a new inner and outer size.
+- Part: Creates one visible piece of the storm, such as a layer of cloud.
+- WallMesh: The flat strip used for a layer of storm cloud.
+- EdgeMesh: The thin glowing line along the storm front.
+- Flat: Makes a flat rectangle shape between two points.
+- RingMesh: Makes an empty ring shape, to be sized later.
+- Source: Creates a sound player for one storm sound, looping or not.
+- CreateRain: Builds the falling rain effect.
+
+@@ Endless/Weapon.cs
+@ The three swords you can choose.
+## Weapon
+The **three swords**: Katana (quick, dashes recharge faster through foes), Twin Fangs (fast, huge ambush damage) and Nodachi (slow, hits everyone in front). Each is a bundle of numbers.
+- Number: Colours a number gold in the sword's description.
+- ShowIn: Puts this sword into your character's hands.
+- Apply: Writes the sword's numbers (damage, ambush bonus, speed, reach) onto the run's rule sheet.
+
+@@ Endless/XpOrbs.cs
+@ Glowing experience orbs.
+## XpOrbs
+**XP you can see**: orbs burst out of fallen guards, hang a moment, then zoom to you, each landing with a higher note. XP counts only when an orb arrives.
+~ Like collecting sparkly coins with a rising "ding, ding, ding".
+* Collected: the announcement "this much XP arrived".
+- InFlight: How much XP is still flying towards you.
+- Awake: At the start, finds the player and adds a sound player.
+- Burst: Throws out several orbs sharing a total worth.
+- ResetState: Puts all flying XP orbs away.
+- ShiftOrigin: When the endless world is moved back towards the centre, moves flying orbs too.
+- Update: Slows them, then pulls them in; on arrival, adds XP.
+- Chime: Plays the orb sound, a little higher each time you collect several in a row.
+- Create: Makes one new XP orb.
+- Retire: Hides an orb and keeps it as a spare.
+
+@@ Endless/Cards/BladeCards.cs
+@ The Blade school: for open fights.
+## KeenEdge
+Blade card: **more damage** each rank.
+- More: Works out the extra damage: 40% more for each rank.
+- Text: Writes the card's words: how much extra damage you get at that rank, such as "+80% damage".
+- Apply: Adds the card's extra damage to the run's rules.
+
+## Flow
+Blade card: **quick hits build up** damage.
+- Text: Writes the card's words: each quick hit adds a bit more damage, up to a limit.
+- Landed: A hit: one more stack (up to the limit), and restart the 5 s window.
+- Tick: Every frame, counts down. If you don't hit again in time, the stacked bonus is lost.
+- Live: Adds the current stack bonus to your strikes.
+- StatusKey: A number that changes when the screen text should update.
+- Status: The text shown on screen while it is working, such as "FLOW x3 +54%".
+
+## Cleave
+Blade card: your strike **also cuts guards nearby**.
+- Reach: How far the extra cut reaches around your target; further at higher ranks.
+- Text: Writes the card's words: your strikes also cut everyone close to the target, within a number of metres.
+- Landed: After a hit, slashes all others within reach.
+
+## Relentless
+Blade card: **extra strikes on a reeling guard** before it's thrown clear.
+- Text: Writes the card's words: how many extra hits you get before a guard backs off.
+- Apply: Sets how many extra strikes you get.
+
+## Counter
+Blade card: **after a dash**, your next strike is triple, from any side.
+- Text: Writes the card's words: after a dash, your next strike does three times the damage.
+- Dashed: Right after a dash, opens a short window (a few seconds) for the powerful strike.
+- Tick: Every frame, counts that window down.
+- OpensAnySide: While the window is open, you may strike a guard from any side, even the front.
+- Swinging: As you swing: if the window is open, triples the strike and closes the window.
+- StatusKey: 1 while the window is open, 0 when it is not, so the screen knows when to update.
+- Status: The text shown on screen while the strike is ready: "COUNTER READY".
+
+## Executioner
+Blade **mastery**: foes under half health die at once; kills refill your dash.
+- Text: Writes the card's words: a guard with little health left is finished at once, and takedowns refill your dash.
+- Apply: Sets how low a foe's health must be to be finished off instantly.
+- Killed: When a guard falls, gives your dash back straight away.
+
+@@ Endless/Cards/BodyCards.cs
+@ The Body school: useful for everyone, plus the super swaps.
+## IronWill
+Body card: **+50 health**.
+- Text: Writes the card's words: how much extra health you get.
+- Gained: When you take the card, raises your maximum health and fills the new part.
+
+## SwiftSteps
+Body card: **faster walking**.
+- More: Works out the extra speed: 12% for each rank.
+- Text: Writes the card's words: how much faster you move.
+- Apply: Adds the extra speed to the run's rules.
+
+## ThickSkin
+Body card: **take less damage**.
+- Text: Writes the card's words: how much less damage you take.
+- Apply: Makes all damage against you smaller by that share.
+
+## BloodOath
+Body card: **kills heal you**.
+- Heal: How much health one takedown gives back at this rank.
+- Text: Writes the card's words: takedowns heal you by this much.
+- Killed: When a guard falls, gives you some health back.
+
+## QuickFeet
+Body card: **dash recharges faster**.
+- Text: Writes the card's words: your dash comes back faster.
+- Apply: Shortens the waiting time between dashes.
+
+## BladeDeflect
+Body card: **knock bullets back** while moving.
+- Text: Writes the card's words: while you are moving, you bounce back a bullet every few seconds.
+- Tick: Every frame, counts down until the next bullet can be bounced back.
+- Deflects: If ready and you're moving, says "yes, bounce it".
+
+## WhirlwindSuper
+Card that swaps your super to **Whirlwind**.
+- Text: Writes the card's words: your super attack becomes a spin that cuts everyone around you.
+- Apply: Sets your super attack to the whirlwind.
+
+## FlurrySuper
+Card that swaps your super to **Shadow Flurry**.
+- Text: Writes the card's words: your super attack strikes four foes in a blink.
+- Apply: Sets your super attack to the shadow flurry.

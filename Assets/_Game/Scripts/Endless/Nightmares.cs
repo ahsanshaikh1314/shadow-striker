@@ -13,10 +13,10 @@ namespace ShadowStrike.Endless
 
         private static readonly string[] Brings =
         {
-            "Red samurai dash twice\nA champion in every room\nBosses start enraged",
-            "Gunners fire five-shot fans\nTwo champions a room\nDashes come in chains",
-            "Three bombs in a row\nEvery boss rings you in\nFaster shots",
-            "More bombs\nLonger dash chains\nNothing holds back"
+            "Red samurai dash twice\nEvery room has a champion\nBosses start enraged",
+            "Gunners fire five shots at once\nTwo champions in every room\nDashes come in chains",
+            "Bombs come three at a time\nBosses trap you in rings\nEnemy shots fly faster",
+            "Even more bombs\nEven longer dash chains\nNo mercy at all"
         };
 
         public static string Name(int rank) => Names[Index(rank)];

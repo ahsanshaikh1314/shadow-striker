@@ -1,0 +1,37 @@
+@@ Editor/ShadowStrikeAnimationBuilder.cs
+@ Builds the animation "flowcharts" that characters follow.
+## CharacterRole
+Every **kind of character** that can stand in the game.
+
+## ShadowStrikeAnimationBuilder
+Builds the **Animator Controllers**: flowcharts that say which animation plays and when to switch (e.g. "if Dead is true, go to Death"). It uses a free animation pack (Blink).
+~ Like drawing a choose-your-own-adventure map for body movements.
+* AnimationsRoot: where the controllers are saved.
+- ShadowStrikeAnimationBuilder: Runs when the editor loads, and schedules a check.
+- EnsureBuiltOnce: If the controllers are missing, builds them; also repairs broken characters.
+- MendLoadedCharacters: Reloads characters that lost their animation links (which would leave them in a T-pose).
+- RebuildAllAnimatedCharacters: Menu command: rebuild all characters and controllers.
+- CanBuildBlinkCharacters: Answers: is the bought animation pack installed? Some characters can't be built without it.
+- EnsureAllControllersAndMaterials: Builds every animation controller (the rule book saying which animation plays when) and the materials.
+- AttachCharacter: Puts a role's model under a character with the right animations.
+- GetControllerForRole: Which flowchart a role uses (player, warden, boss or gunner).
+- Clip: Loads one animation, such as "run" or "attack", from a file.
+- LoadBlinkClip: Looks inside an animation file for the animation with this name.
+- CreateController: Empties an existing controller and refills it (never deletes it, to avoid T-poses).
+- BuildPlayerController: The player's flowchart: run/sprint, hidden crouch, three finisher strikes, hit, caught, death, victory.
+- BuildSentinelController: The Warden's: patrol, suspicious, walk, shout, strike, hit, death.
+- BuildGunnerController: The other guards': patrol, aim, fire, walk, strike, hit, death.
+- BuildBossController: Bosses': stance, cast, shout, strike, hit, death.
+- AddGuardHitAndDeath: Adds the "got hit" and "fell down" animations to a guard's rule book.
+- AddStance: Adds a standing pose to an animation rule book.
+- AddWalk: Adds one walking state that blends eight directions of running.
+- AddStep: Adds one walking direction to a mix of animations, so the character can walk any way smoothly.
+- AddMoveInterrupt: Adds the rule: as soon as the character starts moving, switch to walking.
+- AddStop: Adds the rule: when the character stops, go back to a standing pose.
+- AddStrike: Adds the close-up attack animation, which plays when "Strike" is triggered.
+- AddAttackVariant: Adds one of the three finishing-move animations and says when to play it.
+- AddBoolTransition: Adds the rule: switch from one animation to another when a yes/no flag changes.
+- AddAnyStateBool: Adds the rule: whatever is playing, switch to this animation when a flag is set.
+- AddAnyStateTrigger: "From anywhere, when this one-time signal fires."
+- AddExitTransition: Adds the rule: move on when this animation is nearly finished.
+- EnsureFolder: Creates a folder in the project, if it is not there yet.
