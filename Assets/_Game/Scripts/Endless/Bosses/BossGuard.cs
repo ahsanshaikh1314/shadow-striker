@@ -8,12 +8,13 @@ namespace ShadowStrike.Endless
 {
     /// <summary>
     /// What every boss shares. A boss writes its fight as steps (an iterator) which are taken only while the
-    /// game runs and are dropped when it is hit. Struck from behind it is thrown clear; while open (gold ring)
-    /// it holds its ground and can be struck again and again from any side.
+    /// game runs. A hit does not stop it: it carries on, and cannot be hurt again for a moment. While open (gold
+    /// ring) it stands helpless and can be struck from any side.
     /// </summary>
     public abstract class BossGuard : GuardBase
     {
-        private const float StrikeGap = 0.55f;   // between strikes on an open boss
+        private const float StrikeGap = 0.9f;    // between strikes on an open boss
+        private const float GuardSeconds = 1.6f; // no second hit for this long on one that is not open
         private const float FirstPause = 0.6f;   // before a fight, or after being thrown clear
         private const float CourtHalfX = 6.2f;   // how far from the middle of an arena a boss will go
         private const float CourtHalfZ = 10.8f;
@@ -27,6 +28,7 @@ namespace ShadowStrike.Endless
         private readonly List<AttackTelegraph> _hexMarks = new List<AttackTelegraph>(); // Nightmare's, apart from the boss's own
         private IEnumerator _hex;
         private float _openLeft;
+        private float _guardLeft;
 
         public override int KindHealth => health;
         public override int XpValue => experience;
@@ -52,7 +54,8 @@ namespace ShadowStrike.Endless
 
         protected override bool IsBusy => true;
         protected override bool IsOpenFromAnySide => IsOpen;
-        protected override bool CanBeAutoKilled() => !IsShielded;
+        protected override bool CanBeAutoKilled() => !IsShielded && !IsGuarding;
+        protected override bool IsGuarding => _guardLeft > 0f;
 
         /// <summary>The fight, over and over until the boss falls.</summary>
         protected abstract IEnumerator Fight();
@@ -175,6 +178,7 @@ namespace ShadowStrike.Endless
         protected override void Update()
         {
             base.Update();
+            if (_guardLeft > 0f && (GameManager.Instance == null || GameManager.Instance.IsInputActive)) _guardLeft -= Time.deltaTime;
             if (_openLeft <= 0f || CurrentState == GuardState.Dead) return;
             if (GameManager.Instance != null && !GameManager.Instance.IsInputActive) return;
             _openLeft -= Time.deltaTime;
@@ -223,8 +227,9 @@ namespace ShadowStrike.Endless
 
         protected override void Survive()
         {
+            // Thrown back and begun again at every hit, a boss could be kept from ever finishing an attack.
             if (IsOpen) Steady(StrikeGap);
-            else KnockBack();
+            else _guardLeft = GuardSeconds * RunModifiers.Active.RecoveryMultiplier;
         }
 
         protected override void OnStaggered() => Restart();
@@ -241,6 +246,7 @@ namespace ShadowStrike.Endless
             EndHex();
             Fighting = false;
             _openLeft = 0f;
+            _guardLeft = 0f;
             Restart();
             base.CompleteKill();
         }
@@ -250,6 +256,7 @@ namespace ShadowStrike.Endless
             EndHex();
             Fighting = false;
             _openLeft = 0f;
+            _guardLeft = 0f;
             Restart();
             ShowGoldRing(false);
         }

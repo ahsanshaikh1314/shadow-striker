@@ -19,7 +19,7 @@ namespace ShadowStrike.Endless
     {
         private const float WalkSpeed = 2.2f;
         private const float StrollSeconds = 2.2f;
-        private const float OpenSeconds = 2.6f;
+        private const float OpenSeconds = 1.6f;
         private const float MineRadius = 1.8f;
         private const float MineFuse = 1.2f;
         private const int MineDamage = 22;

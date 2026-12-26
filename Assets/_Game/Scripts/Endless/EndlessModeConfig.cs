@@ -58,6 +58,7 @@ namespace ShadowStrike.Endless
         [Header("Growth, compounding with every room")]
         public float enemyHealthGrowth = 1.07f;
         public float bossHealthGrowth = 1.05f;
+        public float bossHealthScale = 2.5f; // over what each boss is built with
         public float enemyDamageGrowth = 1.035f;
         [Tooltip("Endless throws more at the player than a level does, so its first room is a little softer.")]
         public float enemyDamageStart = 0.8f;
@@ -112,7 +113,7 @@ namespace ShadowStrike.Endless
 
         public int EnemyHealth(int kindHealth, bool armoured, bool elite, int room) =>
             Mathf.RoundToInt(kindHealth * (elite ? eliteHealth : armoured ? armouredHealth : 1f) * Mathf.Pow(enemyHealthGrowth, room));
-        public int BossHealth(int kindHealth, int room) => Mathf.RoundToInt(kindHealth * Mathf.Pow(bossHealthGrowth, room));
+        public int BossHealth(int kindHealth, int room) => Mathf.RoundToInt(kindHealth * bossHealthScale * Mathf.Pow(bossHealthGrowth, room));
         public float EnemyDamage(int room) => enemyDamageStart * Mathf.Pow(enemyDamageGrowth, room);
         public int StormDamage(int room) => Mathf.RoundToInt(stormDamage * Mathf.Pow(enemyDamageGrowth, room));
 

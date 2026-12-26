@@ -163,7 +163,9 @@ namespace ShadowStrike.Guards
         /// <summary>Hunting whoever struck it.</summary>
         public bool IsSearching => _errand == Errand.Search;
         /// <summary>True while nothing can hurt the guard, such as a Ninja mid-dash.</summary>
-        public bool IsInvulnerable => _reactTimer > 0f || IsShielded;
+        public bool IsInvulnerable => _reactTimer > 0f || IsShielded || IsGuarding;
+        /// <summary>True while a guard that was just hit cannot be hit again, without being stopped by it.</summary>
+        protected virtual bool IsGuarding => false;
         /// <summary>True while not even a lingering harm gets through, as with a Ninja mid-dash.</summary>
         public virtual bool IsShielded => false;
         /// <summary>True during a committed action that errands must not interrupt.</summary>
@@ -1329,7 +1331,8 @@ namespace ShadowStrike.Guards
 
             float dot = Vector3.Dot(flatForward.normalized, toPlayer.normalized);
             IBlade blade = RunModifiers.Active.Blade;
-            bool open = dot <= BackArcDotThreshold || IsOpenFromAnySide || IsStunned || (blade != null && blade.OpensAnySide(this));
+            bool open = dot <= BackArcDotThreshold || IsOpenFromAnySide || IsStunned || (blade != null && blade.OpensAnySide(this))
+                || (RunModifiers.Active.IsEndlessMode && Preferences.FrontStrike);
             return open && Sensor.HasClearStrike(Player.transform.position);
         }
 

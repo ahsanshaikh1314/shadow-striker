@@ -20,7 +20,7 @@ namespace ShadowStrike.Endless
         private const float Gap = 40f;          // degrees, three to a ring
         private const float Every = 3.2f;
         private const float PairApart = 0.7f;
-        private const float StunSeconds = 5f;
+        private const float StunSeconds = 3f;
         private const float BellSeconds = 24f;
         private const float LateBellSeconds = 14f;
         private const float HelpAfter = 6f;

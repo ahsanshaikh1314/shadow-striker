@@ -84,9 +84,9 @@ namespace ShadowStrike.Editor
             Button pauseRestart = Plain("RestartButton", pauseCard, "RESTART", Center, new Vector2(0f, -56f), new Vector2(620f, 128f));
             Button pauseMenu = Plain("MenuButton", pauseCard, "MAIN MENU", Center, new Vector2(0f, -336f), new Vector2(620f, 128f));
             Button pauseSettings = Plain("SettingsButton", pauseCard, "SETTINGS", Center, new Vector2(0f, -196f), new Vector2(620f, 128f));
-            GameObject settingsSheet = Overlay("PauseSettings", pausePanel.transform, new Vector2(920f, 1200f), "SETTINGS", out Transform settingsCard, out _);
-            SettingsRows(settingsCard, 290f);
-            Button settingsDone = Chief("BackButton", settingsCard, "BACK", Center, new Vector2(0f, -470f), new Vector2(620f, 148f));
+            GameObject settingsSheet = Overlay("PauseSettings", pausePanel.transform, new Vector2(920f, 1420f), "SETTINGS", out Transform settingsCard, out _);
+            SettingsRows(settingsCard, 390f);
+            Button settingsDone = Chief("BackButton", settingsCard, "BACK", Center, new Vector2(0f, -600f), new Vector2(620f, 148f));
             settingsSheet.SetActive(false);
 
             // Won, in the campaign
@@ -252,9 +252,9 @@ namespace ShadowStrike.Editor
             LevelCard template = BuildLevelCard(select);
 
             RectTransform settingsPage = SubPage("SettingsPanel", safe, "SETTINGS", 0.95f, out Button settingsBack);
-            Image sheet = Frame("Sheet", settingsPage, Center, new Vector2(0f, -30f), new Vector2(900f, 1180f));
-            SettingsRows(sheet.transform, 440f);
-            Button reset = Plain("ResetProgressButton", sheet.transform, null, Center, new Vector2(0f, -470f), new Vector2(560f, 118f));
+            Image sheet = Frame("Sheet", settingsPage, Center, new Vector2(0f, -30f), new Vector2(900f, 1340f));
+            SettingsRows(sheet.transform, 520f);
+            Button reset = Plain("ResetProgressButton", sheet.transform, null, Center, new Vector2(0f, -530f), new Vector2(560f, 118f));
             TMP_Text resetLabel = Words("Label", reset.transform, "RESET PROGRESS", 34f, UITheme.Muted, Center, Vector2.zero, new Vector2(500f, 60f), spacing: 4f);
 
             RectTransform recordsPage = Records(safe, out Button recordsBack);
@@ -304,6 +304,8 @@ namespace ShadowStrike.Editor
             Setting(sheet, "Screen shake", SettingKind.Shake, new Vector2(0f, top - 380f), 700f);
             Setting(sheet, "Glow", SettingKind.Glow, new Vector2(0f, top - 500f), 700f);
             Setting(sheet, "60 frames", SettingKind.Smooth, new Vector2(0f, top - 620f), 700f);
+            Setting(sheet, "Floor shine", SettingKind.FloorShine, new Vector2(0f, top - 740f), 700f);
+            Setting(sheet, "Front strikes", SettingKind.FrontStrike, new Vector2(0f, top - 860f), 700f);
         }
 
         private static void Volume(Transform parent, string label, bool music, Vector2 position, float wide)

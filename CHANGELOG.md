@@ -4,6 +4,8 @@ Only the changes worth knowing. Full history is in git.
 
 ## Unreleased
 
+- **Tougher bosses:** two and a half times the health; a hit no longer throws them back or restarts their attack, and their openings are shorter with slower strikes.
+- **Front strikes (trial):** a switch in Settings lets strikes land from any side, not only from behind. Off to begin with.
 - **More builds:** 20 new cards. Dash (spare dashes, momentum, kills that recharge it), chime as a weapon, grit (shields, thorns, last stand) and one or more for each school, with five new fusions.
 - **Buff tree:** a BUFFS page in the menu shows every card by school; taken ones are bright, unseen ones stay hidden.
 - **Settings:** separate music and effects volumes, vibration and screen shake, also from the pause menu.

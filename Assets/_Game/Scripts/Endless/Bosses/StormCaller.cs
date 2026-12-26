@@ -24,7 +24,7 @@ namespace ShadowStrike.Endless
         private const float BeamWarning = 0.8f;
         private const float BeamSeconds = 4f;
         private const int BeamDamage = 13;
-        private const float GroundSeconds = 3f;
+        private const float GroundSeconds = 1.8f;
         private const int CageBolts = 8;
         private const float CageRadius = 2.6f;
         private const float CageWarning = 1.1f;

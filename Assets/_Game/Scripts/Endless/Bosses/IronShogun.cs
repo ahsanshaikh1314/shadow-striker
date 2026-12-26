@@ -16,7 +16,7 @@ namespace ShadowStrike.Endless
         private const int ChargeDamage = 22;
         private const float ChargeSpeed = 12f;
         private const float ChargeWidth = 1.4f;
-        private const float StunSeconds = 2.5f;
+        private const float StunSeconds = 1.5f;
         private const float SlamRadius = 3f;
         private const int SlamDamage = 19;
         private const float WaveLength = 11f;
