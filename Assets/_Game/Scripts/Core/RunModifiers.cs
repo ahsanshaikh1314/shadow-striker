@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace ShadowStrike.Core
 {
-    public enum SuperType { ShadowDash, Whirlwind, ShadowFlurry }
-
     /// <summary>
     /// Everything a run changes about the rules: how the player and the enemies have grown, and what the blade
     /// does. Neutral in the tutorial and the menu.
